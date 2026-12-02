@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Build, run, and test eng-draw.
+
+    ./eng-draw              build the site, then serve it on http://127.0.0.1:8080/
+    ./eng-draw --port 9000  the same on another port
+    ./eng-draw build        build the site into dist/
+    ./eng-draw test         run the tests in test/
+
+The packages are installed first when node_modules is missing or incomplete
+(npm ci, from package-lock.json). The local server keeps sharelinks in
+~/.local/share/eng-draw/shares.
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+BIN = ROOT / "node_modules" / ".bin"
+SHARE_DIR = Path.home() / ".local" / "share" / "eng-draw" / "shares"
+TS_TESTS = ("connectedNodeMath", "drawOrder", "shareDocument", "sharelinkList", "propertyCatalog", "drawingFile")
+PAGES = ("src/pages/index.html", "src/pages/sharelinks.html")
+NODE_TESTS = ("shareServer",)
+
+
+def node_env():
+    return os.environ.copy()
+
+
+def run_step(command, what):
+    if subprocess.run(command, cwd=ROOT, env=node_env()).returncode != 0:
+        raise SystemExit(what + " failed.")
+
+
+def ensure_packages():
+    if all(os.access(BIN / name, os.X_OK) for name in ("parcel", "tsc")):
+        return
+    print("Installing packages (npm ci).", flush=True)
+    run_step(["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"], "The package install")
+
+
+def build():
+    ensure_packages()
+    shutil.rmtree(ROOT / "dist", ignore_errors=True)
+    print("Building the site.", flush=True)
+    run_step(
+        [str(BIN / "parcel"), "build", "--no-source-maps", "--public-url", "./", *PAGES],
+        "The site build",
+    )
+    for page in PAGES:
+        if not (ROOT / "dist" / Path(page).name).is_file():
+            raise SystemExit("The site build did not write dist/" + Path(page).name + ".")
+
+
+def command_run(args):
+    build()
+    SHARE_DIR.mkdir(parents=True, exist_ok=True)
+    serve = ROOT / "server" / "serve.py"
+    os.execv(sys.executable, [sys.executable, "-B", str(serve), "--port", str(args.port), "--share-dir", str(SHARE_DIR)])
+
+
+def command_build(args):
+    build()
+    print("Built dist/.")
+
+
+def command_test(args):
+    ensure_packages()
+    with tempfile.TemporaryDirectory(prefix="eng-draw-tests-") as out:
+        sources = ["test/" + name + ".test.ts" for name in TS_TESTS]
+        run_step(
+            [str(BIN / "tsc"), *sources, "--outDir", out, "--rootDir", ".", "--module", "commonjs", "--target", "es2022",
+             "--esModuleInterop", "--rewriteRelativeImportExtensions", "--noCheck", "--skipLibCheck"],
+            "Compiling the TypeScript tests",
+        )
+        compiled = [str(Path(out) / "test" / (name + ".test.js")) for name in TS_TESTS]
+        node_tests = ["test/" + name + ".test.mjs" for name in NODE_TESTS]
+        env = node_env()
+        env["PYTHON"] = sys.executable
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        if subprocess.run(["node", "--test", *compiled, *node_tests], cwd=ROOT, env=env).returncode != 0:
+            raise SystemExit("Some tests failed.")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="./eng-draw",
+        usage="./eng-draw [--port PORT] [build | test]",
+        description="Build eng-draw and serve it on http://127.0.0.1:8080/, or run one of the commands.",
+    )
+    parser.add_argument("--port", type=int, default=8080, help="port of the local server (default 8080)")
+    parser.set_defaults(handler=command_run)
+    commands = parser.add_subparsers(metavar="command")
+
+    commands.add_parser("build", help="build the site into dist/").set_defaults(handler=command_build)
+    commands.add_parser("test", help="run the tests in test/").set_defaults(handler=command_test)
+
+    args = parser.parse_args()
+    args.handler(args)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("Stopped.")

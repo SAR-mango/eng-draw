@@ -1,0 +1,16 @@
+// Changes the bootstrap dropdown style to match material (m3) style
+// This works in conjunction with dropdown_variables and must be imported after bootstrap
+
+.dropdown-item {
+	@extend .user-select-none;
+	height: 3rem;
+	display: inline-flex;
+	flex-flow: row nowrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.dropdown-item-icon {
+	width: 1.5rem;
+	height: 1.5rem;
+}

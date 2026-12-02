@@ -1,0 +1,40 @@
+// Styles for the export dialog/modal
+
+#exportedContent {
+	width: 100%;
+	height: auto;
+	max-height: calc(100vh - 15.625rem);
+	white-space: pre;
+	background-color: var(--bs-body-bg);
+	resize: none;
+}
+
+.copyContentIcon {
+	@extend .user-select-none;
+	cursor: pointer;
+	position: absolute;
+	top: 1.375rem;
+	right: 2.125rem;
+	width: 1.875rem;
+	height: 1.875rem;
+	border-radius: 0;
+	font-size: 1.875rem;
+	text-align: center;
+	background-color: var(--bs-body-bg);
+}
+
+.copyContentIcon:hover,
+.copyContentIcon.selected {
+	text-shadow: none;
+}
+
+#exportModalFileExtension {
+	@extend .user-select-none;
+	background-color: transparent;
+	border-radius: 0;
+	flex-grow: 0;
+	position: relative;
+	width: 3.75rem;
+	--bs-body-color: #{$secondary};
+	--bs-border-color: #{$secondary};
+}

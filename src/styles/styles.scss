@@ -1,0 +1,972 @@
+// $material-symbols-font-path: "../../node_modules/material-symbols/";
+// @import "material-symbols/outlined";
+// TODO clean up all css
+
+// Bootstrap
+// preset bootstrap (scss) variables:
+// scss-docs-start theme-color-variables
+$primary: #2c2c2c;
+$secondary: #707070;
+$success: #28a745;
+$info: #707070;
+$warning: #ffc107;
+$danger: #ef4444;
+$light: #e4e4e4;
+$dark: #1e1e1e;
+$primary-bg-subtle: #f5f5f5;
+$enable-rounded: false;
+$border-radius: 0;
+$border-radius-sm: 0;
+$border-radius-lg: 0;
+$border-radius-xl: 0;
+$border-radius-xxl: 0;
+$border-radius-pill: 0;
+$input-focus-border-color: #707070;
+$input-focus-box-shadow: 0 0 0 0.2rem rgba(0, 0, 0, 0.12);
+$component-active-bg: #2c2c2c;
+
+// Interface scale: at 100% browser zoom the interface has the sizes it had at 90%.
+// rem sizes follow the root font size. Pixel breakpoints and widths are scaled by the same 0.9, so the layout
+// changes at the same window widths as at 90% zoom. scripts/utils/uiScale.ts holds the same factor.
+$font-size-root: 90%;
+$grid-breakpoints: (
+	xs: 0,
+	sm: 518px,
+	md: 691px,
+	lg: 893px,
+	xl: 1080px,
+	xxl: 1260px,
+);
+$container-max-widths: (
+	sm: 486px,
+	md: 648px,
+	lg: 864px,
+	xl: 1026px,
+	xxl: 1188px,
+);
+$rfs-breakpoint: 1080px;
+$modal-sm: 270px;
+$modal-md: 450px;
+$modal-lg: 720px;
+$modal-xl: 1026px;
+$offcanvas-horizontal-width: 360px;
+$tooltip-max-width: 180px;
+
+@import url("https://cdn.jsdelivr.net/gh/vsalvino/computer-modern@main/fonts/serif.css");
+
+@font-face {
+	font-family: "D-DIN";
+	src:
+		url("../fonts/D-DIN.woff2") format("woff2"),
+		url("../fonts/D-DIN.ttf") format("truetype");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@import "dropdown_variables.scss";
+// import bootstrap:
+@import "../../node_modules/bootstrap/scss/bootstrap";
+// override some bootstrap classes
+@import "dropdown_classes.scss";
+// @import "floatingActionButton.scss";
+
+// additional bootstrap compatible classes:
+// material-alike button with symbol on left side
+.btn.icon-button {
+	@extend .d-inline-flex;
+	@extend .align-items-center;
+	padding-left: 1rem;
+	padding-right: 1.5rem;
+	gap: 0.5rem;
+
+	// button icon
+	span,
+	i {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+}
+// preset width (200px at the old scale); useful for flex in combination with grow
+.w-px-200 {
+	width: 12.5rem !important;
+}
+
+// Material Symbols are 24px in Google's stylesheet; 1.5rem keeps them in step with the interface scale.
+html .material-symbols-outlined {
+	font-size: 1.5rem;
+}
+
+// The scaled breakpoints, for scripts (scripts/utils/uiScale.ts).
+:root {
+	@each $name, $value in $grid-breakpoints {
+		--eng-breakpoint-#{$name}: #{$value};
+	}
+}
+
+// all svg text should also be unselectable
+.unselectable,
+svg text {
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	-khtml-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+}
+
+#darkModeLabel,
+#darkModeSwitch {
+	cursor: pointer;
+}
+
+// .vertical-line{
+// 	width: 1px; /* Line width */
+// 	min-width: 1px;
+// 	background-color: var(--bs-secondary-color); /* Line color */
+// 	align-self: stretch;
+// }
+
+.rotateText {
+	transform: rotate(90deg);
+}
+
+#loadingSpinner > div {
+	margin-top: -50%;
+	margin-left: -50%;
+}
+
+// main content:
+html,
+body {
+	min-width: 300px;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	margin: 0px;
+	padding: 0px;
+}
+
+#siteContent {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
+
+/* Tall property forms must scroll inside the pane. They must not shrink the top bar. */
+body > .flex-grow-1 {
+	min-height: 0;
+}
+
+#canvasContainer {
+	flex: none;
+	height: 65%;
+	margin: 0;
+	padding: 0;
+	border-bottom: 1px solid var(--bs-border-color);
+}
+#propertiesContainer {
+	flex: 1 1;
+}
+@include media-breakpoint-up(md) {
+	#siteContent {
+		flex-direction: row;
+	}
+	#canvasContainer {
+		height: 100% !important;
+		flex: 1 0;
+		padding: 0;
+		border-bottom: 0;
+	}
+	#propertiesContainer {
+		height: 100% !important;
+		flex: none;
+	}
+}
+
+/*
+ * Right pane width in grid columns of the window width. The right part of the top bar (#ctNavbar) gets the same
+ * width and the same 1px left border from these rules, so its line continues the pane's left edge.
+ * The icons inside the menu do not move that line. Change the pane width only here.
+ */
+$pane-columns: (
+	md: 5,
+	lg: 4,
+	xxl: 3,
+);
+
+@each $breakpoint, $columns in $pane-columns {
+	@include media-breakpoint-up($breakpoint) {
+		#propertiesContainer,
+		header.navbar .offcanvas-md {
+			width: calc(100% * #{$columns} / #{$grid-columns});
+		}
+	}
+}
+
+@include media-breakpoint-up(md) {
+	#propertiesContainer,
+	header.navbar .offcanvas-md {
+		border-left: 1px solid var(--bs-border-color);
+	}
+}
+
+.input-group {
+	> * {
+		padding-top: 0.25em;
+		padding-bottom: 0.25em;
+	}
+}
+
+// styles for other parts of the web app:
+@import "canvas.scss";
+@import "toolbarButtons.scss";
+@import "symbolDB.scss";
+@import "exportModal.scss";
+@import "saveModal.scss";
+@import "properties.scss";
+
+:root,
+[data-bs-theme="light"] {
+	--bs-body-bg: #e4e4e4;
+	--bs-body-color: #1e1e1e;
+	--bs-secondary-bg: #d8d8d8;
+	--bs-tertiary-bg: #e4e4e4;
+	--bs-emphasis-color: #1e1e1e;
+	--bs-border-color: #c8c8c8;
+	--bs-primary: #2c2c2c;
+	--bs-primary-rgb: 44, 44, 44;
+	--bs-link-color: #1e1e1e;
+	--bs-link-hover-color: #000;
+	--bs-secondary-color: #707070;
+	--bs-focus-ring-color: rgba(0, 0, 0, 0.15);
+}
+
+[data-bs-theme="dark"] {
+	--bs-body-bg: #1e1e1e;
+	--bs-body-color: #d0d0d0;
+	--bs-secondary-bg: #2c2c2c;
+	--bs-tertiary-bg: #2c2c2c;
+	--bs-emphasis-color: #d0d0d0;
+	--bs-border-color: rgba(208, 208, 208, 0.28);
+	--bs-primary: #c8c8c8;
+	--bs-primary-rgb: 200, 200, 200;
+	--bs-link-color: #d0d0d0;
+	--bs-link-hover-color: #d0d0d0;
+	--bs-secondary-color: #adadad;
+	--bs-secondary-bg-rgb: 44, 44, 44;
+	--bs-focus-ring-color: rgba(208, 208, 208, 0.25);
+	color-scheme: dark;
+}
+
+.btn,
+.btn-primary,
+.form-control,
+.form-select,
+.input-group-text,
+.modal-content,
+.offcanvas,
+.dropdown-menu,
+.accordion-item,
+.card,
+.alert,
+.badge,
+#properties,
+#controlsContainer {
+	border-radius: 0 !important;
+}
+
+.btn-primary {
+	--bs-btn-color: #e4e4e4;
+	--bs-btn-bg: #2c2c2c;
+	--bs-btn-border-color: #2c2c2c;
+	--bs-btn-hover-color: #e4e4e4;
+	--bs-btn-hover-bg: #1e1e1e;
+	--bs-btn-hover-border-color: #1e1e1e;
+	--bs-btn-active-color: #e4e4e4;
+	--bs-btn-active-bg: #1e1e1e;
+	--bs-btn-active-border-color: #1e1e1e;
+}
+
+[data-bs-theme="dark"] .btn-primary {
+	--bs-btn-color: #1e1e1e;
+	--bs-btn-bg: #c8c8c8;
+	--bs-btn-border-color: #c8c8c8;
+	--bs-btn-hover-color: #1e1e1e;
+	--bs-btn-hover-bg: #d0d0d0;
+	--bs-btn-hover-border-color: #d0d0d0;
+	--bs-btn-active-color: #1e1e1e;
+	--bs-btn-active-bg: #d0d0d0;
+	--bs-btn-active-border-color: #d0d0d0;
+}
+
+header.navbar {
+	background-color: var(--bs-body-bg) !important;
+	border-bottom: 1px solid var(--bs-border-color);
+}
+
+/*
+ * Right menu (md and wider). Its width and its left line come from the pane rules above ($pane-columns).
+ * The spacing shrinks to fit the pane; if the icons still do not fit, fitHeaderMenu in mainController.ts adds
+ * .menu-snug (less spacing, icons at full size), then .menu-tight (smaller icons too) so Help stays on screen.
+ * None of these changes where the line is.
+ */
+@include media-breakpoint-up(md) {
+	/* No side padding, so the menu's percentage width is a share of the window width, as it is for the pane. */
+	header.navbar > .container-xxl {
+		padding-right: 0;
+	}
+
+	/* Stretched to the full bar height, so its left border meets the bar's bottom border and continues the pane line. */
+	header.navbar .offcanvas-md {
+		display: flex;
+		flex: 0 0 auto !important;
+		align-self: stretch;
+		margin-left: auto;
+	}
+
+	header.navbar .offcanvas-md .offcanvas-body,
+	header.navbar .offcanvas-md .navbar-nav {
+		width: 100%;
+	}
+
+	header.navbar .offcanvas-md .navbar-nav {
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: stretch;
+		gap: 0.2rem !important;
+		/* Same right inset the info icon had: container gutter plus the old button padding. */
+		padding-right: calc(var(--bs-gutter-x, 1.5rem) * 0.5 + 0.75rem);
+	}
+
+	/* Space between the line and the first icon. As a flex item it also gets a share of the spare room. */
+	header.navbar .offcanvas-md .navbar-nav::before {
+		content: "";
+		flex: 0 0 0.35rem;
+	}
+
+	/* Full bar height, so the dividers meet the bar's bottom border. */
+	header.navbar .offcanvas-md .navbar-nav > .nav-item {
+		display: flex;
+		align-items: center;
+		padding-top: 0 !important;
+		padding-bottom: 0 !important;
+	}
+
+	/*
+	 * Header dividers use the same color as the pane edge line and the bar's bottom border. They are drawn as a
+	 * border, like the pane edge line: browsers round border widths down to whole device pixels, so every line has
+	 * the same width at any display scaling. A 1px box with a background rounds its two edges instead, and at 125%
+	 * comes out 1 or 2 device pixels wide depending on where it lands.
+	 */
+	header.navbar .offcanvas-md .vr {
+		align-self: stretch;
+		width: 0;
+		height: auto;
+		min-height: 0;
+		background-color: transparent;
+		border-left: 1px solid var(--bs-border-color);
+		opacity: 1;
+		margin-left: 0.25rem !important;
+		margin-right: 0.25rem !important;
+	}
+
+	header.navbar .offcanvas-md .dropdown-item {
+		padding-left: 0.1rem;
+		padding-right: 0.1rem;
+	}
+
+	header.navbar .offcanvas-md.menu-snug .navbar-nav {
+		gap: 0 !important;
+	}
+
+	header.navbar .offcanvas-md.menu-snug .navbar-nav::before {
+		flex-basis: 0.1rem;
+	}
+
+	header.navbar .offcanvas-md.menu-snug .vr {
+		margin-left: 0.1rem !important;
+		margin-right: 0.1rem !important;
+	}
+
+	header.navbar .offcanvas-md.menu-tight .toolbarButton {
+		font-size: 1.6rem !important;
+	}
+
+	header.navbar .offcanvas-md.menu-tight #darkModeSwitch {
+		font-size: 1.2rem;
+	}
+}
+
+#properties {
+	background-color: var(--bs-body-bg) !important;
+	border: 0 !important;
+}
+
+#controlsContainer {
+	position: absolute;
+	/* left is set by placeDrawingTools: halfway from the end of eng-draw to the right pane. */
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	display: flex;
+	align-items: center;
+	gap: 1.6rem;
+	margin: 0;
+	padding: 0;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none;
+	z-index: 2;
+}
+
+#addComponentButton {
+	margin-right: 2.75rem;
+}
+
+#undoButton {
+	margin-left: 2.75rem;
+}
+
+/*
+ * placeDrawingTools adds these when the row does not fit between the end of eng-draw and the right pane (or, in a
+ * narrow window, the menu button): first half the spacing, then a quarter of it with smaller icons, then (.tools-tightest)
+ * about a sixth of it with icons smaller again. The row stays centered on the same point.
+ */
+#controlsContainer.tools-tight {
+	gap: 0.8rem;
+}
+
+#controlsContainer.tools-tight #addComponentButton {
+	margin-right: 1.4rem;
+}
+
+#controlsContainer.tools-tight #undoButton {
+	margin-left: 1.4rem;
+}
+
+#controlsContainer.tools-tighter {
+	gap: 0.4rem;
+}
+
+#controlsContainer.tools-tighter #addComponentButton {
+	margin-right: 0.7rem;
+}
+
+#controlsContainer.tools-tighter #undoButton {
+	margin-left: 0.7rem;
+}
+
+#controlsContainer.tools-tighter .toolbarButton {
+	font-size: 1.6rem !important;
+}
+
+/* The last level, for narrow windows where the row and Copy sharelink do not fit at the levels above. */
+#controlsContainer.tools-tightest {
+	gap: 0.25rem;
+}
+
+#controlsContainer.tools-tightest #addComponentButton {
+	margin-right: 0.35rem;
+}
+
+#controlsContainer.tools-tightest #undoButton {
+	margin-left: 0.35rem;
+}
+
+#controlsContainer.tools-tightest .toolbarButton {
+	font-size: 1.4rem !important;
+}
+
+/*
+ * Copy sharelink and the property editor: after Redo, each as far from the one before as the groups of the row are
+ * apart (the + icon from the drawing tools, the drawing tools from Undo), at each spacing level. They are outside the
+ * row's flex layout, so the row keeps its width and center; placeDrawingTools counts them when it checks the fit.
+ */
+#toolExtras {
+	position: absolute;
+	left: 100%;
+	top: 50%;
+	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
+	gap: calc(1.6rem + 2.75rem);
+	margin-left: calc(1.6rem + 2.75rem);
+}
+
+#controlsContainer.tools-tight #toolExtras {
+	gap: calc(0.8rem + 1.4rem);
+	margin-left: calc(0.8rem + 1.4rem);
+}
+
+#controlsContainer.tools-tighter #toolExtras {
+	gap: calc(0.4rem + 0.7rem);
+	margin-left: calc(0.4rem + 0.7rem);
+}
+
+#controlsContainer.tools-tightest #toolExtras {
+	gap: calc(0.25rem + 0.35rem);
+	margin-left: calc(0.25rem + 0.35rem);
+}
+
+#shareButton,
+#propertyEditorButton {
+	cursor: pointer;
+}
+
+#shareButton.busy {
+	opacity: 0.5;
+	cursor: progress;
+}
+
+/* The drawing matches the tab's sharelink: a small dot at the top right of the icon, drawn over it, so nothing moves. */
+#shareButton.share-active::before {
+	content: "";
+	position: absolute;
+	top: 0.1em;
+	right: 0.02em;
+	width: 0.2em;
+	height: 0.2em;
+	border-radius: 50%;
+	background: var(--bs-success);
+	pointer-events: none;
+}
+
+/* Messages of Copy sharelink under its icon (shareController.ts sets left). Absolutely placed, so nothing moves. */
+.share-note {
+	position: absolute;
+	top: calc(100% + 0.25rem);
+	left: 0;
+	z-index: 1040;
+	max-width: min(36rem, calc(100vw - 0.5rem));
+	padding: 0.3rem 0.6rem;
+	font-size: 0.875rem;
+	line-height: 1.35;
+	color: var(--bs-body-color);
+	background-color: var(--bs-body-bg);
+	border: 1px solid var(--bs-border-color);
+	overflow-wrap: anywhere;
+}
+
+.share-note.error {
+	border-color: #ef4444;
+}
+
+/* the link on a line of its own */
+.share-note a {
+	display: block;
+	color: inherit;
+}
+
+#controlsContainer .toolbarButton,
+#controlsContainer .toolbarButton:hover,
+#controlsContainer .toolbarButton.selected {
+	color: var(--bs-emphasis-color);
+	text-shadow: none;
+}
+
+#properties .btn-primary {
+	--bs-btn-color: var(--bs-emphasis-color);
+	--bs-btn-bg: transparent;
+	--bs-btn-border-color: var(--bs-border-color);
+	--bs-btn-hover-color: var(--bs-emphasis-color);
+	--bs-btn-hover-bg: var(--bs-secondary-bg);
+	--bs-btn-hover-border-color: var(--bs-emphasis-color);
+	--bs-btn-active-color: var(--bs-emphasis-color);
+	--bs-btn-active-bg: var(--bs-secondary-bg);
+	--bs-btn-active-border-color: var(--bs-emphasis-color);
+}
+
+.form-check-input:not([role="switch"]) {
+	background-color: transparent;
+	border: 1px solid var(--bs-emphasis-color);
+}
+
+.form-check-input:not([role="switch"]):checked {
+	background-color: transparent;
+	border-color: var(--bs-emphasis-color);
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%231e1e1e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M4 10.5 L8 14.5 L16 6'/%3e%3c/svg%3e");
+}
+
+[data-bs-theme="dark"] .form-check-input:not([role="switch"]):checked {
+	background-color: transparent;
+	border-color: var(--bs-emphasis-color);
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23d0d0d0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M4 10.5 L8 14.5 L16 6'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input {
+	border-radius: 2em !important;
+	background-color: #b0b0b0;
+	border-color: #909090;
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23d0d0d0'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input:checked {
+	background-color: #2c2c2c;
+	border-color: #2c2c2c;
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23d0d0d0'/%3e%3c/svg%3e");
+}
+
+[data-bs-theme="dark"] .form-switch .form-check-input {
+	background-color: #5a5a5a;
+	border-color: #707070;
+}
+
+[data-bs-theme="dark"] .form-switch .form-check-input:checked {
+	background-color: #c8c8c8;
+	border-color: #c8c8c8;
+	background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%231e1e1e'/%3e%3c/svg%3e");
+}
+
+#darkModeSwitch:focus,
+#darkModeSwitch:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
+#darkModeSwitch:focus:not(:checked) {
+	border-color: #909090;
+}
+
+#darkModeSwitch:focus:checked {
+	border-color: #2c2c2c;
+}
+
+[data-bs-theme="dark"] #darkModeSwitch:focus:not(:checked) {
+	border-color: #707070;
+}
+
+[data-bs-theme="dark"] #darkModeSwitch:focus:checked {
+	border-color: #c8c8c8;
+}
+
+:root {
+	--slider-track: 0.25rem;
+	--slider-thumb-w: 0.25rem;
+	--slider-thumb-h: 0.875rem;
+}
+
+.form-range {
+	appearance: none;
+	height: var(--slider-thumb-h);
+	margin: 0;
+	padding: 0;
+	background: transparent;
+}
+
+.form-range::-webkit-slider-runnable-track,
+.form-range::-moz-range-track {
+	box-sizing: border-box;
+	height: var(--slider-track);
+	background: #3a3a3a;
+	border: 0;
+}
+
+.form-range::-webkit-slider-thumb,
+.form-range::-moz-range-thumb {
+	box-sizing: border-box;
+	width: var(--slider-thumb-w);
+	height: var(--slider-thumb-h);
+	background: #7a7a7a;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.form-range::-webkit-slider-thumb {
+	appearance: none;
+	margin-top: calc((var(--slider-track) - var(--slider-thumb-h)) / 2);
+}
+
+.form-range:focus::-webkit-slider-thumb,
+.form-range:focus::-moz-range-thumb {
+	box-shadow: none;
+}
+
+/* The About card under the title, shown while the pointer rests on the title or the card. */
+.brand-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+#brand:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
+}
+
+.about-card {
+	--about-link: #1d4e89;
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0.35rem;
+	z-index: 1040;
+	width: 340px;
+	max-width: calc(100vw - 0.7rem);
+	padding: 8px 12px;
+	font-size: 13px;
+	line-height: 1.45;
+	white-space: normal;
+	color: var(--bs-body-color);
+	background-color: var(--bs-body-bg);
+	border: 1px solid var(--bs-border-color);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+[data-bs-theme="dark"] .about-card {
+	--about-link: #8ab4f0;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.about-card[hidden] {
+	display: none;
+}
+
+.about-card p {
+	margin: 0 0 6px;
+}
+
+.about-card .about-title {
+	font-weight: 600;
+}
+
+.about-card a {
+	color: var(--about-link);
+}
+
+.about-card .about-credit {
+	margin: 8px 0 0;
+	padding-top: 6px;
+	border-top: 1px solid var(--bs-border-color);
+	font-size: 12px;
+	color: var(--bs-secondary-color);
+}
+
+/* My sharelinks (shareController.ts): the sharelinks the signed-in person saved, in a dialog like Tab management. */
+:root {
+	/* Controls only the owner of the app sees, for the owner of the app. */
+	--eng-admin: #6b3fa0;
+	--eng-admin-hover: #55307f;
+}
+
+/* Tab management: like My sharelinks, one row per tab with its name, count and size, state, and buttons. */
+.tab-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid var(--bs-border-color);
+}
+
+.tab-tools-buttons {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.tab-tools .material-symbols-outlined {
+	padding: 0.1rem 0.3rem;
+	font-size: 1.25rem;
+	line-height: 1;
+}
+
+.tab-list {
+	margin-bottom: 0;
+}
+
+.tab-list > tbody > tr:last-child > td {
+	border-bottom-width: 0;
+}
+
+/* One line for the name, cut short when long; the tooltip has it in full. */
+.tab-list .drawing {
+	max-width: 0;
+	min-width: 7rem;
+	width: 100%;
+}
+
+.tab-list .drawing > .name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tab-list .drawing > .count,
+.tab-list .drawing > .state {
+	font-size: 0.875em;
+	color: var(--bs-secondary-color);
+}
+
+.tab-list .drawing > .here {
+	font-size: 0.875em;
+	color: var(--bs-success);
+}
+
+.tab-list .actions {
+	white-space: nowrap;
+	text-align: right;
+}
+
+.tab-list .actions > * {
+	margin-left: 0.25rem;
+}
+
+/* Copy sharelink after a change to a sharelink you saved: wide enough for its three buttons on one line. */
+.share-choice-dialog {
+	--bs-modal-width: 38rem;
+}
+
+/* The link it would save over, on a line of its own. */
+.share-choice-link {
+	overflow-wrap: anywhere;
+}
+
+.share-choice-link a {
+	color: inherit;
+}
+
+.my-shares-who {
+	font-weight: 600;
+}
+
+.my-shares-who span {
+	margin-left: 0.5rem;
+	font-weight: 400;
+	color: var(--bs-secondary-color);
+}
+
+.my-shares-empty {
+	color: var(--bs-secondary-color);
+}
+
+.my-shares-error,
+.my-shares-message.error {
+	color: var(--bs-danger);
+}
+
+.my-shares-message {
+	margin: 0.5rem 0 0;
+	overflow-wrap: anywhere;
+}
+
+.my-shares-message a {
+	display: block;
+	color: inherit;
+}
+
+.my-shares-list {
+	margin-bottom: 0;
+}
+
+/* The message or the admin rule follows the list, so its last row has no line of its own. */
+.my-shares-list > tbody > tr:last-child > td {
+	border-bottom-width: 0;
+}
+
+.my-shares-list .when {
+	white-space: nowrap;
+	color: var(--bs-secondary-color);
+}
+
+/* One line for the design name, cut short when long; the tooltip has it in full. */
+.my-shares-list .drawing {
+	max-width: 0;
+	min-width: 7rem;
+	width: 100%;
+}
+
+.my-shares-list .drawing > div {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The name, cut short when long, then the pencil that renames it; the field of a rename takes the whole line. */
+.my-shares-list .drawing > .name {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	overflow: visible;
+}
+
+.my-shares-list .name-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.my-shares-list .rename-button {
+	flex: none;
+	padding: 0 0.1rem;
+	font-size: 1.1rem;
+	line-height: 1;
+	color: var(--bs-secondary-color);
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+.my-shares-list .rename-button:hover {
+	color: var(--bs-emphasis-color);
+}
+
+.my-shares-list .rename-button:focus-visible {
+	outline: none;
+	color: var(--bs-emphasis-color);
+	box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+.my-shares-list .rename-input {
+	min-width: 0;
+}
+
+/* The count line, with the time in a narrow dialog, wraps so the time shows in full. */
+.my-shares-list .drawing > .count {
+	white-space: normal;
+	font-size: 0.875em;
+	color: var(--bs-secondary-color);
+}
+
+.my-shares-list .here {
+	font-size: 0.875em;
+	color: var(--bs-success);
+}
+
+.my-shares-list .actions {
+	white-space: nowrap;
+	text-align: right;
+}
+
+.my-shares-list .actions > * {
+	margin-left: 0.25rem;
+}
+
+.my-shares-admin {
+	margin: 0.75rem 0 0;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--bs-border-color);
+}
+
+.admin-link {
+	display: inline-block;
+	padding: 0.25rem 0.7rem;
+	font-weight: 600;
+	text-decoration: none;
+	color: #fff;
+	background: var(--eng-admin);
+	border: 1px solid var(--eng-admin);
+}
+
+.admin-link:hover,
+.admin-link:focus {
+	color: #fff;
+	background: var(--eng-admin-hover);
+	border-color: var(--eng-admin-hover);
+}
+
+.admin-link:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}

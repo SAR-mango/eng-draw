@@ -1,0 +1,96 @@
+// Styles for the canvas
+
+svg.mainCanvas {
+	width: 100%;
+	height: 100%;
+	background-color: #e4e4e4;
+	--grid-minor: rgb(96, 96, 96);
+	--grid-major: rgb(36, 36, 36);
+	--grid-axis: rgb(16, 16, 16);
+	/*
+	 * Red stands out on the canvas and on white and black strokes (contrast 3:1 or more on each).
+	 * The width and dashes are set from the zoom by applySelectionOutlineZoom; these are the values when zoomed in.
+	 */
+	--selection-stroke: #e00000;
+	--selection-reference: #c000ff;
+	--selection-width: 0.4px;
+	--selection-dash: 2px 1.5px;
+	--selection-reference-dash: 1px 1px;
+}
+
+[data-bs-theme="dark"] svg.mainCanvas {
+	background-color: rgb(18, 18, 18);
+	--grid-minor: rgb(150, 150, 150);
+	--grid-major: rgb(210, 210, 210);
+	--grid-axis: rgb(230, 230, 230);
+	--selection-stroke: #ff0000;
+	--selection-reference: #ff00ff;
+}
+
+.pointerNone {
+	pointer-events: none;
+}
+
+// Text field placed over a horizontal wire label. The drawn label shows the text; the field shows only the caret and selection.
+.line-label-editor {
+	position: fixed;
+	z-index: 30;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	outline: none;
+	background: transparent;
+	color: transparent;
+	text-align: center;
+	// a text area: one row per label line, no wrapping, no scrolling, no resize handle
+	resize: none;
+	overflow: hidden;
+	white-space: pre;
+}
+
+.line-label-editor::selection {
+	color: transparent;
+	background: rgba(51, 144, 255, 0.4);
+}
+
+.draggable {
+	cursor: grab;
+}
+// .draggable:hover{
+// 	box-shadow: 5;
+// }
+
+.draggable.dragging,
+.dragging {
+	cursor: move;
+}
+
+.selectPoint,
+.selectPoint * {
+	cursor: crosshair; // higher prio than .draggable
+}
+
+.draggable.pathPoint:hover {
+	stroke: var(--bs-emphasis-color);
+	stroke-dasharray: 3;
+	cursor: grab;
+}
+
+.eraseCursor,
+.eraseCursor * {
+	cursor:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M18.29 21.176H24V24h-8.115ZM3.26 24 .707 21Q.015 20.188 0 18.988q-.015-1.2.677-2.047L13.9.847Q14.592 0 15.6 0q1.007 0 1.699.812l5.98 7.023q.692.812.692 2.012t-.691 2.012L13.179 24Zm8.897-2.824 9.438-11.364-5.952-6.988L2.36 18.918l1.923 2.258zm-.18-8.47z' style='stroke-width:.0325699' fill='%23000'/%3E%3C/svg%3E")
+			0 24,
+		auto;
+}
+
+[data-bs-theme="dark"] {
+	.eraseCursor,
+	.eraseCursor * {
+		cursor:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M18.29 21.176H24V24h-8.115ZM3.26 24 .707 21Q.015 20.188 0 18.988q-.015-1.2.677-2.047L13.9.847Q14.592 0 15.6 0q1.007 0 1.699.812l5.98 7.023q.692.812.692 2.012t-.691 2.012L13.179 24Zm8.897-2.824 9.438-11.364-5.952-6.988L2.36 18.918l1.923 2.258zm-.18-8.47z' style='stroke-width:.0325699' fill='%23fff'/%3E%3C/svg%3E")
+				0 24,
+			auto;
+	}
+}

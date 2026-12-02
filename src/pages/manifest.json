@@ -1,0 +1,15 @@
+{
+	"background_color": "#fff",
+	"description": "Draw circuits and export them for CircuiTikZ.",
+	"display": "standalone",
+	"name": "eng-draw",
+	"start_url": ".",
+	"theme_color": "#000",
+	"icons": [
+		{
+			"sizes": "any",
+			"src": "../icons/favicon.svg",
+			"type": "image/svg+xml"
+		}
+	]
+}

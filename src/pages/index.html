@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en-US" data-bs-theme="dark">
+	<head>
+		<!-- Google tag (gtag.js) -->
+		<script async src="https://www.googletagmanager.com/gtag/js?id=G-SN05E6G25Q"></script>
+		<script>
+			window.dataLayer = window.dataLayer || []
+			function gtag() {
+				dataLayer.push(arguments)
+			}
+			gtag("js", new Date())
+			gtag("config", "G-SN05E6G25Q", { cookie_flags: "max-age=7200;secure;samesite=strict" })
+		</script>
+		<title>eng-draw</title>
+		<meta name="title" property="og:title" content="eng-draw" />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content="https://circuit2tikz.tf.fau.de/designer/" />
+		<meta name="image" property="og:image" content="../icons/page_preview.png" />
+		<meta
+			name="viewport"
+			content="width=device-width, height=device-height, initial-scale=1, user-scalable=no, minimum-scale=1, maximum-scale=1" />
+
+		<link rel="icon" id="faviconAlternate" type="image/svg+xml" href="../icons/favicon_alternate.svg" />
+		<link rel="icon" id="favicon" type="image/svg+xml" href="../icons/favicon.svg" />
+		<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-icon-180x180.png" />
+		<link rel="icon" sizes="32x32" href="../icons/favicon.ico" />
+		<link rel="manifest" href="./manifest.json" />
+
+		<meta name="theme-color" content="#000" />
+		<meta
+			name="description"
+			property="og:description"
+			content="Draw circuits and export them for CircuiTikZ." />
+		<meta charset="UTF-8" />
+
+		<link rel="stylesheet" href="../styles/styles.scss" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+		<link
+			rel="preload"
+			href="../data/symbols.svg"
+			type="image/svg+xml"
+			as="fetch"
+			id="symbolDBlink"
+			crossorigin="anonymous" />
+	</head>
+
+	<body class="d-flex flex-column w-100 h-100">
+		<header class="navbar navbar-expand-md bg-body-secondary">
+			<nav class="container-xxl flex-wrap flex-lg-nowrap">
+				<div class="brand-wrap">
+					<div
+						class="navbar-brand unselectable d-inline-flex align-items-center gap-2"
+						id="brand"
+						tabindex="0"
+						aria-describedby="about-card">
+						<svg
+							class="d-inline-block"
+							viewBox="0 0 32 32"
+							style="width: 1.6em; height: 1.6em"
+							aria-hidden="true">
+							<g
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.8"
+								stroke-linecap="round"
+								stroke-linejoin="round">
+								<path d="M8.2 20 L11.3 14.5 L14.4 25.5 L17.6 14.5 L20.7 25.5 L23.8 20" />
+								<path d="M17.6 14.5 V8.4" />
+								<circle cx="6" cy="20" r="2.2" />
+								<circle cx="26" cy="20" r="2.2" />
+								<circle cx="17.6" cy="6.2" r="2.2" />
+							</g>
+						</svg>
+						<span>eng-draw</span>
+					</div>
+					<div class="about-card" id="about-card" hidden>
+						<p class="about-title">About</p>
+						<p>
+							eng-draw is a drawing tool for block diagrams and circuits, based on
+							<a href="https://github.com/Circuit2TikZ/CircuiTikZ-Designer" target="_blank" rel="noopener">CircuiTikZ Designer</a>.
+						</p>
+					</div>
+				</div>
+				<div id="controlsContainer">
+					<a
+						id="addComponentButton"
+						class="toolbarButton material-symbols-outlined"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Open component drawer (Q)"
+						aria-controls="leftOffcanvas"
+						>add</a
+					>
+					<!--
+						Line, wire, rectangle, and arrow icons are drawn the way the canvas draws them: 24-unit box shown
+						at 32px, square ends, sharp corners. Line, wire, and arrow strokes are 1 unit (1pt); the rectangle is 2.
+					-->
+					<a
+						id="modeStraightLine"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Draw a straight line (L)"
+						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg></a
+					>
+					<a
+						id="modeDrawLine"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Draw wires (W)"
+						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19H12V5H22" /></svg></a
+					>
+					<a
+						id="modeText"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Place a rectangle/text (R)"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<rect x="3" y="5" width="18" height="14" stroke-width="2" /></svg
+					></a>
+					<!--
+						Arrow: the straight line icon (4,20 to 20,4) with the arrowhead tip on its end point.
+						Arrowhead: the canvas stealth symbol, sized as the arrow tool sizes it for a 1pt line:
+						length 1pt * 4.5 + 2.8 = 7.3px = 5.475 units, turned -45° along the line. The line ends half a
+						head length (2.7375 units) before the tip, at 20 - 2.7375/√2 and 4 + 2.7375/√2.
+					-->
+					<a
+						id="modeStraightArrow"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Draw a straight arrow (A)"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 20 18.0643 5.9357" />
+							<use href="#stealth" transform="translate(20 4) rotate(-45) scale(5.475) translate(-1 -0.5)" /></svg
+					></a>
+					<!-- Ellipse: the rectangle icon's box (x 3 to 21, y 5 to 19) and 2-unit stroke. -->
+					<a
+						id="modeEllipse"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Place an ellipse"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<ellipse cx="12" cy="12" rx="9" ry="7" stroke-width="2" /></svg
+					></a>
+					<!--
+						Connected terminal: the terminal dot, centered. On the canvas the dot radius is 2.12px and a default wire is
+						0.4pt (0.53px), so the radius is 4 wire widths. With the 1-unit strokes of the other icons, that is 4 units.
+					-->
+					<a
+						id="modeConnectedTerminal"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Place a connected terminal (.)"
+						><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="solid" cx="12" cy="12" r="4" /></svg
+					></a>
+					<a
+						role="button"
+						class="toolbarButton material-symbols-outlined"
+						id="undoButton"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Undo (Ctrl/⌘+Z)"
+						>undo</a
+					>
+					<a
+						role="button"
+						class="toolbarButton material-symbols-outlined"
+						id="redoButton"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Redo (Ctrl/⌘+Y)"
+						>redo</a
+					>
+					<!--
+						Copy sharelink and the property editor: placed after Redo outside the row's flex layout
+						(styles.scss), so the row keeps its center.
+					-->
+					<span id="toolExtras">
+						<a
+							role="button"
+							class="toolbarButton material-symbols-outlined"
+							id="shareButton"
+							data-bs-toggle="tooltip"
+							data-bs-placement="bottom"
+							data-bs-title="Copy sharelink"
+							aria-label="Copy sharelink"
+							>link</a
+						>
+						<a
+							role="button"
+							class="toolbarButton material-symbols-outlined"
+							id="propertyEditorButton"
+							data-bs-toggle="tooltip"
+							data-bs-placement="bottom"
+							data-bs-title="Property editor: list and change the properties of the drawing, or of the selection"
+							aria-label="Property editor"
+							aria-pressed="false"
+							>tune</a
+						>
+					</span>
+				</div>
+				<div class="d-flex gap-2 align-items-center d-md-none">
+					<button
+						class="navbar-toggler d-md-none"
+						type="button"
+						data-bs-toggle="offcanvas"
+						data-bs-target="#ctNavbar"
+						aria-controls="ctNavbar"
+						aria-label="Toggle navigation">
+						<span class="material-symbols-outlined" id="rightDropdownMenuToggle"> menu </span>
+					</button>
+				</div>
+				<div class="offcanvas-md offcanvas-end" id="ctNavbar">
+					<div class="offcanvas-header px-4 pb-0">
+						<h5 class="offcanvas-title fs-3">eng-draw</h5>
+						<button
+							type="button"
+							class="btn-close btn-close-white"
+							data-bs-dismiss="offcanvas"
+							aria-label="Close"
+							data-bs-target="#ctNavbar"></button>
+					</div>
+					<div class="offcanvas-body">
+						<ul class="navbar-nav gap-2">
+							<!-- md and wider: the line at the pane edge is the menu's left border (styles.scss, $pane-columns) -->
+							<li class="nav-item py-2 col-12 d-md-none">
+								<hr class="my-2" />
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button
+									type="button"
+									class="dropdown-item"
+									id="loadButton"
+									data-bs-toggle="tooltip"
+									data-bs-placement="bottom"
+									data-bs-title="Load a drawing from an .svg file that eng-draw saved, or an older .json file (Ctrl/⌘ + O)">
+									<span class="material-symbols-outlined toolbarButton">input</span>
+									<span class="d-md-none fs-4"> Load </span>
+								</button>
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button
+									type="button"
+									class="dropdown-item"
+									id="saveButton"
+									data-bs-toggle="tooltip"
+									data-bs-placement="bottom"
+									data-bs-title="Save the drawing as an .svg file that eng-draw loads again (Ctrl/⌘ + S)">
+									<span class="material-symbols-outlined toolbarButton">save</span>
+									<span class="d-md-none fs-4"> Save </span>
+								</button>
+							</li>
+							<!-- Load, Save (an .svg file), and the image export are one group; Export SVG code is Ctrl/⌘+Shift+E. -->
+							<li class="nav-item col-12 col-md-auto">
+								<button
+									type="button"
+									class="dropdown-item"
+									id="exportPNGButton"
+									data-bs-toggle="tooltip"
+									data-bs-placement="bottom"
+									data-bs-title="Export the circuit as a 1200 dpi PNG (Ctrl/⌘ + Shift + P)">
+									<span class="material-symbols-outlined toolbarButton">image</span>
+									<span class="d-md-none fs-4"> Export PNG </span>
+								</button>
+							</li>
+							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
+								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
+								<hr class="d-md-none my-2" />
+							</li>
+							<li class="nav-item col-12 col-md-auto align-self-md-center">
+								<div class="form-check form-switch d-flex ps-0 m-0 fs-3 gap-2">
+									<label
+										class="form-check-label material-symbols-outlined toolbarButton"
+										for="darkModeSwitch"
+										id="darkModeLabel">
+										dark_mode
+									</label>
+									<input
+										class="form-check-input m-0 align-self-center"
+										type="checkbox"
+										id="darkModeSwitch"
+										checked />
+									<label class="d-md-none fs-4" for="darkModeSwitch">Toggle dark mode</label>
+								</div>
+							</li>
+							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
+								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
+								<hr class="d-md-none my-2" />
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button
+									type="button"
+									class="dropdown-item"
+									data-bs-toggle="modal"
+									data-bs-target="#tabManagementModal">
+									<!-- Expanding file: a pocket with three index tabs stepping up from front left to back right. Visible outline only, so hover backgrounds show through. -->
+									<span class="toolbarButton menuIcon"
+										><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M20.222 4.452 20.162 4.284 20.073 4.1 19.98 3.948 19.857 3.786 19.735 3.655 19.581 3.522 19.435 3.419 19.257 3.319 19.093 3.248 18.898 3.187 18.723 3.15 18.431 3.125 15.569 3.125 15.277 3.15 15.102 3.187 14.907 3.248 14.743 3.319 14.565 3.419 14.419 3.522 14.265 3.655 14.143 3.786 14.02 3.948 13.927 4.1 13.838 4.284 13.778 4.452 13.729 4.65 13.655 5.139 13.468 5.125 10.532 5.125 10.249 5.149 10.079 5.183 9.889 5.241 9.73 5.308 9.556 5.402 9.412 5.499 9.26 5.626 9.138 5.749 9.014 5.904 8.919 6.049 8.828 6.224 8.763 6.385 8.688 6.66 8.602 7.128 8.613 7.129 5.468 7.125 5.2 7.146 5.04 7.177 4.86 7.229 4.708 7.288 4.541 7.373 4.403 7.46 4.255 7.574 4.135 7.685 4.01 7.824 3.913 7.956 3.817 8.116 3.746 8.264 3.681 8.439 3.064 10.738 3.146 10.694 2.973 10.787 2.81 10.896 2.658 11.02 2.52 11.158 2.396 11.31 2.287 11.473 2.194 11.646 2.119 11.827 2.062 12.015 2.024 12.207 2 12.5 2.005 18.098 2.024 18.293 2.062 18.485 2.119 18.673 2.194 18.854 2.287 19.027 2.396 19.19 2.52 19.342 2.658 19.48 2.81 19.604 2.973 19.713 3.146 19.806 3.327 19.881 3.515 19.938 3.707 19.976 4 20 20 20 20.293 19.976 20.485 19.938 20.673 19.881 20.854 19.806 21.027 19.713 21.19 19.604 21.342 19.48 21.48 19.342 21.604 19.19 21.713 19.027 21.806 18.854 21.881 18.673 21.938 18.485 21.976 18.293 21.995 18.098 21.995 12.402 21.976 12.207 21.938 12.015 21.881 11.827 21.806 11.646 21.713 11.473 21.604 11.31 21.48 11.158 21.342 11.02 21.154 10.871 20.288 4.738ZM10.401 7.02 10.42 6.955 10.446 6.915 10.486 6.889 10.576 6.875 13.424 6.875 13.514 6.889 13.554 6.915 13.58 6.955 13.599 7.02 14.241 10.5 10.872 10.5 10.343 8.517 10.254 8.264 10.195 8.14ZM15.312 6.66 15.237 6.385 15.244 6.409 15.439 5.027 15.466 4.937 15.521 4.89 15.613 4.875 18.387 4.875 18.479 4.89 18.519 4.918 18.545 4.959 18.561 5.027 19.334 10.5 16.021 10.5ZM5.359 8.948 5.386 8.911 5.424 8.887 5.509 8.875 8.491 8.875 8.576 8.887 8.629 8.928 8.663 9.007 9.061 10.5 4.939 10.5 5.337 9.007ZM4.004 12.504 19.996 12.504 20 12.549 19.996 17.996 4.004 17.996Z" /></svg
+									></span>
+									<span class="d-md-none fs-4"> Tab management </span>
+								</button>
+							</li>
+							<!-- Shown when you are signed in (shareController.ts); a local server has no sign-in. -->
+							<li class="nav-item col-12 col-md-auto" id="mySharesItem" hidden>
+								<button
+									type="button"
+									class="dropdown-item"
+									id="mySharesButton"
+									aria-label="My sharelinks"
+									data-bs-toggle="tooltip"
+									data-bs-placement="bottom"
+									data-bs-title="My sharelinks: open, copy, rename, or delete the sharelinks you saved">
+									<span class="material-symbols-outlined toolbarButton">folder_shared</span>
+									<span class="d-md-none fs-4"> My sharelinks </span>
+								</button>
+							</li>
+							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
+								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
+								<hr class="d-md-none my-2" />
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button
+									type="button"
+									class="dropdown-item"
+									id="helpButton"
+									data-bs-toggle="modal"
+									data-bs-target="#helpModal">
+									<span class="toolbarButton material-symbols-outlined">help</span>
+									<span class="d-md-none fs-4"> Help </span>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</nav>
+			<!-- Messages of Copy sharelink, under its icon; absolutely placed, so nothing moves -->
+			<div id="shareNote" class="share-note" role="status" aria-live="polite" hidden></div>
+		</header>
+		<!-- Site content -->
+		<div class="container-fluid flex-grow-1 w-100 position-relative overflow-hidden p-0">
+			<div class="row w-100 h-100 p-0 m-0" id="siteContent">
+				<div class="col-12 col-md position-relative" id="canvasContainer">
+					<!-- The actual canvas -->
+					<include src="pages/canvas.svg"></include>
+					<div class="d-block position-absolute top-50 start-50" id="loadingSpinner">
+						<div class="spinner-border" role="status">
+							<span class="visually-hidden">Loading...</span>
+						</div>
+					</div>
+				</div>
+				<!-- width from md up: $pane-columns in styles.scss, shared with the right part of the top bar -->
+				<div class="col-12 m-0 p-0 overflow-y-auto" id="propertiesContainer">
+					<div
+						class="w-100 h-100 bg-body d-flex flex-column"
+						id="properties">
+						<h2 class="align-self-center text-center mb-0 p-2 unselectable" id="propertiesTitle">
+							Properties
+						</h2>
+						<hr class="m-0" />
+						<div class="d-flex flex-column w-100 px-3 fs-5" id="properties-content">
+							<div class="d-none pt-2" id="view-properties">
+								<div class="d-flex flex-column w-100 h-auto gap-3">
+									<div class="m-0 p-0 d-flex justify-content-between align-items-center">
+										<button
+											type="button"
+											class="btn btn-primary flex-grow-1 fs-5"
+											id="resetViewButton">
+											Reset view
+										</button>
+									</div>
+									<div class="m-0 p-0 d-flex justify-content-between align-items-center">
+										<button
+											type="button"
+											class="btn btn-primary flex-grow-1 fs-5"
+											id="fitViewButton">
+											Fit view
+										</button>
+									</div>
+									<div id="minorSlider">
+										<div class="form-label">Grid cell subdivisions</div>
+										<div class="subdivision-toggle" role="group" aria-label="Grid cell subdivisions">
+											<button type="button" data-subdivisions="4" aria-pressed="true">4</button>
+											<button type="button" data-subdivisions="8" aria-pressed="false">8</button>
+											<button type="button" data-subdivisions="10" aria-pressed="false">10</button>
+										</div>
+									</div>
+									<div
+										class="w-100 border p-2 d-flex justify-content-between align-items-center gap-2">
+										<div class="flex-shrink-1">Current grid spacing:</div>
+										<span id="gridInfo" class="flex-shrink-0"></span>
+									</div>
+								</div>
+							</div>
+							<div class="container-fluid w-100 gap-3 m-0 px-0" id="propertiesEntries"></div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="fixed-action-btn" id="floatingActionButtonContainer" style="display: none">
+			<a class="btn btn-floating" id="mainFAB">
+				<span class="material-symbols-outlined">done</span>
+			</a>
+
+			<ul class="list-unstyled" id="subFloatingActionButtonContainer"></ul>
+		</div>
+
+		<!-- Left offcanvas (symbol DB) -->
+		<div id="leftOffcanvas" class="offcanvas offcanvas-start" tabindex="-1">
+			<div class="offcanvas-header flex-column gap-3">
+				<div class="d-flex justify-content-between align-items-center w-100">
+					<h5 class="offcanvas-title" id="offcanvasLabel">Symbols</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+				</div>
+				<div class="d-flex offcanvas-search align-items-center w-100">
+					<span class="material-symbols-outlined">search</span>
+					<input
+						type="search"
+						class="form-control"
+						id="componentFilterInput"
+						placeholder="Search"
+						aria-label="Search" />
+					<button
+						class="material-symbols-outlined btn px-1 ms-1"
+						id="filterRegexButton"
+						type="button"
+						data-bs-toggle="button"
+						data-bs-toggle-second="tooltip"
+						aria-pressed="false"
+						data-bs-title="Use regular expression">
+						regular_expression
+					</button>
+				</div>
+				<div id="invalid-feedback-text" class="invalid-feedback d-block d-none">
+					Please enter a valid (regex) search string!
+				</div>
+			</div>
+			<div class="offcanvas-body pt-0">
+				<div class="accordion" id="leftOffcanvasAccordion"></div>
+			</div>
+		</div>
+
+		<!-- Modal (load json) -->
+		<div
+			class="modal fade"
+			id="loadModal"
+			aria-labelledby="loadModalLabel"
+			aria-hidden="true"
+			tabindex="-1"
+			role="dialog">
+			<div class="modal-dialog">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3">Load</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body d-flex flex-column gap-3">
+						<div class="position-relative p-0 border-dashed border-primary border-1">
+							<div
+								id="dragdroparea"
+								class="d-flex gap-3 flex-column justify-content-center align-items-center w-100 h-auto py-5 px-4">
+								<div
+									id="dragdropbackground"
+									class="position-absolute top-0 start-0 w-100 h-100 bg-secondary"
+									style="opacity: 0"></div>
+								<span class="material-symbols-outlined" style="font-size: 3.125rem">place_item</span>
+								<span class="fs-4">Drag&Drop here</span>
+								<span class="fs-6">or</span>
+								<button class="btn btn-primary">Browse file</button>
+								<input id="file-input" type="file" accept=".svg,.json,.txt" />
+							</div>
+						</div>
+						<span id="load-message">No file selected</span>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-primary icon-button" id="loadJSONButton">
+							<span class="material-symbols-outlined">input</span>Load
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal (export dialog) -->
+		<div
+			class="modal fade"
+			id="exportModal"
+			tabindex="-1"
+			aria-labelledby="exportModalLabel"
+			aria-hidden="true"
+			role="dialog">
+			<div class="modal-dialog modal-lg">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="exportModalLabel">Export</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<div
+							id="copyExportedContent"
+							class="copyContentIcon material-symbols-outlined"
+							aria-label="Copy to clipboard"
+							role="button">
+							content_copy
+						</div>
+						<textarea id="exportedContent" spellcheck="false"></textarea>
+					</div>
+					<div class="modal-body" id="exportModalSaveInfo" hidden>
+						<div class="form-text">
+							An .svg file: a picture that opens in other programs, with the drawing in it, so Load opens it
+							again as the drawing.
+						</div>
+					</div>
+					<div class="modal-body" id="exportModalPngOptions" hidden>
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="exportModalPngBackground" />
+							<label class="form-check-label" for="exportModalPngBackground">Background</label>
+						</div>
+						<div class="form-text">
+							Off: a transparent image. On: the canvas color. Lines, fills, and text keep the colors shown
+							on screen.
+						</div>
+					</div>
+					<div class="modal-footer">
+						<div class="input-group w-px-200 flex-grow-1">
+							<input
+								type="text"
+								class="form-control"
+								aria-label="Filename"
+								id="exportModalFileBasename"
+								placeholder="Circuit" />
+							<input
+								type="text"
+								disabled
+								id="exportModalFileExtension"
+								class="form-control"
+								aria-label="Filename extension" />
+							<button
+								type="button"
+								class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"
+								data-bs-toggle="dropdown"
+								aria-expanded="false">
+								<span class="visually-hidden">Select filename extension</span>
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end" id="exportModalFileExtensionDropdown"></ul>
+						</div>
+						<button type="button" class="btn btn-primary icon-button" id="exportModalSave">
+							<span class="material-symbols-outlined">save</span>Save
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal (settings) -->
+		<div
+			class="modal fade"
+			id="tabManagementModal"
+			tabindex="-1"
+			aria-labelledby="tabManagementModalLabel"
+			aria-hidden="true"
+			role="dialog">
+			<div class="modal-dialog modal-lg modal-dialog-scrollable">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="tabManagementModalLabel">Tab management</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<p>
+							eng-draw can keep a different canvas for each tab, so more than one drawing can be open at
+							the same time.
+						</p>
+						<!-- rows filled by mainController.ts (addSaveStateManagement) each time the dialog opens -->
+						<div class="tab-tools">
+							<span>Total storage used by eng-draw: <span id="storageUsed"></span></span>
+							<span class="tab-tools-buttons">
+								<button type="button" class="btn btn-sm btn-primary" id="tabManagementNewTab">New tab</button>
+								<button
+									type="button"
+									class="btn btn-sm btn-outline-secondary material-symbols-outlined"
+									id="probeRefresh"
+									title="Check which tabs are still open"
+									aria-label="Check which tabs are still open">
+									refresh
+								</button>
+							</span>
+						</div>
+						<table class="table align-middle tab-list">
+							<tbody id="tabManagementTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal My sharelinks (shareController.ts fills it each time it opens) -->
+		<div
+			class="modal fade"
+			id="mySharesModal"
+			tabindex="-1"
+			aria-labelledby="mySharesModalLabel"
+			aria-hidden="true"
+			role="dialog">
+			<div class="modal-dialog modal-lg modal-dialog-scrollable">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="mySharesModalLabel">My sharelinks</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<p class="my-shares-who" id="mySharesWho"></p>
+						<div id="mySharesBody"></div>
+						<p class="my-shares-message" id="mySharesMessage" role="status" aria-live="polite" hidden></p>
+						<!-- For the owner of the app only, so it has a color of its own. -->
+						<p class="my-shares-admin" id="mySharesAdmin" hidden>
+							<a
+								class="admin-link"
+								href="sharelinks.html"
+								target="_blank"
+								rel="noopener"
+								title="Every sharelink, with who saved it and its size. Only the owner of the app sees this."
+								>Admin: All sharelinks</a
+							>
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal: Copy sharelink after a change to a sharelink you saved (shareController.ts askSaveChoice) -->
+		<div
+			class="modal fade"
+			id="shareChoiceModal"
+			tabindex="-1"
+			aria-labelledby="shareChoiceModalLabel"
+			aria-hidden="true"
+			role="dialog">
+			<div class="modal-dialog share-choice-dialog">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="shareChoiceModalLabel">Copy sharelink</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<p id="shareChoiceText"></p>
+						<p class="share-choice-link mb-0">
+							<a id="shareChoiceLink" target="_blank" rel="noopener"></a>
+						</p>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+						<button type="button" class="btn btn-primary" data-choice="new">Make a new sharelink</button>
+						<button type="button" class="btn btn-primary" data-choice="over">Save to the current sharelink</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal help -->
+		<div
+			class="modal fade"
+			id="helpModal"
+			tabindex="-1"
+			aria-labelledby="helpModalLabel"
+			aria-hidden="true"
+			role="dialog">
+			<div class="modal-dialog modal-dialog-scrollable modal-lg">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="helpModalLabel">Help</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<h2 class="fs-4">General</h2>
+						<ul>
+							<li>Saving your drawing regularly as an <code>.svg</code> file is recommended.</li>
+							<li>
+								Every new browser tab is a new canvas ready for drawing. Tabs can be managed by clicking the icon
+								on the right of the top bar.
+							</li>
+							<li>
+								Closing/reloading the tab will not erase the drawing, but will erase the undo/redo history.
+							</li>
+						</ul>
+
+						<h2 class="fs-4 mt-4">Actions</h2>
+						<table class="table">
+							<thead>
+								<tr>
+									<th scope="col">Action</th>
+									<th scope="col">Mouse and keyboard</th>
+									<th scope="col">Touch</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Pan the canvas</td>
+									<td>Drag with the right mouse button, or hold Shift and drag empty canvas</td>
+									<td>Drag with two fingers</td>
+								</tr>
+								<tr>
+									<td>Zoom the canvas</td>
+									<td>Scroll the mouse wheel</td>
+									<td>Pinch with two fingers</td>
+								</tr>
+								<tr>
+									<td>Turn off snapping</td>
+									<td>Hold Shift while drawing or dragging; a Shift click keeps the selection</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Select components</td>
+									<td>Click a component, or drag a box on empty canvas</td>
+									<td>Tap a component, or drag a box on empty canvas</td>
+								</tr>
+								<tr>
+									<td>Add to or remove from the selection</td>
+									<td>Hold Ctrl/⌘ and click a component</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Toggle the components in a box</td>
+									<td>Hold Ctrl/⌘ and drag a box on empty canvas; selected components it touches are removed, the others are added</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Delete the selection</td>
+									<td>Press Delete/Backspace</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Move components</td>
+									<td>Drag a component</td>
+									<td>Drag a component</td>
+								</tr>
+								<tr>
+									<td>Move with connected nodes</td>
+									<td>Hold Ctrl/⌘ while dragging a component; nodes of other components that touch it move with it</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Resize or reshape a component</td>
+									<td>Select one component, then drag its handles</td>
+									<td>Select one component, then drag its handles</td>
+								</tr>
+								<tr>
+									<td>Draw a wire, line, or arrow</td>
+									<td>Choose the tool, then click to place each point</td>
+									<td>Choose the tool, then tap to place each point</td>
+								</tr>
+								<tr>
+									<td>Finish a wire</td>
+									<td>Click the last point again, or press Enter</td>
+									<td>Tap the last point again</td>
+								</tr>
+								<tr>
+									<td>Draw straight wire segments</td>
+									<td>Hold Ctrl/⌘ while drawing</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Cancel drawing</td>
+									<td>Press Esc</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Add a component</td>
+									<td>Click + to open the component drawer, or use a shortcut below</td>
+									<td>Tap + to open the component drawer</td>
+								</tr>
+								<tr>
+									<td>Label a line or wire</td>
+									<td>Double-click a segment, then type; Shift+Enter starts a new line</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Edit a component's text or label</td>
+									<td>Double-click the component, then type in the right pane</td>
+									<td></td>
+								</tr>
+								<tr>
+									<td>Align or distribute components</td>
+									<td>Select several components, then use the align/distribute buttons in the right pane</td>
+									<td>Select several components, then tap the align/distribute buttons in the right pane</td>
+								</tr>
+								<tr>
+									<td>Set the align/distribute reference</td>
+									<td>With several components selected, click one of them</td>
+									<td>With several components selected, tap one of them</td>
+								</tr>
+								<tr>
+									<td>Copy a sharelink</td>
+									<td>
+										Click the link icon right of Redo. The link opens this drawing in a tab of its own. A dot on
+										the icon shows that the drawing matches its sharelink. After a change to a sharelink you
+										saved, a click asks whether to save the changes to that sharelink or to make a new one; a
+										sharelink someone else saved stays as it is, and the click makes a new one
+									</td>
+									<td>Tap the link icon right of Redo</td>
+								</tr>
+								<tr>
+									<td>List and change properties</td>
+									<td>
+										Click the sliders icon right of the link icon. The right pane lists the properties of the
+										drawing, or of the selected components (also those in groups), such as stroke width or text
+										color. Choose a property to see every value it has; Color, Opacity, and Arrowheads cover
+										all their parts at once. Check component types to limit the list to them. Change a value to
+										change it on every listed component that has it; with several values, the last row sets them
+										all. Click the icon again or Close to go back
+									</td>
+									<td>Tap the sliders icon right of the link icon</td>
+								</tr>
+								<tr>
+									<td>Open, copy, rename, or delete your sharelinks</td>
+									<td>
+										Click the shared folder icon after Tab management. It shows when you are signed in, and
+										lists the sharelinks you saved, last saved first. The pencil after a name renames that
+										drawing; Enter saves, Esc keeps the old name
+									</td>
+									<td>Tap the shared folder icon in the menu</td>
+								</tr>
+							</tbody>
+						</table>
+
+						<h2 class="fs-4 mt-4">Keyboard shortcuts</h2>
+						<table class="table">
+							<thead>
+								<tr>
+									<th scope="col">Shortcut</th>
+									<th scope="col">Action</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">Tools</th>
+								</tr>
+								<tr>
+									<td>Q</td>
+									<td>Open the component drawer</td>
+								</tr>
+								<tr>
+									<td>W</td>
+									<td>Draw a wire; press again to place a point at the pointer</td>
+								</tr>
+								<tr>
+									<td>L</td>
+									<td>Draw a straight line; press again to place a point at the pointer</td>
+								</tr>
+								<tr>
+									<td>A</td>
+									<td>Draw an arrow; press again to place a point at the pointer</td>
+								</tr>
+								<tr>
+									<td>R</td>
+									<td>Draw a rectangle; press again to place a corner at the pointer</td>
+								</tr>
+								<tr>
+									<td>T</td>
+									<td>Draw a text box; press again to place a corner at the pointer</td>
+								</tr>
+								<tr>
+									<td>.</td>
+									<td>Place a connected terminal; press again to place one at the pointer</td>
+								</tr>
+								<tr>
+									<td>M</td>
+									<td>Move the selection with the pointer; click or press Esc to drop it</td>
+								</tr>
+								<tr>
+									<td>Esc</td>
+									<td>Cancel drawing or a paste not yet placed, and return to selecting</td>
+								</tr>
+								<tr>
+									<td>Delete/Backspace</td>
+									<td>Delete the selection; with nothing selected, switch to the eraser</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">File</th>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+S</td>
+									<td>Save as an <code>.svg</code> file (a picture with the drawing in it)</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+O</td>
+									<td>Load an <code>.svg</code> file that eng-draw saved, or an older <code>.json</code> file, in place of the drawing</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Shift+E</td>
+									<td>Export SVG code (it carries the drawing too)</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Shift+P</td>
+									<td>
+										Export a 1200 dpi PNG in the colors on screen; transparent unless Background is
+										checked
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">Edit</th>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+C</td>
+									<td>Copy</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+X</td>
+									<td>Cut</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+V</td>
+									<td>Paste; click to place it, or press Esc to cancel it</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Z</td>
+									<td>Undo</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Y</td>
+									<td>Redo</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+A</td>
+									<td>Select all</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+R</td>
+									<td>Rotate clockwise</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Shift+R</td>
+									<td>Rotate counterclockwise</td>
+								</tr>
+								<tr>
+									<td>Shift+X</td>
+									<td>Flip top to bottom</td>
+								</tr>
+								<tr>
+									<td>Shift+Y</td>
+									<td>Flip left to right</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">Place a component</th>
+								</tr>
+								<tr>
+									<td>G</td>
+									<td>Ground</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+G</td>
+									<td>Ground (tailless)</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+R</td>
+									<td>Resistor (European)</td>
+								</tr>
+								<tr>
+									<td>C</td>
+									<td>Capacitor</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+C</td>
+									<td>Polarized capacitor (curved)</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+L</td>
+									<td>Inductor (cute)</td>
+								</tr>
+								<tr>
+									<td>D</td>
+									<td>Diode</td>
+								</tr>
+								<tr>
+									<td>B</td>
+									<td>NPN transistor</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+B</td>
+									<td>PNP transistor</td>
+								</tr>
+								<tr>
+									<td>N</td>
+									<td>NMOS transistor</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+N</td>
+									<td>PMOS transistor</td>
+								</tr>
+								<tr>
+									<td>X</td>
+									<td>Crossing (plain)</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+X</td>
+									<td>Crossing (jumper)</td>
+								</tr>
+								<tr>
+									<td>Alt/⌥+.</td>
+									<td>Unconnected terminal</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script type="module" src="../scripts/index.ts"></script>
+	</body>
+</html>

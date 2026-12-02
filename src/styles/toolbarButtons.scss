@@ -1,0 +1,107 @@
+// Styles for the top floating buttons / mode buttons
+
+.toolbarButton {
+	@extend .user-select-none;
+	position: relative;
+	display: block;
+	padding: 0px;
+	margin: 0px;
+	height: 1em;
+	border-radius: 0;
+	text-align: center;
+	text-decoration: none;
+	color: var(--bs-emphasis-color);
+	font-family: "Material Symbols Outlined";
+	font-size: 2rem !important;
+	line-height: 1;
+	text-shadow: none;
+}
+
+.toolbarButton:hover,
+.toolbarButton.selected {
+	text-shadow: none;
+}
+
+// The active tool is underlined with a bar; text-decoration would not show under the drawn icons.
+.toolbarButton.selected {
+	text-decoration: none;
+}
+
+.toolbarButton.selected::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 1px;
+	height: 2px;
+	background: currentColor;
+}
+
+// Line, wire, rectangle, and arrow icons: drawn like the canvas draws, with 1-unit strokes in a 24-unit box.
+// The rectangle sets its own 2-unit stroke.
+.toolbarIcon svg {
+	display: block;
+	width: 1em;
+	height: 1em;
+	overflow: visible;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1;
+	stroke-linecap: butt;
+	stroke-linejoin: miter;
+}
+
+.toolbarIcon use,
+.toolbarIcon .solid {
+	fill: currentColor;
+	stroke: none;
+}
+
+// Right-menu icons drawn in the page (SVG badge, expanding file): filled outlines in a 24-unit-high box, like the glyphs.
+.menuIcon svg {
+	display: block;
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+	stroke: none;
+}
+
+// the SVG badge box is 28 units wide so the three letters have room
+.menuIconWide svg {
+	width: calc(1em * 28 / 24);
+}
+
+header.navbar {
+	--bs-navbar-padding-y: 0;
+	position: relative;
+	flex-shrink: 0;
+	padding-top: 0;
+	padding-bottom: 0;
+	align-items: center;
+
+	// No left padding: the right menu's width is a percentage of this box and must match the pane's (styles.scss).
+	> .container-xxl {
+		max-width: none;
+		padding-left: 0;
+	}
+
+	.navbar-brand {
+		padding-top: 0;
+		padding-bottom: 0;
+		margin-left: 0.35rem;
+		margin-right: 0.75rem;
+	}
+
+	.dropdown-item,
+	.navbar-toggler {
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+
+	@include media-breakpoint-up(md) {
+		.navbar-nav .nav-item {
+			padding-top: 0;
+			padding-bottom: 0;
+		}
+	}
+}

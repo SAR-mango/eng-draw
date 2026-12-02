@@ -1,0 +1,73 @@
+// Styles for the left offcanvas resp. the symbol/components DB
+
+#leftOffcanvas {
+	max-width: 25rem;
+	min-width: min(100vw, 18.75rem);
+	width: 33.3vw;
+}
+
+.offcanvas-search {
+	position: relative;
+
+	span {
+		position: absolute;
+		top: calc(50% - 0.75rem);
+		left: 0.8125rem;
+	}
+
+	input {
+		display: block;
+		width: 100%;
+		padding-left: 3.125rem;
+	}
+}
+
+// fix style when searching for symbols of first shown group
+.accordion-item:nth-child(1 of :not(.d-none)) {
+	border-top-left-radius: var(--bs-accordion-border-radius);
+	border-top-right-radius: var(--bs-accordion-border-radius);
+	border: var(--bs-accordion-border-width) solid var(--bs-accordion-border-color);
+
+	// .accordion-header>button {
+	// 	background-color: transparent;
+	// }
+}
+
+// fix style when searching for symbols of last shown group
+.accordion-item:nth-last-child(1 of :not(.d-none)) {
+	border-bottom-left-radius: var(--bs-accordion-border-radius);
+	border-bottom-right-radius: var(--bs-accordion-border-radius);
+
+	// .accordion-header>button {
+	// 	background-color: transparent;
+	// }
+}
+
+.iconLibAccordionBody {
+	display: flex;
+	flex-flow: row wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+div.libComponent {
+	padding: 0.125rem;
+	> svg {
+		min-width: 1.75rem;
+		min-height: 1.75rem;
+	}
+}
+
+div.libComponent:hover {
+	box-shadow: none;
+	outline: 1px solid var(--bs-border-color);
+}
+
+.accordion-button,
+.accordion-button:not(.collapsed),
+.accordion-button:focus {
+	background-color: transparent;
+	color: var(--bs-body-color);
+	box-shadow: none;
+}

@@ -1,0 +1,100 @@
+// The All sharelinks page (pages/sharelinks.html). The theme colors, buttons, and tables come from styles.scss.
+
+// styles.scss fits the drawing page to the window; this page scrolls.
+html,
+body {
+	height: auto;
+	min-height: 100%;
+	overflow: auto;
+}
+
+.sharelinks-top {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.4rem 0.75rem;
+	border-bottom: 1px solid var(--bs-border-color);
+}
+
+.sharelinks-brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 1.25rem;
+	color: var(--bs-emphasis-color);
+	text-decoration: none;
+}
+
+.sharelinks-brand svg {
+	width: 1.6em;
+	height: 1.6em;
+}
+
+// Marks the page as one only the owner of the app sees.
+.admin-kicker {
+	padding: 0.1rem 0.5rem;
+	font-weight: 600;
+	color: #fff;
+	background: var(--eng-admin);
+}
+
+.sharelinks-page {
+	max-width: 75rem;
+	padding: 1rem 0.75rem 2rem;
+}
+
+.sharelinks-page h1 {
+	font-size: 1.75rem;
+}
+
+.sharelinks-status {
+	color: var(--bs-secondary-color);
+}
+
+.sharelinks-tools input {
+	width: 22rem;
+	max-width: 100%;
+	margin-bottom: 0.75rem;
+}
+
+.sharelinks-list .when,
+.sharelinks-list .owner {
+	white-space: nowrap;
+}
+
+.sharelinks-list .when {
+	color: var(--bs-secondary-color);
+}
+
+// One line for the design name, cut short when long; the tooltip has it in full.
+.sharelinks-list .drawing {
+	max-width: 0;
+	min-width: 10rem;
+	width: 100%;
+}
+
+.sharelinks-list .drawing > div {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sharelinks-list .count {
+	font-size: 0.875em;
+	color: var(--bs-secondary-color);
+}
+
+.sharelinks-list .size {
+	white-space: nowrap;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.sharelinks-list .actions {
+	white-space: nowrap;
+	text-align: right;
+}
+
+.sharelinks-list .actions > * {
+	margin-left: 0.25rem;
+}

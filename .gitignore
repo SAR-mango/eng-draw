@@ -1,0 +1,44 @@
+# Dependencies and install leftovers
+node_modules/
+package.json.bak
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Parcel / TypeScript build
+dist/
+.parcel-cache/
+.cache/
+*.tsbuildinfo
+
+# Editor and OS
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+
+# Windows Alternate Data Stream copies from NTFS/WSL
+*:Zone.Identifier
+**/*:Zone.Identifier
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Tool logs
+*.log
+logs/
+
+# Python (server/, scripts/)
+__pycache__/
+*.pyc
+
+# Coverage / test junk
+coverage/
+.nyc_output/
+
