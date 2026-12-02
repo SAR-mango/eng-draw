@@ -8,7 +8,6 @@ import {
 	SelectionMode,
 	Undo,
 } from "../internal"
-import { invertMonochromeColorsInJson } from "../utils/utils"
 
 type Clipboard = {
 	components: ComponentSaveObject[]
@@ -49,13 +48,6 @@ export class CopyPaste {
 		this.clipboard = clipboard
 	}
 
-	/** Swap pure white and pure black in the copied objects so a later paste matches the theme. */
-	public static invertMonochromeColors() {
-		if (CopyPaste.clipboard) {
-			invertMonochromeColorsInJson(CopyPaste.clipboard)
-		}
-	}
-
 	public static paste() {
 		if (CopyPaste.clipboard && Object.keys(CopyPaste.clipboard).length === 0) {
 			return
@@ -86,7 +78,9 @@ export class CopyPaste {
 						MainController.instance.removeComponent(component)
 					}
 					SelectionController.instance.selectComponents(
-						previousSelection.filter((component) => MainController.instance.circuitComponents.includes(component)),
+						previousSelection.filter((component) =>
+							MainController.instance.circuitComponents.includes(component)
+						),
 						SelectionMode.RESET
 					)
 				},

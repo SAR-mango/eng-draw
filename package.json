@@ -11,7 +11,7 @@
 			"email": "jan.p.wiedemann@fau.de"
 		},
 		{
-			"name": "Christof Pfannenmüller",
+			"name": "Christof Pfannenm\u00fcller",
 			"email": "christof.pfannenmueller@fau.de"
 		}
 	],
@@ -53,6 +53,15 @@
 		"posthtml-include": "^2.0.1",
 		"process": "^0.11.10",
 		"sass": "^1.89.2",
-		"typescript": "^5.9.2"
+		"typescript": "^5.9.2",
+		"@parcel/core": "^2.15.4",
+		"@parcel/cache": "^2.15.4",
+		"@parcel/fs": "^2.15.4"
+	},
+	"scripts": {
+		"build": "python3 eng-draw build",
+		"start": "python3 eng-draw",
+		"test": "python3 eng-draw test",
+		"typecheck": "tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext"
 	}
 }

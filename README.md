@@ -13,8 +13,9 @@ cd eng-draw
 
 Open http://127.0.0.1:8080/
 
+Requires Python 3 and Node.js 20 or later with npm on PATH.
+
 The first run installs packages with `npm ci`. Later runs build the site into `dist/` and serve it.
-Sharelinks copied on this machine are saved in `~/.local/share/eng-draw/shares`.
 After a source change, stop the server and run `./eng-draw` again.
 
 | Command | What it does |
@@ -26,6 +27,14 @@ After a source change, stop the server and run `./eng-draw` again.
 
 ## Drawing
 
+The editor always uses light mode. Drawing files can be shared as ordinary editable SVG files.
+Text defaults to the bundled LaTeX Computer Modern font. The Font property also offers Times,
+Helvetica, and Courier equivalents (TeX Gyre). Every font supports 4–72 pt sizing in 0.5 pt steps,
+alignment, wrapping, and export as vector paths. Font choice and size are saved with the drawing.
+Older SVG drawings saved in dark mode are normalized for the light canvas when loaded.
+Math rendering (MathJax) and toolbar icons (Google Material Symbols) currently need an internet connection;
+the drawing fonts are bundled locally.
+
 - Drawing tools in the top bar: line, wire, rectangle, text box, arrow, ellipse, and connected terminal. Component drawer on the left.
 - Grid cell fixed at 1 cm; subdivisions 4, 8, or 10.
 - Wires, lines, and arrows use stealth arrowheads. Labels sit on segments (double-click a segment). Vertical and slanted labels can be upright or in line with the segment.
@@ -33,24 +42,12 @@ After a source change, stop the server and run `./eng-draw` again.
 - PNG export is 1200 dpi (Ctrl/⌘+Shift+P), transparent unless Background is checked.
 - The property editor (sliders icon) lists properties of the drawing or of the selection and can change one value across the components that have it.
 
-## Sharelinks
-
-Copy sharelink saves the drawing in a local folder and copies a link such as `http://127.0.0.1:8080/?share=AbCdEfGhIjKlMnOp`.
-Opening the link shows that drawing in a tab of its own.
-
-Optional Postgres storage uses `PG_HOST`, `PG_PORT`, `PG_DATABASE`, `PG_USER`, `PG_PASSWORD`, and optional `PG_SSLMODE`.
-Without those settings, `./eng-draw` uses the local folder.
-
-A reverse proxy may pass the signed-in name in `X-Auth-Request-User` and the email in `X-Auth-Request-Email`.
-My sharelinks is shown for that person. `SHARE_ADMINS` is a comma-separated list of names that can open All sharelinks. Nobody is an admin when it is unset.
-
 ## Checks
 
 ```sh
 ./eng-draw test
 ```
 
-The server tests also use Postgres when `SHARE_TEST_PG_HOST`, `SHARE_TEST_PG_PORT`, `SHARE_TEST_PG_USER`, `SHARE_TEST_PG_PASSWORD`, and `SHARE_TEST_PG_DATABASE` name a test database. That check needs `pg8000` (`python -m pip install -r server/requirements.txt`).
 
 ## Keys
 
@@ -70,13 +67,13 @@ The server tests also use Postgres when `SHARE_TEST_PG_HOST`, `SHARE_TEST_PG_POR
 | Path | Contents |
 |------|----------|
 | `eng-draw` | Build, run, and test |
-| `src/pages/` | HTML entries (`index.html`, `sharelinks.html`), canvas, web manifest |
+| `src/pages/` | HTML entry (`index.html`), canvas, web manifest |
 | `src/scripts/` | TypeScript |
 | `src/styles/` | Sass |
 | `src/data/symbols.svg` | Symbol database |
-| `src/icons/`, `src/fonts/` | Icons and the D-DIN font |
-| `server/` | `serve.py`, `share_store.py`, `requirements.txt` |
+| `src/icons/`, `src/fonts/` | Icons and bundled drawing fonts with their licenses |
+| `server/` | Static local server (`serve.py`) |
 | `test/` | Tests |
-| `scripts/inlineSVG.mjs` | Parcel transformer for inlined SVG addresses |
+| `scripts/` | Parcel build and inline SVG transformer |
 | `dist/` | Build output (generated) |
 | `node_modules/` | Installed packages (generated) |

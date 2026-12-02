@@ -11,6 +11,7 @@ import {
 	SelectionController,
 	SaveController,
 	Undo,
+	invertMonochromeColorsInJson,
 	CopyPaste,
 	PropertyController,
 	CircuitComponent,
@@ -36,15 +37,9 @@ import {
 	ShortComponent,
 	OpenComponent,
 	ScissorsComponent,
-	ColorProperty,
-	GroupComponent,
-	invertPureMonochromeColor,
-	ShareController,
-	StartupShare,
 	PropertyEditorController,
 } from "../internal"
 import { atLeastBreakpoint, uiScale } from "../utils/uiScale"
-import { TabShare } from "../utils/shareDocument"
 
 type TabState = {
 	id: number
@@ -52,8 +47,7 @@ type TabState = {
 	data: SaveFileFormat
 	settings: CanvasSettings
 	designName?: string
-	/** the sharelink the tab was opened from or last copied */
-	share?: TabShare
+	appearanceVersion?: 1
 }
 
 export type MessageData = {
@@ -93,10 +87,6 @@ export class MainController {
 
 	symbolsSVG: SVG.Svg
 	symbols: ComponentSymbol[]
-
-	public darkMode = true
-	private darkModeLast = true
-	private currentTheme = "dark"
 
 	private tabID = -1
 
@@ -143,31 +133,19 @@ export class MainController {
 		this.isMac = window.navigator.userAgent.toUpperCase().indexOf("MAC") >= 0
 		this.broadcastChannel = new BroadcastChannel("circuitikz-designer")
 
-		// dark mode init
-		const htmlElement = document.documentElement
-		const switchElement = document.getElementById("darkModeSwitch") as HTMLInputElement
-		const defaultTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-		this.currentTheme = localStorage.getItem("circuitikz-designer-theme") || defaultTheme
-		htmlElement.setAttribute("data-bs-theme", this.currentTheme)
-		this.darkModeLast = false
-		this.darkMode = this.currentTheme === "dark"
-		switchElement.checked = this.darkMode
+		document.documentElement.setAttribute("data-bs-theme", "light")
 
 		let mathJaxPromise = this.loadMathJax()
 		let canvasPromise = this.initCanvas()
 		let symbolsDBPromise = this.initSymbolDB()
-		let fontPromise = Promise.all([
-			document.fonts.load("1em D-DIN"),
-			document.fonts.load("1em Computer Modern Serif"),
-			loadTextConverter(),
-		])
+		let fontPromise = loadTextConverter()
 
 		const fileExportName = document.getElementById("exportModalFileBasename") as HTMLInputElement
 		this.designName = new TextProperty("Design Name", "")
 		this.designName.addChangeListener(() => {
 			document.title = this.designName.value + (this.designName.value ? " - " : "") + "eng-draw"
 			fileExportName.placeholder =
-				MainController.instance.designName.value.replace(/[^a-z0-9]/gi, "_") || "Circuit"
+				MainController.instance.designName.value.replace(/[^a-z0-9]/gi, "_") || "Drawing"
 
 			let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
 			tabsObjectStore.get(this.tabID).onsuccess = function (event) {
@@ -183,7 +161,12 @@ export class MainController {
 		this.layoutHeader()
 		window.addEventListener("resize", () => this.layoutHeader())
 		const headerLayoutObserver = new ResizeObserver(() => this.layoutHeader())
-		for (const selector of ["header.navbar", "header.navbar .navbar-brand", "#propertiesContainer", "#canvasContainer"]) {
+		for (const selector of [
+			"header.navbar",
+			"header.navbar .navbar-brand",
+			"#propertiesContainer",
+			"#canvasContainer",
+		]) {
 			const element = document.querySelector(selector)
 			if (element) {
 				headerLayoutObserver.observe(element)
@@ -229,8 +212,6 @@ export class MainController {
 				.getElementById("canvas")
 				.addEventListener("contextmenu", (evt) => evt.preventDefault(), { passive: false })
 
-			// before the tab restore, which asks it where a sharelink in the address opens
-			ShareController.instance
 			PropertyEditorController.instance
 			this.addSaveStateManagement()
 
@@ -239,20 +220,6 @@ export class MainController {
 				this.preprocessSymbolColors(g)
 			}
 
-			const htmlElement = document.documentElement
-			const switchElement = document.getElementById("darkModeSwitch") as HTMLInputElement
-			switchElement.addEventListener("change", function () {
-				if ((MainController.instance.darkMode = switchElement.checked)) {
-					htmlElement.setAttribute("data-bs-theme", "dark")
-					localStorage.setItem("circuitikz-designer-theme", "dark")
-				} else {
-					htmlElement.setAttribute("data-bs-theme", "light")
-					localStorage.setItem("circuitikz-designer-theme", "light")
-				}
-				MainController.instance.invertMonochromeDrawingColors()
-				MainController.instance.updateTheme()
-			})
-			MainController.instance.updateTheme()
 			PropertyController.instance.update()
 			this.isInitDone = true
 		})
@@ -353,70 +320,61 @@ export class MainController {
 			var url = new URL(window.location.href)
 			// check if a tabID is requested in the URL, otherwise use the first closed tab
 			var requestedID = parseInt(url.searchParams.get("tabID"))
-			// A sharelink in the URL is read from the server first, because it decides which tab opens.
-			const startupShare: Promise<StartupShare | null> =
-				Number.isNaN(requestedID) ? ShareController.instance.startupShare() : Promise.resolve(null)
+			let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
 
-			startupShare.then((share) => {
-				let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
-
-				tabsObjectStore.getAll().onsuccess = function (event) {
-					let allTabs: TabState[] = (event.target as IDBRequest).result
-
-					let shareToLoad: StartupShare | null = null
-					if (share) {
-						const choice = ShareController.instance.chooseTab(allTabs, share)
-						if (choice) {
-							requestedID = choice.tabID
-							shareToLoad = choice.load ? share : null
-						}
-					}
-
-					if (Number.isNaN(requestedID)) {
-						// no tabID is requested in the URL, so we need to find the first closed tab
-						requestedID = allTabs.findIndex((tab) => tab.open == "false")
-
-						if (requestedID < 0) {
-							// no closed tab found, use the next available ID
-							requestedID = 0
-							while (allTabs.find((tab) => tab.id == requestedID)) {
-								requestedID++
-							}
-						}
-					}
-
-					let requestedTab = allTabs.find((tab) => tab.id == requestedID)
-					if (requestedTab) {
-						// if the requested tab is closed, open it
-						requestedTab.open = "true"
-						MainController.instance.tabID = requestedTab.id
-						MainController.instance.designName.updateValue(requestedTab.designName ?? "", true, true)
-						CanvasController.instance.setSettings(requestedTab.settings)
-						SaveController.instance.loadFromJSON(requestedTab.data)
-						tabsObjectStore.put(requestedTab).onsuccess = (event) => {
-							MainController.instance.sendBroadcastMessage("update")
-						}
-						ShareController.instance.tabOpened(requestedTab.share)
-					} else {
-						// requested tab not found, so we create a new one
-						const newEntry: TabState = {
-							id: requestedID,
-							open: "true",
-							data: emtpySaveState,
-							settings: defaultSettings,
-						}
-						MainController.instance.tabID = requestedID
-						tabsObjectStore.add(newEntry).onsuccess = (event) => {
-							// as soon as the tab is created and saved in the db, we can notify the other tabs
-							MainController.instance.sendBroadcastMessage("update")
-						}
-						ShareController.instance.tabOpened(undefined)
-					}
-					if (shareToLoad) {
-						ShareController.instance.loadShare(shareToLoad)
+			tabsObjectStore.getAll().onsuccess = function (event) {
+				let allTabs: TabState[] = (event.target as IDBRequest).result
+				const legacyDark =
+					(localStorage.getItem("circuitikz-designer-theme") ??
+						(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark"
+				for (const tab of allTabs) {
+					if (tab.appearanceVersion !== 1) {
+						if (legacyDark) invertMonochromeColorsInJson(tab.data)
+						tab.appearanceVersion = 1
+						tabsObjectStore.put(tab)
 					}
 				}
-			})
+
+				if (Number.isNaN(requestedID)) {
+					// no tabID is requested in the URL, so we need to find the first closed tab
+					requestedID = allTabs.find((tab) => tab.open == "false")?.id ?? -1
+
+					if (requestedID < 0) {
+						// no closed tab found, use the next available ID
+						requestedID = 0
+						while (allTabs.find((tab) => tab.id == requestedID)) {
+							requestedID++
+						}
+					}
+				}
+
+				let requestedTab = allTabs.find((tab) => tab.id == requestedID)
+				if (requestedTab) {
+					// if the requested tab is closed, open it
+					requestedTab.open = "true"
+					MainController.instance.tabID = requestedTab.id
+					MainController.instance.designName.updateValue(requestedTab.designName ?? "", true, true)
+					CanvasController.instance.setSettings(requestedTab.settings)
+					SaveController.instance.loadFromJSON(requestedTab.data)
+					tabsObjectStore.put(requestedTab).onsuccess = (event) => {
+						MainController.instance.sendBroadcastMessage("update")
+					}
+				} else {
+					// requested tab not found, so we create a new one
+					const newEntry: TabState = {
+						appearanceVersion: 1,
+						id: requestedID,
+						open: "true",
+						data: emtpySaveState,
+						settings: defaultSettings,
+					}
+					MainController.instance.tabID = requestedID
+					tabsObjectStore.add(newEntry).onsuccess = (event) => {
+						// as soon as the tab is created and saved in the db, we can notify the other tabs
+						MainController.instance.sendBroadcastMessage("update")
+					}
+				}
+			}
 		}
 
 		//settings modal
@@ -431,9 +389,12 @@ export class MainController {
 				const currentData = (event.target as IDBRequest).result as TabState[]
 				let totalSize = 0
 
-				// One row per tab, laid out like My sharelinks: the drawing's name with its components, size, and
+				// One row per tab, laid out like the drawing list: the drawing's name with its components, size, and
 				// state, then its buttons. This tab first, then the other open tabs, then the closed ones.
-				const rank = (tab: TabState) => (tab.id == MainController.instance.tabID ? 0 : tab.open == "true" ? 1 : 2)
+				const rank = (tab: TabState) =>
+					tab.id == MainController.instance.tabID ? 0
+					: tab.open == "true" ? 1
+					: 2
 				const rows = [...currentData]
 					.sort((a, b) => rank(a) - rank(b) || a.id - b.id)
 					.map((tabData) => {
@@ -458,7 +419,10 @@ export class MainController {
 							components + " component" + (components == 1 ? "" : "s") + " · " + sizeString(size)
 						const stateLine = drawing.appendChild(document.createElement("div"))
 						stateLine.className = here ? "here" : "state"
-						stateLine.textContent = here ? "This tab" : open ? "Open in another browser tab" : "Closed"
+						stateLine.textContent =
+							here ? "This tab"
+							: open ? "Open in another browser tab"
+							: "Closed"
 
 						const actions = row.appendChild(document.createElement("td"))
 						actions.className = "actions"
@@ -500,10 +464,15 @@ export class MainController {
 								}
 							})
 						} else if (!here) {
-							button("Highlight", "btn-primary", "Make that browser tab flash, so you can find it", () => {
-								// send a message to the broadcast channel to show the tab
-								MainController.instance.sendBroadcastMessage("show", tabData.id)
-							})
+							button(
+								"Highlight",
+								"btn-primary",
+								"Make that browser tab flash, so you can find it",
+								() => {
+									// send a message to the broadcast channel to show the tab
+									MainController.instance.sendBroadcastMessage("show", tabData.id)
+								}
+							)
 						}
 						return row
 					})
@@ -595,16 +564,16 @@ export class MainController {
 				if (tabID == MainController.instance.tabID) {
 					const oldTitle = document.title
 
-					let darkMode = true
+					let alternateFavicon = true
 					const switchFavicon = () => {
-						if (darkMode) {
+						if (alternateFavicon) {
 							favicon.href = alternateLink
 							document.title = "Click here!"
 						} else {
 							favicon.href = faviconLink
 							document.title = oldTitle
 						}
-						darkMode = !darkMode
+						alternateFavicon = !alternateFavicon
 					}
 					const interval = setInterval(switchFavicon, 1100)
 					switchFavicon()
@@ -613,7 +582,7 @@ export class MainController {
 					document.addEventListener("visibilitychange", () => {
 						if (!document.hidden) {
 							clearInterval(interval)
-							darkMode = false
+							alternateFavicon = false
 							switchFavicon()
 						}
 					})
@@ -692,13 +661,14 @@ export class MainController {
 		tabsObjectStore.get(this.tabID).onsuccess = function (event) {
 			const data = (event.target as IDBRequest).result as TabState
 			if (!data) {
-				// no tab yet: the page is still reading a sharelink before it chooses the tab
+				// no tab yet: the database is still choosing the tab
 				return
 			}
 			if (closeTab) {
 				data.open = "false"
 			}
 			data.data = Undo.getCurrentState()
+			data.appearanceVersion = 1
 			if (data.data.components.length > 0) {
 				data.settings.gridVisible = CanvasController.instance.gridVisible
 				data.settings.majorGridSizecm = CanvasController.instance.majorGridSizecm
@@ -706,7 +676,6 @@ export class MainController {
 				data.settings.viewBox = CanvasController.instance.canvas.viewbox()
 				data.settings.viewZoom = CanvasController.instance.currentZoom
 				data.designName = MainController.instance.designName.value || undefined
-				data.share = ShareController.instance.tabShare ?? undefined
 				tabsObjectStore.put(data).onsuccess = function () {
 					MainController.instance.sendBroadcastMessage("update")
 				}
@@ -886,11 +855,7 @@ export class MainController {
 			if (ev.repeat) {
 				return false
 			}
-			this.beginPlacementTool(
-				"rectText",
-				this.modeSwitchButtons.modeText,
-				() => new RectangleComponent(false)
-			)
+			this.beginPlacementTool("rectText", this.modeSwitchButtons.modeText, () => new RectangleComponent(false))
 			return false
 		})
 		hotkeys("t", (ev) => {
@@ -995,16 +960,8 @@ export class MainController {
 		}
 	}
 
-	private beginPlacementTool(
-		toolId: string,
-		button: HTMLElement | null,
-		createComponent: () => CircuitComponent
-	) {
-		if (
-			this.mode == Modes.COMPONENT &&
-			this.activePlacementTool === toolId &&
-			ComponentPlacer.instance.component
-		) {
+	private beginPlacementTool(toolId: string, button: HTMLElement | null, createComponent: () => CircuitComponent) {
+		if (this.mode == Modes.COMPONENT && this.activePlacementTool === toolId && ComponentPlacer.instance.component) {
 			ComponentPlacer.instance.placeStepAtCurrentPointer()
 			return
 		}
@@ -1719,7 +1676,7 @@ export class MainController {
 	 * Below the md breakpoint the pane is under the drawing, so the right side of that span is the menu button.
 	 * If the row is wider than that span, it gets .tools-tight, then .tools-tighter, then .tools-tightest (less
 	 * spacing, then smaller icons), so it does not cover eng-draw or the menu. The row stays centered on the same point.
-	 * Copy sharelink and the property editor (#toolExtras) sit after Redo outside the row's layout, so they do not
+	 * The property editor (#toolExtras) sit after Redo outside the row's layout, so they do not
 	 * move that center; the fit check gives the right half of the row room for them. Only when even .tools-tightest
 	 * leaves less than one rem on the right is the row moved left, so the row and those icons are centered together.
 	 */
@@ -1780,54 +1737,6 @@ export class MainController {
 			const clearRight = spanEnd - shareRight
 			if (clearRight < rem && clearRight < clearLeft) {
 				tools.style.left = (brandEnd + spanEnd) / 2 - (clearLeft - clearRight) / 2 + "px"
-			}
-		}
-	}
-
-	public updateTheme() {
-		if (this.darkModeLast == this.darkMode) {
-			return
-		}
-
-		for (const instance of this.circuitComponents) {
-			instance.updateTheme()
-		}
-
-		this.darkModeLast = this.darkMode
-	}
-
-	/**
-	 * Swap every pure white and pure black in the drawing. Called when the theme switch changes.
-	 * Export does not call this: it only redraws theme-following marks.
-	 */
-	public invertMonochromeDrawingColors() {
-		const sharelinkMatched = this.isInitDone && ShareController.instance.drawingMatches
-		for (const component of this.circuitComponents) {
-			this.invertComponentMonochrome(component)
-		}
-		Undo.invertMonochromeColors()
-		Undo.syncCurrentState()
-		CopyPaste.invertMonochromeColors()
-		if (this.isInitDone) {
-			ShareController.instance.recolored(sharelinkMatched)
-			PropertyController.instance.update()
-			this.saveCurrentState(false)
-		}
-	}
-
-	private invertComponentMonochrome(component: CircuitComponent) {
-		if (component instanceof GroupComponent) {
-			for (const child of component.groupedComponents) {
-				this.invertComponentMonochrome(child)
-			}
-		}
-		for (const property of component.properties.sorted()) {
-			if (!(property instanceof ColorProperty) || !property.value) {
-				continue
-			}
-			const inverted = invertPureMonochromeColor(property.value)
-			if (inverted) {
-				property.updateValue(inverted, true, true)
 			}
 		}
 	}

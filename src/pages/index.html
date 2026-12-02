@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-US" data-bs-theme="dark">
+<html lang="en-US" data-bs-theme="light">
 	<head>
 		<!-- Google tag (gtag.js) -->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=G-SN05E6G25Q"></script>
@@ -27,10 +27,7 @@
 		<link rel="manifest" href="./manifest.json" />
 
 		<meta name="theme-color" content="#000" />
-		<meta
-			name="description"
-			property="og:description"
-			content="Draw circuits and export them for CircuiTikZ." />
+		<meta name="description" property="og:description" content="Draw circuits and export them for CircuiTikZ." />
 		<meta charset="UTF-8" />
 
 		<link rel="stylesheet" href="../styles/styles.scss" />
@@ -79,7 +76,9 @@
 						<p class="about-title">About</p>
 						<p>
 							eng-draw is a drawing tool for block diagrams and circuits, based on
-							<a href="https://github.com/Circuit2TikZ/CircuiTikZ-Designer" target="_blank" rel="noopener">CircuiTikZ Designer</a>.
+							<a href="https://github.com/Circuit2TikZ/CircuiTikZ-Designer" target="_blank" rel="noopener"
+								>CircuiTikZ Designer</a
+							>.
 						</p>
 					</div>
 				</div>
@@ -105,8 +104,8 @@
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
 						data-bs-title="Draw a straight line (L)"
-						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg></a
-					>
+						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg
+					></a>
 					<a
 						id="modeDrawLine"
 						class="toolbarButton toolbarIcon"
@@ -114,8 +113,8 @@
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
 						data-bs-title="Draw wires (W)"
-						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19H12V5H22" /></svg></a
-					>
+						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19H12V5H22" /></svg
+					></a>
 					<a
 						id="modeText"
 						class="toolbarButton toolbarIcon"
@@ -141,7 +140,9 @@
 						data-bs-title="Draw a straight arrow (A)"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 20 18.0643 5.9357" />
-							<use href="#stealth" transform="translate(20 4) rotate(-45) scale(5.475) translate(-1 -0.5)" /></svg
+							<use
+								href="#stealth"
+								transform="translate(20 4) rotate(-45) scale(5.475) translate(-1 -0.5)" /></svg
 					></a>
 					<!-- Ellipse: the rectangle icon's box (x 3 to 21, y 5 to 19) and 2-unit stroke. -->
 					<a
@@ -186,20 +187,10 @@
 						>redo</a
 					>
 					<!--
-						Copy sharelink and the property editor: placed after Redo outside the row's flex layout
+						The property editor: placed after Redo outside the row's flex layout
 						(styles.scss), so the row keeps its center.
 					-->
 					<span id="toolExtras">
-						<a
-							role="button"
-							class="toolbarButton material-symbols-outlined"
-							id="shareButton"
-							data-bs-toggle="tooltip"
-							data-bs-placement="bottom"
-							data-bs-title="Copy sharelink"
-							aria-label="Copy sharelink"
-							>link</a
-						>
 						<a
 							role="button"
 							class="toolbarButton material-symbols-outlined"
@@ -272,7 +263,7 @@
 									id="exportPNGButton"
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
-									data-bs-title="Export the circuit as a 1200 dpi PNG (Ctrl/⌘ + Shift + P)">
+									data-bs-title="Export the drawing as a 1200 dpi PNG (Ctrl/⌘ + Shift + P)">
 									<span class="material-symbols-outlined toolbarButton">image</span>
 									<span class="d-md-none fs-4"> Export PNG </span>
 								</button>
@@ -280,22 +271,6 @@
 							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
 								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
 								<hr class="d-md-none my-2" />
-							</li>
-							<li class="nav-item col-12 col-md-auto align-self-md-center">
-								<div class="form-check form-switch d-flex ps-0 m-0 fs-3 gap-2">
-									<label
-										class="form-check-label material-symbols-outlined toolbarButton"
-										for="darkModeSwitch"
-										id="darkModeLabel">
-										dark_mode
-									</label>
-									<input
-										class="form-check-input m-0 align-self-center"
-										type="checkbox"
-										id="darkModeSwitch"
-										checked />
-									<label class="d-md-none fs-4" for="darkModeSwitch">Toggle dark mode</label>
-								</div>
 							</li>
 							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
 								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
@@ -309,23 +284,12 @@
 									data-bs-target="#tabManagementModal">
 									<!-- Expanding file: a pocket with three index tabs stepping up from front left to back right. Visible outline only, so hover backgrounds show through. -->
 									<span class="toolbarButton menuIcon"
-										><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M20.222 4.452 20.162 4.284 20.073 4.1 19.98 3.948 19.857 3.786 19.735 3.655 19.581 3.522 19.435 3.419 19.257 3.319 19.093 3.248 18.898 3.187 18.723 3.15 18.431 3.125 15.569 3.125 15.277 3.15 15.102 3.187 14.907 3.248 14.743 3.319 14.565 3.419 14.419 3.522 14.265 3.655 14.143 3.786 14.02 3.948 13.927 4.1 13.838 4.284 13.778 4.452 13.729 4.65 13.655 5.139 13.468 5.125 10.532 5.125 10.249 5.149 10.079 5.183 9.889 5.241 9.73 5.308 9.556 5.402 9.412 5.499 9.26 5.626 9.138 5.749 9.014 5.904 8.919 6.049 8.828 6.224 8.763 6.385 8.688 6.66 8.602 7.128 8.613 7.129 5.468 7.125 5.2 7.146 5.04 7.177 4.86 7.229 4.708 7.288 4.541 7.373 4.403 7.46 4.255 7.574 4.135 7.685 4.01 7.824 3.913 7.956 3.817 8.116 3.746 8.264 3.681 8.439 3.064 10.738 3.146 10.694 2.973 10.787 2.81 10.896 2.658 11.02 2.52 11.158 2.396 11.31 2.287 11.473 2.194 11.646 2.119 11.827 2.062 12.015 2.024 12.207 2 12.5 2.005 18.098 2.024 18.293 2.062 18.485 2.119 18.673 2.194 18.854 2.287 19.027 2.396 19.19 2.52 19.342 2.658 19.48 2.81 19.604 2.973 19.713 3.146 19.806 3.327 19.881 3.515 19.938 3.707 19.976 4 20 20 20 20.293 19.976 20.485 19.938 20.673 19.881 20.854 19.806 21.027 19.713 21.19 19.604 21.342 19.48 21.48 19.342 21.604 19.19 21.713 19.027 21.806 18.854 21.881 18.673 21.938 18.485 21.976 18.293 21.995 18.098 21.995 12.402 21.976 12.207 21.938 12.015 21.881 11.827 21.806 11.646 21.713 11.473 21.604 11.31 21.48 11.158 21.342 11.02 21.154 10.871 20.288 4.738ZM10.401 7.02 10.42 6.955 10.446 6.915 10.486 6.889 10.576 6.875 13.424 6.875 13.514 6.889 13.554 6.915 13.58 6.955 13.599 7.02 14.241 10.5 10.872 10.5 10.343 8.517 10.254 8.264 10.195 8.14ZM15.312 6.66 15.237 6.385 15.244 6.409 15.439 5.027 15.466 4.937 15.521 4.89 15.613 4.875 18.387 4.875 18.479 4.89 18.519 4.918 18.545 4.959 18.561 5.027 19.334 10.5 16.021 10.5ZM5.359 8.948 5.386 8.911 5.424 8.887 5.509 8.875 8.491 8.875 8.576 8.887 8.629 8.928 8.663 9.007 9.061 10.5 4.939 10.5 5.337 9.007ZM4.004 12.504 19.996 12.504 20 12.549 19.996 17.996 4.004 17.996Z" /></svg
+										><svg viewBox="0 0 24 24" aria-hidden="true">
+											<path
+												fill-rule="evenodd"
+												d="M20.222 4.452 20.162 4.284 20.073 4.1 19.98 3.948 19.857 3.786 19.735 3.655 19.581 3.522 19.435 3.419 19.257 3.319 19.093 3.248 18.898 3.187 18.723 3.15 18.431 3.125 15.569 3.125 15.277 3.15 15.102 3.187 14.907 3.248 14.743 3.319 14.565 3.419 14.419 3.522 14.265 3.655 14.143 3.786 14.02 3.948 13.927 4.1 13.838 4.284 13.778 4.452 13.729 4.65 13.655 5.139 13.468 5.125 10.532 5.125 10.249 5.149 10.079 5.183 9.889 5.241 9.73 5.308 9.556 5.402 9.412 5.499 9.26 5.626 9.138 5.749 9.014 5.904 8.919 6.049 8.828 6.224 8.763 6.385 8.688 6.66 8.602 7.128 8.613 7.129 5.468 7.125 5.2 7.146 5.04 7.177 4.86 7.229 4.708 7.288 4.541 7.373 4.403 7.46 4.255 7.574 4.135 7.685 4.01 7.824 3.913 7.956 3.817 8.116 3.746 8.264 3.681 8.439 3.064 10.738 3.146 10.694 2.973 10.787 2.81 10.896 2.658 11.02 2.52 11.158 2.396 11.31 2.287 11.473 2.194 11.646 2.119 11.827 2.062 12.015 2.024 12.207 2 12.5 2.005 18.098 2.024 18.293 2.062 18.485 2.119 18.673 2.194 18.854 2.287 19.027 2.396 19.19 2.52 19.342 2.658 19.48 2.81 19.604 2.973 19.713 3.146 19.806 3.327 19.881 3.515 19.938 3.707 19.976 4 20 20 20 20.293 19.976 20.485 19.938 20.673 19.881 20.854 19.806 21.027 19.713 21.19 19.604 21.342 19.48 21.48 19.342 21.604 19.19 21.713 19.027 21.806 18.854 21.881 18.673 21.938 18.485 21.976 18.293 21.995 18.098 21.995 12.402 21.976 12.207 21.938 12.015 21.881 11.827 21.806 11.646 21.713 11.473 21.604 11.31 21.48 11.158 21.342 11.02 21.154 10.871 20.288 4.738ZM10.401 7.02 10.42 6.955 10.446 6.915 10.486 6.889 10.576 6.875 13.424 6.875 13.514 6.889 13.554 6.915 13.58 6.955 13.599 7.02 14.241 10.5 10.872 10.5 10.343 8.517 10.254 8.264 10.195 8.14ZM15.312 6.66 15.237 6.385 15.244 6.409 15.439 5.027 15.466 4.937 15.521 4.89 15.613 4.875 18.387 4.875 18.479 4.89 18.519 4.918 18.545 4.959 18.561 5.027 19.334 10.5 16.021 10.5ZM5.359 8.948 5.386 8.911 5.424 8.887 5.509 8.875 8.491 8.875 8.576 8.887 8.629 8.928 8.663 9.007 9.061 10.5 4.939 10.5 5.337 9.007ZM4.004 12.504 19.996 12.504 20 12.549 19.996 17.996 4.004 17.996Z" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Tab management </span>
-								</button>
-							</li>
-							<!-- Shown when you are signed in (shareController.ts); a local server has no sign-in. -->
-							<li class="nav-item col-12 col-md-auto" id="mySharesItem" hidden>
-								<button
-									type="button"
-									class="dropdown-item"
-									id="mySharesButton"
-									aria-label="My sharelinks"
-									data-bs-toggle="tooltip"
-									data-bs-placement="bottom"
-									data-bs-title="My sharelinks: open, copy, rename, or delete the sharelinks you saved">
-									<span class="material-symbols-outlined toolbarButton">folder_shared</span>
-									<span class="d-md-none fs-4"> My sharelinks </span>
 								</button>
 							</li>
 							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
@@ -347,8 +311,6 @@
 					</div>
 				</div>
 			</nav>
-			<!-- Messages of Copy sharelink, under its icon; absolutely placed, so nothing moves -->
-			<div id="shareNote" class="share-note" role="status" aria-live="polite" hidden></div>
 		</header>
 		<!-- Site content -->
 		<div class="container-fluid flex-grow-1 w-100 position-relative overflow-hidden p-0">
@@ -364,9 +326,7 @@
 				</div>
 				<!-- width from md up: $pane-columns in styles.scss, shared with the right part of the top bar -->
 				<div class="col-12 m-0 p-0 overflow-y-auto" id="propertiesContainer">
-					<div
-						class="w-100 h-100 bg-body d-flex flex-column"
-						id="properties">
+					<div class="w-100 h-100 bg-body d-flex flex-column" id="properties">
 						<h2 class="align-self-center text-center mb-0 p-2 unselectable" id="propertiesTitle">
 							Properties
 						</h2>
@@ -392,10 +352,15 @@
 									</div>
 									<div id="minorSlider">
 										<div class="form-label">Grid cell subdivisions</div>
-										<div class="subdivision-toggle" role="group" aria-label="Grid cell subdivisions">
+										<div
+											class="subdivision-toggle"
+											role="group"
+											aria-label="Grid cell subdivisions">
 											<button type="button" data-subdivisions="4" aria-pressed="true">4</button>
 											<button type="button" data-subdivisions="8" aria-pressed="false">8</button>
-											<button type="button" data-subdivisions="10" aria-pressed="false">10</button>
+											<button type="button" data-subdivisions="10" aria-pressed="false">
+												10
+											</button>
 										</div>
 									</div>
 									<div
@@ -521,8 +486,8 @@
 					</div>
 					<div class="modal-body" id="exportModalSaveInfo" hidden>
 						<div class="form-text">
-							An .svg file: a picture that opens in other programs, with the drawing in it, so Load opens it
-							again as the drawing.
+							An .svg file: a picture that opens in other programs, with the drawing in it, so Load opens
+							it again as the drawing.
 						</div>
 					</div>
 					<div class="modal-body" id="exportModalPngOptions" hidden>
@@ -542,7 +507,7 @@
 								class="form-control"
 								aria-label="Filename"
 								id="exportModalFileBasename"
-								placeholder="Circuit" />
+								placeholder="Drawing" />
 							<input
 								type="text"
 								disabled
@@ -589,7 +554,9 @@
 						<div class="tab-tools">
 							<span>Total storage used by eng-draw: <span id="storageUsed"></span></span>
 							<span class="tab-tools-buttons">
-								<button type="button" class="btn btn-sm btn-primary" id="tabManagementNewTab">New tab</button>
+								<button type="button" class="btn btn-sm btn-primary" id="tabManagementNewTab">
+									New tab
+								</button>
 								<button
 									type="button"
 									class="btn btn-sm btn-outline-secondary material-symbols-outlined"
@@ -603,69 +570,6 @@
 						<table class="table align-middle tab-list">
 							<tbody id="tabManagementTableBody"></tbody>
 						</table>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<!-- Modal My sharelinks (shareController.ts fills it each time it opens) -->
-		<div
-			class="modal fade"
-			id="mySharesModal"
-			tabindex="-1"
-			aria-labelledby="mySharesModalLabel"
-			aria-hidden="true"
-			role="dialog">
-			<div class="modal-dialog modal-lg modal-dialog-scrollable">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h1 class="modal-title fs-3" id="mySharesModalLabel">My sharelinks</h1>
-						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-					</div>
-					<div class="modal-body">
-						<p class="my-shares-who" id="mySharesWho"></p>
-						<div id="mySharesBody"></div>
-						<p class="my-shares-message" id="mySharesMessage" role="status" aria-live="polite" hidden></p>
-						<!-- For the owner of the app only, so it has a color of its own. -->
-						<p class="my-shares-admin" id="mySharesAdmin" hidden>
-							<a
-								class="admin-link"
-								href="sharelinks.html"
-								target="_blank"
-								rel="noopener"
-								title="Every sharelink, with who saved it and its size. Only the owner of the app sees this."
-								>Admin: All sharelinks</a
-							>
-						</p>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<!-- Modal: Copy sharelink after a change to a sharelink you saved (shareController.ts askSaveChoice) -->
-		<div
-			class="modal fade"
-			id="shareChoiceModal"
-			tabindex="-1"
-			aria-labelledby="shareChoiceModalLabel"
-			aria-hidden="true"
-			role="dialog">
-			<div class="modal-dialog share-choice-dialog">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h1 class="modal-title fs-3" id="shareChoiceModalLabel">Copy sharelink</h1>
-						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-					</div>
-					<div class="modal-body">
-						<p id="shareChoiceText"></p>
-						<p class="share-choice-link mb-0">
-							<a id="shareChoiceLink" target="_blank" rel="noopener"></a>
-						</p>
-					</div>
-					<div class="modal-footer">
-						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-						<button type="button" class="btn btn-primary" data-choice="new">Make a new sharelink</button>
-						<button type="button" class="btn btn-primary" data-choice="over">Save to the current sharelink</button>
 					</div>
 				</div>
 			</div>
@@ -690,11 +594,12 @@
 						<ul>
 							<li>Saving your drawing regularly as an <code>.svg</code> file is recommended.</li>
 							<li>
-								Every new browser tab is a new canvas ready for drawing. Tabs can be managed by clicking the icon
-								on the right of the top bar.
+								Every new browser tab is a new canvas ready for drawing. Tabs can be managed by clicking
+								the icon on the right of the top bar.
 							</li>
 							<li>
-								Closing/reloading the tab will not erase the drawing, but will erase the undo/redo history.
+								Closing/reloading the tab will not erase the drawing, but will erase the undo/redo
+								history.
 							</li>
 						</ul>
 
@@ -735,7 +640,10 @@
 								</tr>
 								<tr>
 									<td>Toggle the components in a box</td>
-									<td>Hold Ctrl/⌘ and drag a box on empty canvas; selected components it touches are removed, the others are added</td>
+									<td>
+										Hold Ctrl/⌘ and drag a box on empty canvas; selected components it touches are
+										removed, the others are added
+									</td>
 									<td></td>
 								</tr>
 								<tr>
@@ -750,7 +658,10 @@
 								</tr>
 								<tr>
 									<td>Move with connected nodes</td>
-									<td>Hold Ctrl/⌘ while dragging a component; nodes of other components that touch it move with it</td>
+									<td>
+										Hold Ctrl/⌘ while dragging a component; nodes of other components that touch it
+										move with it
+									</td>
 									<td></td>
 								</tr>
 								<tr>
@@ -795,8 +706,14 @@
 								</tr>
 								<tr>
 									<td>Align or distribute components</td>
-									<td>Select several components, then use the align/distribute buttons in the right pane</td>
-									<td>Select several components, then tap the align/distribute buttons in the right pane</td>
+									<td>
+										Select several components, then use the align/distribute buttons in the right
+										pane
+									</td>
+									<td>
+										Select several components, then tap the align/distribute buttons in the right
+										pane
+									</td>
 								</tr>
 								<tr>
 									<td>Set the align/distribute reference</td>
@@ -804,35 +721,17 @@
 									<td>With several components selected, tap one of them</td>
 								</tr>
 								<tr>
-									<td>Copy a sharelink</td>
-									<td>
-										Click the link icon right of Redo. The link opens this drawing in a tab of its own. A dot on
-										the icon shows that the drawing matches its sharelink. After a change to a sharelink you
-										saved, a click asks whether to save the changes to that sharelink or to make a new one; a
-										sharelink someone else saved stays as it is, and the click makes a new one
-									</td>
-									<td>Tap the link icon right of Redo</td>
-								</tr>
-								<tr>
 									<td>List and change properties</td>
 									<td>
-										Click the sliders icon right of the link icon. The right pane lists the properties of the
-										drawing, or of the selected components (also those in groups), such as stroke width or text
-										color. Choose a property to see every value it has; Color, Opacity, and Arrowheads cover
-										all their parts at once. Check component types to limit the list to them. Change a value to
-										change it on every listed component that has it; with several values, the last row sets them
-										all. Click the icon again or Close to go back
+										Click the sliders icon right of Redo. The right pane lists the properties of the
+										drawing, or of the selected components (also those in groups), such as stroke
+										width or text color. Choose a property to see every value it has; Color,
+										Opacity, and Arrowheads cover all their parts at once. Check component types to
+										limit the list to them. Change a value to change it on every listed component
+										that has it; with several values, the last row sets them all. Click the icon
+										again or Close to go back
 									</td>
-									<td>Tap the sliders icon right of the link icon</td>
-								</tr>
-								<tr>
-									<td>Open, copy, rename, or delete your sharelinks</td>
-									<td>
-										Click the shared folder icon after Tab management. It shows when you are signed in, and
-										lists the sharelinks you saved, last saved first. The pencil after a name renames that
-										drawing; Enter saves, Esc keeps the old name
-									</td>
-									<td>Tap the shared folder icon in the menu</td>
+									<td>Tap the sliders icon right of Redo</td>
 								</tr>
 							</tbody>
 						</table>
@@ -900,7 +799,10 @@
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+O</td>
-									<td>Load an <code>.svg</code> file that eng-draw saved, or an older <code>.json</code> file, in place of the drawing</td>
+									<td>
+										Load an <code>.svg</code> file that eng-draw saved, or an older
+										<code>.json</code> file, in place of the drawing
+									</td>
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+Shift+E</td>

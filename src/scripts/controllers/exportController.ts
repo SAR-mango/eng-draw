@@ -7,6 +7,7 @@ import {
 	defaultStroke,
 	defaultFill,
 	TextProperty,
+	outlineSvgText,
 } from "../internal"
 import { buildDrawingFile, embedDrawing, svgFileText } from "../utils/drawingFile"
 import FileSaver from "file-saver"
@@ -133,7 +134,10 @@ export class ExportController {
 			const filename = this.exportFilename()
 			this.modal.hide()
 			const { markup } = this.buildExportSvgMarkup(false, true)
-			FileSaver.saveAs(new Blob([svgFileText(markup)], { type: "image/svg+xml;charset=utf-8" }), filename + ".svg")
+			FileSaver.saveAs(
+				new Blob([svgFileText(markup)], { type: "image/svg+xml;charset=utf-8" }),
+				filename + ".svg"
+			)
 		})
 	}
 
@@ -145,32 +149,27 @@ export class ExportController {
 	}
 
 	/**
-	 * The drawing as standalone SVG markup, and its box. Strokes and fills that follow the theme get fixed colors:
-	 * black and white (the light theme, for documents), or with `screenColors` the colors they have on the canvas
-	 * now. Colors set on a component stay as they are. `withDrawing`: the drawing itself goes into <metadata>
+	 * The drawing as standalone SVG markup, and its box. Strokes and fills get fixed black and white colors. Colors set on a component stay as they are. `withDrawing`: the drawing itself goes into <metadata>
 	 * (utils/drawingFile.ts), so Load reads the file back. The selection is the same afterwards.
 	 */
 	private buildExportSvgMarkup(screenColors = false, withDrawing = false): { markup: string; bbox: SVG.Box } {
-		// read before the light-theme pass and the selection changes below
+		// Capture editable metadata before changing the selection.
 		const drawingFile =
 			withDrawing ?
 				buildDrawingFile(
 					JSON.parse(JSON.stringify(SaveController.instance.saveData())),
 					MainController.instance.designName.value ?? "",
-					MainController.instance.darkMode ? "dark" : "light"
+					"light"
 				)
 			:	null
-		const selected = SelectionController.instance.currentlySelectedComponents.filter((component) => component.isSelected)
+		const selected = SelectionController.instance.currentlySelectedComponents.filter(
+			(component) => component.isSelected
+		)
 		SelectionController.instance.selectAll()
 		SelectionController.instance.deactivateSelection()
 
 		const ink = screenColors ? canvasColor(defaultStroke) : "#000"
 		const paper = screenColors ? canvasColor(defaultFill) : "#fff"
-		let colorTheme = MainController.instance.darkMode
-		if (!screenColors) {
-			MainController.instance.darkMode = false
-			MainController.instance.updateTheme()
-		}
 
 		let svgObj = new SVG.Svg()
 		svgObj.node.style.fontSize = "10pt"
@@ -203,6 +202,8 @@ export class ExportController {
 			removeClass.removeClass("draggable")
 		}
 
+		outlineSvgText(svgObj)
+
 		let bbox = svgObj.bbox()
 		if (bbox) {
 			bbox.x -= 2
@@ -229,8 +230,6 @@ export class ExportController {
 		}
 
 		SelectionController.instance.activateSelection()
-		MainController.instance.darkMode = colorTheme
-		MainController.instance.updateTheme()
 		// selectAll and deactivateSelection above leave every component listed as selected and none marked
 		SelectionController.instance.selectComponents(selected, SelectionMode.RESET)
 
@@ -330,7 +329,7 @@ export class ExportController {
 	private exportFilename(): string {
 		return (
 			(this.fileBasename.value.trim() || MainController.instance.designName.value).replace(/[^a-z0-9]/gi, "_") ||
-			"Circuit"
+			"Drawing"
 		)
 	}
 

@@ -19,6 +19,7 @@ import {
 	closestBasicDirection,
 	BooleanProperty,
 	ChoiceEntry,
+	ChoiceProperty,
 	ColorProperty,
 	convertTextToNativeSVGText,
 	MathjaxParser,
@@ -28,10 +29,11 @@ import {
 	SliderProperty,
 	strokeStyleChoices,
 	TextAreaProperty,
-	textToSVG,
+	textConverter,
 	themeInkColor,
 	TikzNodeCommand,
 } from "../internal"
+import { drawingFonts, drawingFont, DrawingFont } from "../utils/drawingFonts"
 import { resizeSVG, roundTikz } from "../utils/selectionHelper"
 
 export type FontSize = ChoiceEntry & {
@@ -55,6 +57,7 @@ export type Text = {
 	text: string
 	align?: TextAlign
 	justify?: TextJustify
+	fontFamily?: string
 	fontSize?: string | number
 	innerSep?: SVG.Number
 	color?: string | "default"
@@ -113,6 +116,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 	private textAreaHyphenation: BooleanProperty
 	private textAreaAlign: RadioButtonProperty<TextAlignOption>
 	private textAreaJustify: RadioButtonProperty<TextAlignOption>
+	private textFontFamily: ChoiceProperty<DrawingFont>
 	private textFontSize: SliderProperty
 	private textInnerSep: SliderProperty
 	private textColor: ColorProperty
@@ -203,6 +207,10 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			this.update()
 		})
 		this.properties.add(PropertyCategories.text, this.textAreaJustify)
+
+		this.textFontFamily = new ChoiceProperty("Font", drawingFonts, drawingFonts[0], "", "text:fontfamily")
+		this.textFontFamily.addChangeListener(() => this.update())
+		this.properties.add(PropertyCategories.text, this.textFontFamily)
 
 		this.textFontSize = new SliderProperty(
 			"Font size",
@@ -298,6 +306,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 				Object.values(this.textAreaJustify.options).find((item) => item.numberID == text.justify) ??
 				this.textAreaJustify.options[0]
 
+			this.textFontFamily.value = drawingFont(saveObject.text.fontFamily)
 			this.textFontSize.value = this.parseSavedFontSize(saveObject.text.fontSize)
 
 			if (saveObject.text.innerSep) {
@@ -333,6 +342,9 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 				// always written: older saves left out left and top (see applyJson)
 				align: this.textAreaAlign.value.numberID,
 				justify: this.textAreaJustify.value.numberID,
+			}
+			if (this.textFontFamily.value.key !== drawingFonts[0].key) {
+				textData.fontFamily = this.textFontFamily.value.key
 			}
 			if (this.textFontSize.value.value !== 10) {
 				textData.fontSize = this.textFontSize.value.value
@@ -431,6 +443,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			}
 			textData.align = this.textAreaAlign.value.numberID ?? TextAlign.LEFT
 			textData.justify = this.textAreaJustify.value.numberID ?? TextJustify.START
+			textData.fontFamily = this.textFontFamily.value.key
 			textData.fontSize = this.textFontSize.value.value
 
 			textData.color = this.textColor.value?.toString() || "var(--bs-emphasis-color)"
@@ -550,7 +563,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 
 			let fontSizePt = this.textFontSize.value.value
 			let fontStr = fontSizePt == 10 ? "" : `\\fontsize{${fontSizePt}pt}{${fontSizePt * 1.2}pt}\\selectfont `
-			let latexStr = `${fontStr}${escapedText}`
+			let latexStr = `${this.textFontFamily.value.tikz} ${fontStr}${escapedText}`
 			latexStr =
 				this.textColor.value ?
 					"\\textcolor" + this.textColor.value.toTikzString() + "{" + latexStr + "}"
@@ -575,11 +588,14 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 
 				let tspans = textElement.find("tspan") as SVG.List<SVG.Tspan>
 				for (const tspanElement of tspans) {
-					let pathString = textToSVG.getD(tspanElement.node.textContent, {
-						x: Number.parseFloat(tspanElement.node.getAttribute("x")),
-						y: Number.parseFloat(tspanElement.node.getAttribute("y")),
-						fontSize: fontSize,
-					})
+					let pathString = textConverter(textElement.attr("font-family")).getD(
+						tspanElement.node.textContent,
+						{
+							x: Number.parseFloat(tspanElement.node.getAttribute("x")),
+							y: Number.parseFloat(tspanElement.node.getAttribute("y")),
+							fontSize: fontSize,
+						}
+					)
 					let path = new SVG.Path({ d: pathString })
 					g.add(path)
 				}
@@ -703,19 +719,14 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 					dragMove: (pos, ev) => {
 						pos = pos.transform(transformMatrixInv)
 						const pointerEvent = ev as MouseEvent | TouchEvent
-						const moveOpposite = !!(
-							pointerEvent &&
-							(pointerEvent.ctrlKey || pointerEvent.metaKey)
-						)
+						const moveOpposite = !!(pointerEvent && (pointerEvent.ctrlKey || pointerEvent.metaKey))
 						let dirAbs = new SVG.Point(Math.abs(direction.direction.x), Math.abs(direction.direction.y))
 						let delta = pos.sub(startPoint)
 
 						if (moveOpposite) {
 							const centerLocal = originalPos.transform(transformMatrixInv)
-							this.size.x =
-								direction.direction.x ? Math.abs(2 * (pos.x - centerLocal.x)) : originalSize.x
-							this.size.y =
-								direction.direction.y ? Math.abs(2 * (pos.y - centerLocal.y)) : originalSize.y
+							this.size.x = direction.direction.x ? Math.abs(2 * (pos.x - centerLocal.x)) : originalSize.x
+							this.size.y = direction.direction.y ? Math.abs(2 * (pos.y - centerLocal.y)) : originalSize.y
 							this.referencePosition = this.size.div(2)
 							this.position = originalPos.clone()
 						} else {

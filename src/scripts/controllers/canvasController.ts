@@ -263,7 +263,7 @@ export class CanvasController {
 	}
 
 	/**
-	 * Center `area` (canvas units) and zoom so it just fits the canvas, within the zoom limits. A sharelink uses it to
+	 * Center `area` (canvas units) and zoom so it just fits the canvas, within the zoom limits. Use it to
 	 * show the part of the drawing the sender had on screen, on a canvas of any size.
 	 */
 	public showArea(area: SVG.Box) {

@@ -48,7 +48,7 @@ export type ComponentSaveObject = {
 }
 
 /**
- * Every component in the circuit should be deriving from this class.
+ * Every component in the drawing should be deriving from this class.
  */
 export abstract class CircuitComponent {
 	/**
@@ -178,7 +178,7 @@ export abstract class CircuitComponent {
 
 		this.dragElement = this.visualization
 
-		this.displayName = "Circuit Component"
+		this.displayName = "Drawing Component"
 		this.properties = new PropertiesCollection()
 		this.addPositioning()
 		this.addZOrdering()

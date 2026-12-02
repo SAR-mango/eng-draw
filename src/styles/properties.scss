@@ -67,11 +67,6 @@
 	border-color: #767676;
 }
 
-[data-bs-theme="dark"] .color-preset,
-[data-bs-theme="dark"] .color-preset-picker {
-	border-color: #b0b0b0;
-}
-
 .color-preset.active,
 .color-preset.active:focus,
 .color-preset.active:focus-visible {
@@ -291,10 +286,6 @@
 	width: 1em;
 	height: 1em;
 	border: 1px solid #767676;
-}
-
-[data-bs-theme="dark"] .property-editor .pe-swatch {
-	border-color: #b0b0b0;
 }
 
 // An empty color (the theme color, or no fill): a diagonal line through the square.

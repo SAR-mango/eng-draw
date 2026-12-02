@@ -3,7 +3,9 @@ import TextToSVG from "text-to-svg"
 import { CanvasController, fontSizes, Text, TextAlign } from "../internal"
 import { defaultStroke } from "./utils"
 
-export const textFontFamily = "D-DIN"
+import { drawingFont, drawingFonts } from "./drawingFonts"
+
+export const textFontFamily = drawingFonts[0].family
 
 function resolveFontSizePt(fontSize: Text["fontSize"]): number {
 	if (typeof fontSize === "number" && !Number.isNaN(fontSize)) {
@@ -47,21 +49,69 @@ type ElementInfo = {
 
 const syllableRegex = /([^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?)|[^aeiouy]+$/gi
 
-export let textToSVG: TextToSVG
+const converters = new Map<string, TextToSVG>()
 
-export function loadTextConverter() {
-	return new Promise<void>((resolve) => {
-		const fontUrl = new URL("../../fonts/D-DIN.ttf", import.meta.url).href
-		TextToSVG.load(fontUrl, (err, tTSVG) => {
-			textToSVG = tTSVG
-			resolve()
+export function textConverter(family = textFontFamily): TextToSVG {
+	const converter = converters.get(family)
+	if (!converter) throw new Error(`Drawing font is not loaded: ${family}`)
+	return converter
+}
+
+export async function loadTextConverter(): Promise<void> {
+	const urls = [
+		new URL("../../fonts/ComputerModern.otf", import.meta.url).href,
+		new URL("../../fonts/Times.otf", import.meta.url).href,
+		new URL("../../fonts/Helvetica.otf", import.meta.url).href,
+		new URL("../../fonts/Courier.otf", import.meta.url).href,
+	]
+	await Promise.all(
+		drawingFonts.map(async (font, index) => {
+			const face = new FontFace(font.family, `url("${urls[index]}")`)
+			await face.load()
+			document.fonts.add(face)
+			await new Promise<void>((resolve, reject) => {
+				TextToSVG.load(urls[index], (error, converter) => {
+					if (error) return reject(error)
+					converters.set(font.family, converter)
+					resolve()
+				})
+			})
 		})
-	})
+	)
+}
+
+/** Outline native text so saved SVGs and PNG exports do not require installed fonts. */
+export function outlineSvgText(root: SVG.Element): void {
+	for (const text of root.find("text") as SVG.List<SVG.Text>) {
+		const group = new SVG.G()
+		group.attr(text.attr())
+		const family = text.attr("font-family") || textFontFamily
+		const fontSize = new SVG.Number(text.attr("font-size") || "10pt").convertToUnit("px").value
+		const anchor = text.attr("text-anchor")
+		const horizontal =
+			anchor === "middle" ? "center"
+			: anchor === "end" ? "right"
+			: "left"
+		const spans = text.find("tspan")
+		const lines = spans.length ? spans : [text]
+		for (const line of lines) {
+			const path = textConverter(family).getD(line.node.textContent || "", {
+				x: Number.parseFloat(line.attr("x") ?? text.attr("x")) || 0,
+				y: Number.parseFloat(line.attr("y") ?? text.attr("y")) || 0,
+				fontSize,
+				anchor: `${horizontal} baseline`,
+			})
+			group.path(path)
+		}
+		text.parent().add(group)
+		text.remove()
+	}
 }
 
 // this function converts text into an SVG group containing the text tags and mathjax renderings
 // it uses the Mathjax parser to parse the text and then renders the mathjax elements
 export function convertTextToNativeSVGText(text: Text, textBox: SVG.Box, useHyphenation = false) {
+	const fontFamily = drawingFont(text.fontFamily).family
 	const fontSizept = resolveFontSizePt(text.fontSize)
 	const fontSize = fontSizept.toString() + "pt"
 
@@ -85,7 +135,7 @@ export function convertTextToNativeSVGText(text: Text, textBox: SVG.Box, useHyph
 			}
 		}
 
-		const wrappedLines = wrapLine(renderedSections, fontSize, textBox.w, useHyphenation)
+		const wrappedLines = wrapLine(renderedSections, fontSize, textBox.w, useHyphenation, fontFamily)
 		lines.push(...wrappedLines)
 	}
 
@@ -94,10 +144,11 @@ export function convertTextToNativeSVGText(text: Text, textBox: SVG.Box, useHyph
 }
 
 function layoutText(lines: LineInfo[], text: Text, textBox: SVG.Box): SVG.G {
+	const fontFamily = drawingFont(text.fontFamily).family
 	const fontSizept = resolveFontSizePt(text.fontSize)
 	const fontSizepx = (fontSizept * 4) / 3
 	const fontSize = fontSizept.toString() + "pt"
-	const spaceWidth = getTextMetrics(" ", fontSize).width
+	const spaceWidth = getTextMetrics(" ", fontSize, fontFamily).width
 	const lineSpacing = 0.414 // the standard line spacing in em
 
 	const group = new SVG.G()
@@ -106,7 +157,7 @@ function layoutText(lines: LineInfo[], text: Text, textBox: SVG.Box): SVG.G {
 	let tspans = []
 	let lineTspans = []
 
-	const defaultTextMetrics = getTextMetrics("pH", fontSize)
+	const defaultTextMetrics = getTextMetrics("pH", fontSize, fontFamily)
 	const defaultAscent = defaultTextMetrics.actualBoundingBoxAscent
 	const defaultDescent = defaultTextMetrics.actualBoundingBoxDescent
 
@@ -135,7 +186,7 @@ function layoutText(lines: LineInfo[], text: Text, textBox: SVG.Box): SVG.G {
 
 			if (typeof element.element == "string") {
 				lineTspans.push(
-					`<tspan x="${xoffset + currentXPos}" y="${currentBaselineYPos}" >${element.element}</tspan>`
+					`<tspan x="${xoffset + currentXPos}" y="${currentBaselineYPos}" >${element.element.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</tspan>`
 				)
 			} else {
 				const renderedElement = element.element
@@ -162,7 +213,7 @@ function layoutText(lines: LineInfo[], text: Text, textBox: SVG.Box): SVG.G {
 	svgText.transform({ translateX: textPos.x, translateY: textPos.y })
 	svgText.fill(text.color == "default" ? defaultStroke : text.color)
 	svgText.node.innerHTML = tspans.join("\n")
-	svgText.attr("font-family", textFontFamily)
+	svgText.attr("font-family", fontFamily)
 	svgText.stroke("none")
 	svgText.attr("font-size", fontSize)
 	group.add(svgText)
@@ -178,14 +229,15 @@ function wrapLine(
 	line: (string | MathJaxRenderInfo)[],
 	fontSize: string,
 	maxWidth: number,
-	useHyphenation: boolean
+	useHyphenation: boolean,
+	fontFamily: string
 ): LineInfo[] {
 	const completedLines: LineInfo[] = []
 	let currentLine: ElementInfo[] = []
 	let currentLineWidth = 0
 	let currentMaxAscent = 0
 	let currentMaxDescent = 0
-	const spaceWidth = getTextMetrics(" ", fontSize).width
+	const spaceWidth = getTextMetrics(" ", fontSize, fontFamily).width
 
 	line.forEach((element, index) => {
 		let elementWidth = 0
@@ -195,7 +247,7 @@ function wrapLine(
 
 		if (typeof element === "string") {
 			// if the element is a string
-			let textMetrics = getTextMetrics(element, fontSize)
+			let textMetrics = getTextMetrics(element, fontSize, fontFamily)
 			elementWidth = textMetrics.width
 			elementAscent = textMetrics.actualBoundingBoxAscent
 			elementDescent = textMetrics.actualBoundingBoxDescent
@@ -205,11 +257,17 @@ function wrapLine(
 					const syllables = element.match(syllableRegex)
 					// if syllables is not empty, fit the word into the linewidth while respecting the bounding box
 					if (syllables) {
-						let fittedSyllables = fitWord(syllables, currentLineWidth + startSpace, maxWidth, fontSize)
+						let fittedSyllables = fitWord(
+							syllables,
+							currentLineWidth + startSpace,
+							maxWidth,
+							fontSize,
+							fontFamily
+						)
 
 						// Add syllables to lines
 						for (let i = 0; i < fittedSyllables.length; i++) {
-							let textMetrics = getTextMetrics(fittedSyllables[i], fontSize)
+							let textMetrics = getTextMetrics(fittedSyllables[i], fontSize, fontFamily)
 							elementWidth = textMetrics.width
 							elementAscent = textMetrics.actualBoundingBoxAscent
 							elementDescent = textMetrics.actualBoundingBoxDescent
@@ -325,7 +383,13 @@ function wrapLine(
 
 // fit the word into the current line width
 // if the word is too long, split it into syllables and add a hyphen
-function fitWord(syllables: string[], currentLineWidth: number, maxWidth: number, fontSize: string): string[] {
+function fitWord(
+	syllables: string[],
+	currentLineWidth: number,
+	maxWidth: number,
+	fontSize: string,
+	fontFamily: string
+): string[] {
 	let remainingSyllables = []
 	let currentLine = ""
 	const min = currentLineWidth > 0 ? 0 : 1 // if an empty line is used, at least one syllable should be written in that line
@@ -333,14 +397,14 @@ function fitWord(syllables: string[], currentLineWidth: number, maxWidth: number
 		currentLine = syllables.slice(0, index).join("") + (index < syllables.length && index > 0 ? "-" : "")
 		remainingSyllables = syllables.slice(index)
 
-		let leftWidth = getTextMetrics(currentLine, fontSize).width
+		let leftWidth = getTextMetrics(currentLine, fontSize, fontFamily).width
 		if (currentLineWidth + leftWidth < maxWidth) {
 			break
 		}
 	}
 	let remainingLines = []
 	if (remainingSyllables.length > 0) {
-		remainingLines = fitWord(remainingSyllables, 0, maxWidth, fontSize)
+		remainingLines = fitWord(remainingSyllables, 0, maxWidth, fontSize, fontFamily)
 	}
 	return [currentLine].concat(remainingLines)
 }
@@ -348,10 +412,10 @@ function fitWord(syllables: string[], currentLineWidth: number, maxWidth: number
 // get the metrics of a string
 // this is used to get the width of the string and the ascent and descent of the font
 // the ascent and descent are used to calculate the position of the text
-export function getTextMetrics(text: string, fontSize: string): TextMetrics {
+export function getTextMetrics(text: string, fontSize: string, fontFamily = textFontFamily): TextMetrics {
 	const canvas = document.createElement("canvas")
 	const context = canvas.getContext("2d")
-	context.font = `${fontSize} "${textFontFamily}"`
+	context.font = `${fontSize} "${fontFamily}"`
 	return context.measureText(text)
 }
 export type MathJaxRenderInfo = {

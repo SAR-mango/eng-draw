@@ -1,5 +1,5 @@
 /**
- * The property editor (the tune icon after Copy sharelink) lists the properties of the components in the drawing, or
+ * The property editor (the tune icon after Redo) lists the properties of the components in the drawing, or
  * in the selection, by what they set: stroke color, stroke width, fill color, text color, and so on. This module names
  * them and groups their values. Pure functions only, so test/propertyCatalog.test.ts runs them under Node.
  *
@@ -41,7 +41,10 @@ const opacity = { attribute: "opacity", groupName: "Opacity" }
 const arrowhead = { attribute: "arrowhead", groupName: "Arrowheads" }
 const pole = { attribute: "pole", groupName: "Poles" }
 const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
-	{ ids: ["stroke:color"], definition: { key: "stroke:color", name: "Stroke color", emptyName: "Default", ...color } },
+	{
+		ids: ["stroke:color"],
+		definition: { key: "stroke:color", name: "Stroke color", emptyName: "Default", ...color },
+	},
 	{ ids: ["stroke:width"], definition: { key: "stroke:width", name: "Stroke width" } },
 	{ ids: ["stroke:style"], definition: { key: "stroke:style", name: "Stroke style" } },
 	{ ids: ["stroke:opacity"], definition: { key: "stroke:opacity", name: "Stroke opacity", ...opacity } },
@@ -51,6 +54,7 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 		ids: ["text:color", "wire:label_color", "label:color"],
 		definition: { key: "text:color", name: "Text color", emptyName: "Default", ...color },
 	},
+	{ ids: ["text:fontfamily"], definition: { key: "text:fontfamily", name: "Font" } },
 	{ ids: ["text:fontsize"], definition: { key: "text:fontsize", name: "Font size" } },
 	{
 		ids: ["text:align"],
@@ -73,7 +77,10 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	{ ids: ["text:hyphenation"], definition: { key: "text:hyphenation", name: "Text hyphenation" } },
 	{ ids: ["wire:vertical_label"], definition: { key: "wire:vertical_label", name: "Label orientation" } },
 	{ ids: ["arrows:first"], definition: { key: "arrows:first", name: "Arrowhead, left or lower end", ...arrowhead } },
-	{ ids: ["arrows:second"], definition: { key: "arrows:second", name: "Arrowhead, right or upper end", ...arrowhead } },
+	{
+		ids: ["arrows:second"],
+		definition: { key: "arrows:second", name: "Arrowhead, right or upper end", ...arrowhead },
+	},
 	{ ids: ["options:poles_start"], definition: { key: "options:poles_start", name: "Pole, start", ...pole } },
 	{ ids: ["options:poles_end"], definition: { key: "options:poles_end", name: "Pole, end", ...pole } },
 	{ ids: ["manipulation:scale"], definition: { key: "manipulation:scale", name: "Symbol scale" } },
@@ -153,7 +160,11 @@ export function groupKey(attribute: string): string {
  * top item where the first of them would be, made by `group`, with each of them after it as its sub-items; the other
  * items keep their order. `keyOf` returns null for an item that never shares a top item.
  */
-export function withGroups<T>(items: T[], keyOf: (item: T) => string | null, group: (members: T[]) => T): { item: T; sub: boolean }[] {
+export function withGroups<T>(
+	items: T[],
+	keyOf: (item: T) => string | null,
+	group: (members: T[]) => T
+): { item: T; sub: boolean }[] {
 	const members = new Map<string, T[]>()
 	for (const item of items) {
 		const key = keyOf(item)

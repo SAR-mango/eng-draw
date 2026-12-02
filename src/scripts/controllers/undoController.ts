@@ -8,7 +8,6 @@ import {
 	GlobalTikzSettings,
 	EnvironmentVariableController,
 } from "../internal"
-import { invertMonochromeColorsInJson } from "../utils/utils"
 
 /**
  * Class handling undo and redo via save states
@@ -57,13 +56,6 @@ export class Undo {
 
 	public static getCurrentState() {
 		return Undo.states[Undo.currentIndex]
-	}
-
-	/** Swap pure white and pure black inside every stored undo and redo snapshot. */
-	public static invertMonochromeColors() {
-		for (const state of Undo.states) {
-			invertMonochromeColorsInJson(state)
-		}
 	}
 
 	/** Replace the current snapshot with the drawing as it is now, without adding a step. */

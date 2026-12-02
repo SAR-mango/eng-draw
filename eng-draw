@@ -7,8 +7,7 @@
     ./eng-draw test         run the tests in test/
 
 The packages are installed first when node_modules is missing or incomplete
-(npm ci, from package-lock.json). The local server keeps sharelinks in
-~/.local/share/eng-draw/shares.
+(npm ci, from package-lock.json).
 """
 
 import argparse
@@ -21,10 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BIN = ROOT / "node_modules" / ".bin"
-SHARE_DIR = Path.home() / ".local" / "share" / "eng-draw" / "shares"
-TS_TESTS = ("connectedNodeMath", "drawOrder", "shareDocument", "sharelinkList", "propertyCatalog", "drawingFile")
-PAGES = ("src/pages/index.html", "src/pages/sharelinks.html")
-NODE_TESTS = ("shareServer",)
+TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts")
+PAGES = ("src/pages/index.html",)
+NODE_TESTS = ("fontAssets",)
 
 
 def node_env():
@@ -48,7 +46,7 @@ def build():
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
     print("Building the site.", flush=True)
     run_step(
-        [str(BIN / "parcel"), "build", "--no-source-maps", "--public-url", "./", *PAGES],
+        ["node", "scripts/build.cjs"],
         "The site build",
     )
     for page in PAGES:
@@ -58,9 +56,8 @@ def build():
 
 def command_run(args):
     build()
-    SHARE_DIR.mkdir(parents=True, exist_ok=True)
     serve = ROOT / "server" / "serve.py"
-    os.execv(sys.executable, [sys.executable, "-B", str(serve), "--port", str(args.port), "--share-dir", str(SHARE_DIR)])
+    os.execv(sys.executable, [sys.executable, "-B", str(serve), "--port", str(args.port)])
 
 
 def command_build(args):

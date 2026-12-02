@@ -1048,7 +1048,7 @@ export class WireComponent extends Strokable(PathComponent) {
 		let halfWidth = selectionSize / 2
 		if (!selected && this.finishedPlacing && points.length >= 2) {
 			for (const other of MainController.instance.circuitComponents) {
-				if (other === this || !other.finishedPlacing || !other.bbox) {
+				if (other === this || !other.isPlaced || !other.bbox) {
 					continue
 				}
 				let distance = distancePolylineToBox(points, other.bbox)

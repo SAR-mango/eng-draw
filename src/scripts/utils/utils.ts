@@ -8,10 +8,9 @@ export type AbstractConstructor<T = {}> = abstract new (...args: any[]) => T
 export const defaultStroke = "var(--bs-emphasis-color)"
 export const defaultFill = "var(--bs-body-bg)"
 
-/** Ink color for a new stroke, fill, or text: white on the dark canvas, black on the light canvas. */
+/** Default black ink for the light canvas. */
 export function themeInkColor(): SVG.Color {
-	const theme = document.documentElement.getAttribute("data-bs-theme")
-	return new SVG.Color(theme === "light" ? "#000000" : "#ffffff")
+	return new SVG.Color("#000000")
 }
 
 /**
@@ -20,10 +19,8 @@ export function themeInkColor(): SVG.Color {
  */
 export function invertPureMonochromeString(color: string): string | null {
 	const compact = color.trim().toLowerCase().replace(/\s+/g, "")
-	const white =
-		compact === "#fff" || compact === "#ffffff" || compact === "rgb(255,255,255)" || compact === "white"
-	const black =
-		compact === "#000" || compact === "#000000" || compact === "rgb(0,0,0)" || compact === "black"
+	const white = compact === "#fff" || compact === "#ffffff" || compact === "rgb(255,255,255)" || compact === "white"
+	const black = compact === "#000" || compact === "#000000" || compact === "rgb(0,0,0)" || compact === "black"
 	if (!white && !black) {
 		return null
 	}

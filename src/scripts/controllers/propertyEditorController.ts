@@ -92,7 +92,7 @@ function element(tag: string, attributes: Record<string, any> = {}, children: (N
 }
 
 /**
- * The property editor: the tune icon after Copy sharelink shows it in the right pane in place of the properties of the
+ * The property editor: the tune icon after Redo shows it in the right pane in place of the properties of the
  * selection, until the icon is clicked again or Close is pressed. It lists every property of the components in the
  * drawing, or in the selection when something is selected (the components inside groups count one by one). For the
  * chosen property it lists the component types that have it, to limit a change to some of them, and every value it

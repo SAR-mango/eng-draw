@@ -132,8 +132,8 @@ export class SaveController {
 					}
 					if (loaded.svg) {
 						const { drawing, designName, theme } = loaded.file
-						if (theme != (MainController.instance.darkMode ? "dark" : "light")) {
-							// the same swap the night-mode switch makes, so the drawing reads in this theme
+						if (theme === "dark") {
+							// normalize the colors of older dark-mode drawing files for the light canvas
 							invertMonochromeColorsInJson(drawing)
 						}
 						MainController.instance.designName.updateValue(designName, true, true)
