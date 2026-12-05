@@ -1,6 +1,6 @@
 {
 	"background_color": "#fff",
-	"description": "Draw circuits and export them for CircuiTikZ.",
+	"description": "Create drawings and export them for LaTeX and CircuiTikZ.",
 	"display": "standalone",
 	"name": "eng-draw",
 	"start_url": ".",

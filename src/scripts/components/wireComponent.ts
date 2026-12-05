@@ -227,7 +227,8 @@ export class WireComponent extends Strokable(PathComponent) {
 
 		this.wire = CanvasController.instance.canvas.path()
 		this.wire.fill("none")
-		this.wire.attr("stroke-linecap", "butt")
+		// Overlapping round caps seal joins between separately editable wires in a symbol.
+		this.wire.attr({ "stroke-linecap": "round", "stroke-linejoin": "round" })
 		this.wire.node.style.pointerEvents = "none"
 
 		this.draggableWire = CanvasController.instance.canvas.path()

@@ -23,11 +23,13 @@
 		<link rel="icon" id="faviconAlternate" type="image/svg+xml" href="../icons/favicon_alternate.svg" />
 		<link rel="icon" id="favicon" type="image/svg+xml" href="../icons/favicon.svg" />
 		<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-icon-180x180.png" />
-		<link rel="icon" sizes="32x32" href="../icons/favicon.ico" />
 		<link rel="manifest" href="./manifest.json" />
 
 		<meta name="theme-color" content="#000" />
-		<meta name="description" property="og:description" content="Draw circuits and export them for CircuiTikZ." />
+		<meta
+			name="description"
+			property="og:description"
+			content="Create drawings and export them for LaTeX and CircuiTikZ." />
 		<meta charset="UTF-8" />
 
 		<link rel="stylesheet" href="../styles/styles.scss" />
@@ -63,11 +65,10 @@
 								stroke-width="1.8"
 								stroke-linecap="round"
 								stroke-linejoin="round">
-								<path d="M8.2 20 L11.3 14.5 L14.4 25.5 L17.6 14.5 L20.7 25.5 L23.8 20" />
-								<path d="M17.6 14.5 V8.4" />
-								<circle cx="6" cy="20" r="2.2" />
-								<circle cx="26" cy="20" r="2.2" />
-								<circle cx="17.6" cy="6.2" r="2.2" />
+								<path d="M4 15V4H15" />
+								<path d="m8 27 3-9L24 5l5 5-13 13Z" />
+								<path d="m11 18 5 5M8 27l5-5" />
+								<circle cx="17.5" cy="15.5" r="1.25" fill="currentColor" stroke="none" />
 							</g>
 						</svg>
 						<span>eng-draw</span>
@@ -75,7 +76,12 @@
 					<div class="about-card" id="about-card" hidden>
 						<p class="about-title">About</p>
 						<p>
-							eng-draw is a drawing tool for block diagrams and circuits, based on
+							<a href="https://github.com/SAR-mango/eng-draw" target="_blank" rel="noopener">eng-draw</a>
+							is a drawing tool for engineers, built by
+							<a href="https://sar-mango.github.io/" target="_blank" rel="noopener">Erk Sampat</a>.
+						</p>
+						<p>
+							This tool originated from
 							<a href="https://github.com/Circuit2TikZ/CircuiTikZ-Designer" target="_blank" rel="noopener"
 								>CircuiTikZ Designer</a
 							>.
@@ -89,13 +95,13 @@
 						role="button"
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
-						data-bs-title="Open component drawer (Q)"
+						data-bs-title="Open component drawer (A)"
 						aria-controls="leftOffcanvas"
 						>add</a
 					>
 					<!--
 						Line, wire, rectangle, and arrow icons are drawn the way the canvas draws them: 24-unit box shown
-						at 32px, square ends, sharp corners. Line, wire, and arrow strokes are 1 unit (1pt); the rectangle is 2.
+						at 32px. Their 1-unit strokes represent the default 0.4pt drawing strokes.
 					-->
 					<a
 						id="modeStraightLine"
@@ -123,7 +129,7 @@
 						data-bs-placement="bottom"
 						data-bs-title="Place a rectangle/text (R)"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<rect x="3" y="5" width="18" height="14" stroke-width="2" /></svg
+							<rect x="3" y="5" width="18" height="14" stroke-width="1" /></svg
 					></a>
 					<!--
 						Arrow: the straight line icon (4,20 to 20,4) with the arrowhead tip on its end point.
@@ -137,14 +143,14 @@
 						role="button"
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
-						data-bs-title="Draw a straight arrow (A)"
+						data-bs-title="Draw a straight arrow (Shift+A)"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 20 18.0643 5.9357" />
 							<use
 								href="#stealth"
 								transform="translate(20 4) rotate(-45) scale(5.475) translate(-1 -0.5)" /></svg
 					></a>
-					<!-- Ellipse: the rectangle icon's box (x 3 to 21, y 5 to 19) and 2-unit stroke. -->
+					<!-- Ellipse: the rectangle icon's box (x 3 to 21, y 5 to 19) and matching 1-unit stroke. -->
 					<a
 						id="modeEllipse"
 						class="toolbarButton toolbarIcon"
@@ -153,7 +159,7 @@
 						data-bs-placement="bottom"
 						data-bs-title="Place an ellipse"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<ellipse cx="12" cy="12" rx="9" ry="7" stroke-width="2" /></svg
+							<ellipse cx="12" cy="12" rx="9" ry="7" stroke-width="1" /></svg
 					></a>
 					<!--
 						Connected terminal: the terminal dot, centered. On the canvas the dot radius is 2.12px and a default wire is
@@ -267,10 +273,6 @@
 									<span class="material-symbols-outlined toolbarButton">image</span>
 									<span class="d-md-none fs-4"> Export PNG </span>
 								</button>
-							</li>
-							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
-								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
-								<hr class="d-md-none my-2" />
 							</li>
 							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
 								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
@@ -583,7 +585,7 @@
 			aria-labelledby="helpModalLabel"
 			aria-hidden="true"
 			role="dialog">
-			<div class="modal-dialog modal-dialog-scrollable modal-lg">
+			<div class="modal-dialog modal-dialog-scrollable modal-xl" style="--bs-modal-width: 1200px">
 				<div class="modal-content">
 					<div class="modal-header">
 						<h1 class="modal-title fs-3" id="helpModalLabel">Help</h1>
@@ -609,34 +611,31 @@
 								<tr>
 									<th scope="col">Action</th>
 									<th scope="col">Mouse and keyboard</th>
-									<th scope="col">Touch</th>
 								</tr>
 							</thead>
 							<tbody>
 								<tr>
 									<td>Pan the canvas</td>
-									<td>Drag with the right mouse button, or hold Shift and drag empty canvas</td>
-									<td>Drag with two fingers</td>
+									<td>
+										Right-drag, Shift-drag, or double-click and drag empty canvas; two-finger scroll
+										on a trackpad
+									</td>
 								</tr>
 								<tr>
 									<td>Zoom the canvas</td>
-									<td>Scroll the mouse wheel</td>
-									<td>Pinch with two fingers</td>
+									<td>Ctrl/⌘ + scroll the mouse wheel; pinch on a trackpad</td>
 								</tr>
 								<tr>
 									<td>Turn off snapping</td>
 									<td>Hold Shift while drawing or dragging; a Shift click keeps the selection</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Select components</td>
 									<td>Click a component, or drag a box on empty canvas</td>
-									<td>Tap a component, or drag a box on empty canvas</td>
 								</tr>
 								<tr>
 									<td>Add to or remove from the selection</td>
 									<td>Hold Ctrl/⌘ and click a component</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Toggle the components in a box</td>
@@ -644,16 +643,13 @@
 										Hold Ctrl/⌘ and drag a box on empty canvas; selected components it touches are
 										removed, the others are added
 									</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Delete the selection</td>
 									<td>Press Delete/Backspace</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Move components</td>
-									<td>Drag a component</td>
 									<td>Drag a component</td>
 								</tr>
 								<tr>
@@ -662,47 +658,38 @@
 										Hold Ctrl/⌘ while dragging a component; nodes of other components that touch it
 										move with it
 									</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Resize or reshape a component</td>
-									<td>Select one component, then drag its handles</td>
 									<td>Select one component, then drag its handles</td>
 								</tr>
 								<tr>
 									<td>Draw a wire, line, or arrow</td>
 									<td>Choose the tool, then click to place each point</td>
-									<td>Choose the tool, then tap to place each point</td>
 								</tr>
 								<tr>
 									<td>Finish a wire</td>
 									<td>Click the last point again, or press Enter</td>
-									<td>Tap the last point again</td>
 								</tr>
 								<tr>
 									<td>Draw straight wire segments</td>
 									<td>Hold Ctrl/⌘ while drawing</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Cancel drawing</td>
 									<td>Press Esc</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Add a component</td>
 									<td>Click + to open the component drawer, or use a shortcut below</td>
-									<td>Tap + to open the component drawer</td>
 								</tr>
 								<tr>
 									<td>Label a line or wire</td>
 									<td>Double-click a segment, then type; Shift+Enter starts a new line</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Edit a component's text or label</td>
 									<td>Double-click the component, then type in the right pane</td>
-									<td></td>
 								</tr>
 								<tr>
 									<td>Align or distribute components</td>
@@ -710,15 +697,10 @@
 										Select several components, then use the align/distribute buttons in the right
 										pane
 									</td>
-									<td>
-										Select several components, then tap the align/distribute buttons in the right
-										pane
-									</td>
 								</tr>
 								<tr>
 									<td>Set the align/distribute reference</td>
 									<td>With several components selected, click one of them</td>
-									<td>With several components selected, tap one of them</td>
 								</tr>
 								<tr>
 									<td>List and change properties</td>
@@ -731,7 +713,6 @@
 										that has it; with several values, the last row sets them all. Click the icon
 										again or Close to go back
 									</td>
-									<td>Tap the sliders icon right of Redo</td>
 								</tr>
 							</tbody>
 						</table>
@@ -749,7 +730,7 @@
 									<th colspan="2" scope="rowgroup">Tools</th>
 								</tr>
 								<tr>
-									<td>Q</td>
+									<td>A (also Q)</td>
 									<td>Open the component drawer</td>
 								</tr>
 								<tr>
@@ -761,7 +742,7 @@
 									<td>Draw a straight line; press again to place a point at the pointer</td>
 								</tr>
 								<tr>
-									<td>A</td>
+									<td>Shift+A</td>
 									<td>Draw an arrow; press again to place a point at the pointer</td>
 								</tr>
 								<tr>
@@ -846,11 +827,11 @@
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+R</td>
-									<td>Rotate clockwise</td>
+									<td>Rotate counterclockwise</td>
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+Shift+R</td>
-									<td>Rotate counterclockwise</td>
+									<td>Rotate clockwise</td>
 								</tr>
 								<tr>
 									<td>Shift+X</td>
@@ -875,7 +856,7 @@
 								</tr>
 								<tr>
 									<td>Alt/⌥+R</td>
-									<td>Resistor (European)</td>
+									<td>Resistor</td>
 								</tr>
 								<tr>
 									<td>C</td>
@@ -887,7 +868,7 @@
 								</tr>
 								<tr>
 									<td>Alt/⌥+L</td>
-									<td>Inductor (cute)</td>
+									<td>Inductor</td>
 								</tr>
 								<tr>
 									<td>D</td>
@@ -911,11 +892,11 @@
 								</tr>
 								<tr>
 									<td>X</td>
-									<td>Crossing (plain)</td>
+									<td>Jump-over junction</td>
 								</tr>
 								<tr>
 									<td>Alt/⌥+X</td>
-									<td>Crossing (jumper)</td>
+									<td>Jump-over junction</td>
 								</tr>
 								<tr>
 									<td>Alt/⌥+.</td>

@@ -1,4 +1,5 @@
 import * as SVG from "@svgdotjs/svg.js"
+import { reverseInitialArtwork } from "../utils/placementOrientation"
 import {
 	CanvasController,
 	ComponentSymbol,
@@ -84,6 +85,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	private relSymbolEnd: SVG.Point
 
 	private rotationDeg: number = 0
+	private sineWave: SVG.Element | null = null
+	private fixedDirectionMark: SVG.G | null = null
 
 	private mirror: BooleanProperty
 	private invert: BooleanProperty
@@ -199,6 +202,29 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.componentVariant = symbol.getVariant(this.optionsFromProperties())
 
 		this.componentVisualization = CanvasController.instance.canvas.use(this.componentVariant.symbol)
+		const variable = ["variable american resistor", "variable american inductor", "variable capacitor"].includes(
+			symbol.tikzName
+		)
+		const meter = ["ammeter", "voltmeter"].includes(symbol.tikzName)
+		const sinusoidal = ["sinusoidal voltage source", "sinusoidal current source"].includes(symbol.tikzName)
+		if (variable || meter || sinusoidal) {
+			this.componentVisualization.remove()
+			const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", symbol.tikzName)
+			drawing.svg(this.componentVariant.symbol.node.innerHTML)
+			if (variable) {
+				const paths = drawing.node.querySelectorAll("path")
+				this.fixedDirectionMark = drawing
+					.group()
+					.attr("data-variable-arrow", "true")
+					.fill("none")
+					.stroke({ width: (0.4 * 96) / 72, linecap: "round", linejoin: "round" })
+				for (const path of Array.from(paths).slice(-2)) this.fixedDirectionMark.node.appendChild(path)
+			} else if (meter)
+				this.fixedDirectionMark = SVG.adopt(drawing.node.querySelector("[data-upright-mark]")) as SVG.G
+			else this.sineWave = SVG.adopt(drawing.node.querySelector("[data-sine-wave]"))
+			this.componentVisualization = drawing
+		}
+
 		this.componentVisualization.fill("none")
 		this.componentVisualization.stroke(defaultStroke)
 		this.componentVisualization.node.style.color = defaultStroke
@@ -216,7 +242,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.startLine = CanvasController.instance.canvas
 			.line()
 			.fill("none")
-			.stroke({ color: defaultStroke, width: 0.5 })
+			.stroke({ color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" })
 		this.endLine = this.startLine.clone(true)
 
 		this.dragStartLine = CanvasController.instance.canvas
@@ -498,7 +524,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	public getSnappingInfo(): SnappingInfo {
 		if (this.finishedPlacing) {
 			return {
-				trackedSnappingPoints: this.snappingPoints,
+				trackedSnappingPoints: this.snappingPoints.slice(0, 2),
 				additionalSnappingPoints: [],
 			}
 		} else {
@@ -519,11 +545,40 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		)
 		this.rotationDeg = (angle * 180) / Math.PI
 
+		if (!this.finishedPlacing) {
+			const delta = this.referencePoints[1].sub(this.referencePoints[0])
+			const reversed = reverseInitialArtwork(
+				delta.x,
+				delta.y,
+				this.referenceSymbol.source === "isVoltage" || this.isBattery
+			)
+			this.invert.value = reversed !== this.voltageConventionInvert() < 0
+			this.mirror.value = reversed
+			this.scaleState.y = Math.abs(this.scaleState.y) * (reversed ? -1 : 1)
+		}
+
 		let voltageConventionInvert = this.voltageConventionInvert() < 0
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value != voltageConventionInvert ? -1 : 1)
 
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
+		if (this.sineWave) {
+			const degrees = (Math.atan2(m.b, m.a) * 180) / Math.PI
+			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01
+			this.sineWave.attr("transform", vertical ? `rotate(${-degrees} 16.40544 16.40544)` : null)
+		}
+		if (this.fixedDirectionMark) {
+			// Counteract body rotation/reflection so arrows keep their direction and meter letters stay upright.
+			const linear = new SVG.Matrix({ a: m.a, b: m.b, c: m.c, d: m.d, e: 0, f: 0 })
+			this.fixedDirectionMark.transform(
+				linear.inverse().multiply(
+					new SVG.Matrix({
+						scaleX: Math.abs(this.scaleState.x),
+						scaleY: Math.abs(this.scaleState.y),
+					})
+				)
+			)
+		}
 
 		let startLineEndPoint = this.relSymbolStart.add(this.componentVariant.mid).transform(m)
 		let endLineStartPoint = this.relSymbolEnd.add(this.componentVariant.mid).transform(m)
@@ -588,10 +643,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		if (this.selectionElement) {
 			// use the saved position instead of the bounding box (bbox position fails in safari)
 			let bbox = this.componentVariant.viewBox
-			this.selectionRect
-				.center(bbox.cx, bbox.cy)
-				.size(bbox.w, bbox.h)
-				.transform(this.getTransformMatrix())
+			this.selectionRect.center(bbox.cx, bbox.cy).size(bbox.w, bbox.h).transform(this.getTransformMatrix())
 		}
 	}
 

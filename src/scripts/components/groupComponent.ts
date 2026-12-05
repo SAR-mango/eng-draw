@@ -1,4 +1,5 @@
 import * as SVG from "@svgdotjs/svg.js"
+import { terminalSnapPoints } from "../utils/terminalSnapPoints"
 import {
 	ButtonGridProperty,
 	CircuitComponent,
@@ -11,13 +12,7 @@ import {
 	SnappingInfo,
 	Undo,
 } from "../internal"
-import {
-	ConnectedNodeDrag,
-	ConnectionContacts,
-	ContactOutline,
-	hasContacts,
-	XY,
-} from "../snapDrag/connectedNodeMath"
+import { ConnectedNodeDrag, ConnectionContacts, ContactOutline, hasContacts, XY } from "../snapDrag/connectedNodeMath"
 import { rectRectIntersection } from "../utils/selectionHelper"
 
 export type GroupSaveObject = ComponentSaveObject & {
@@ -32,7 +27,7 @@ export class GroupComponent extends CircuitComponent {
 
 	public groupedComponents: CircuitComponent[] = []
 
-	constructor(components: CircuitComponent[]) {
+	constructor(components: CircuitComponent[], selectAfterCreate = true) {
 		super()
 		MainController.instance.circuitComponents.pop() // add later at specific index instead
 		this.displayName = "Group"
@@ -59,7 +54,7 @@ export class GroupComponent extends CircuitComponent {
 		this.properties.add(PropertyCategories.ordering, grouping)
 
 		this.update()
-		SelectionController.instance.selectComponents([this], SelectionMode.RESET)
+		if (selectAfterCreate) SelectionController.instance.selectComponents([this], SelectionMode.RESET)
 		this.snappingPoints = this.groupedComponents.map((component) => component.snappingPoints).flat()
 	}
 
@@ -109,7 +104,9 @@ export class GroupComponent extends CircuitComponent {
 	}
 
 	public getSnappingInfo(): SnappingInfo {
-		return { additionalSnappingPoints: [], trackedSnappingPoints: this.snappingPoints }
+		// Exposed wire ends are the connection terminals; shared corners and internal
+		// branch junctions must not pull a grouped symbol between different grid alignments.
+		return { additionalSnappingPoints: [], trackedSnappingPoints: terminalSnapPoints(this.snappingPoints) }
 	}
 	public draggable(drag: boolean): void {
 		for (const element of this.groupedComponents) {
@@ -187,6 +184,14 @@ export class GroupComponent extends CircuitComponent {
 		}
 		return new GroupComponent(components)
 	}
+	/** Build an unselected group for the component placer, without changing normal group loading. */
+	public static fromJsonForPlacement(saveObject: GroupSaveObject): GroupComponent {
+		const components = saveObject.components.map((component) => CircuitComponent.fromJson(component))
+		const group = new GroupComponent(components, false)
+		group.finishedPlacing = false
+		group.draggable(false)
+		return group
+	}
 	public toTikzString(): string {
 		let outStr = []
 		for (const component of this.groupedComponents) {
@@ -202,8 +207,7 @@ export class GroupComponent extends CircuitComponent {
 		return group
 	}
 	public copyForPlacement(): CircuitComponent {
-		//not needed
-		return
+		return GroupComponent.fromJsonForPlacement(this.toJson())
 	}
 	public remove(): void {
 		this.viewSelected(false)
@@ -214,16 +218,22 @@ export class GroupComponent extends CircuitComponent {
 		this.visualization.remove()
 	}
 	public placeMove(pos: SVG.Point, ev?: Event): void {
-		//not needed
-		return
+		this.moveTo(pos)
 	}
 	public placeStep(pos: SVG.Point, ev?: Event): boolean {
-		//not needed
-		return
+		this.moveTo(pos)
+		return true
 	}
 	public placeFinish(): void {
-		//not needed
-		return
+		this.finishedPlacing = true
+		this.update()
+	}
+
+	public placeRotate(angleDeg: number): void {
+		this.rotate(angleDeg)
+	}
+	public placeFlip(horizontal: boolean): void {
+		this.flip(horizontal)
 	}
 
 	public moveRel(delta: SVG.Point): void {

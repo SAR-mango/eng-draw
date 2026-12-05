@@ -25,6 +25,7 @@ export class SnapCursorController {
 		const cursorSymbol = new SVG.Symbol(document.getElementById("snapCursor"))
 		this.cursor = CanvasController.instance.canvas.use(cursorSymbol)
 		this.cursor.id("snapCursorUse")
+		this.cursor.attr({ "pointer-events": "none", "aria-hidden": "true" })
 		this.cursorViewBox = cursorSymbol.viewbox()
 		this.cursor.width(this.cursorViewBox.width)
 		this.cursor.height(this.cursorViewBox.height)
@@ -38,6 +39,9 @@ export class SnapCursorController {
 	 * @param {SVG.Point} position - the new position
 	 */
 	moveTo(position: SVG.Point) {
+		// Keep the editing cue small on screen, independently of the drawing's zoom.
+		const zoom = CanvasController.instance.currentZoom
+		this.cursor.size(this.cursorViewBox.width / zoom, this.cursorViewBox.height / zoom)
 		this.cursor.center(position.x, position.y)
 	}
 

@@ -26,19 +26,20 @@ import {
 	EllipseComponent,
 	defaultStroke,
 	defaultFill,
-	PolygonComponent,
 	GroupSaveObject,
+	GroupComponent,
+	WireDirection,
+	WireSaveObject,
 	memorySizeOf,
 	SaveFileFormat,
 	emtpySaveState,
 	currentSaveVersion,
 	loadTextConverter,
 	TextProperty,
-	ShortComponent,
-	OpenComponent,
-	ScissorsComponent,
 	PropertyEditorController,
 } from "../internal"
+import { symbolTemplate } from "../utils/symbolTemplates"
+import { pickerGroupName, symbolInPicker } from "../utils/symbolCatalog"
 import { atLeastBreakpoint, uiScale } from "../utils/uiScale"
 
 type TabState = {
@@ -141,7 +142,7 @@ export class MainController {
 		let fontPromise = loadTextConverter()
 
 		const fileExportName = document.getElementById("exportModalFileBasename") as HTMLInputElement
-		this.designName = new TextProperty("Design Name", "")
+		this.designName = new TextProperty("Drawing name", "")
 		this.designName.addChangeListener(() => {
 			document.title = this.designName.value + (this.designName.value ? " - " : "") + "eng-draw"
 			fileExportName.placeholder =
@@ -694,32 +695,25 @@ export class MainController {
 	 * initialises keyboard shortcuts
 	 */
 	private initShortcuts() {
-		// stop reload behaviour
-		hotkeys("ctrl+r,command+r", () => false)
-
-		// rotate selection
-		hotkeys("ctrl+r,command+r", () => {
-			if (this.mode == Modes.COMPONENT) {
-				ComponentPlacer.instance.placeRotate(-90)
-			} else {
-				if (SelectionController.instance.hasSelection()) {
-					SelectionController.instance.rotateSelection(-90)
+		// Capture the browser reload shortcut before hotkey libraries or Safari consume it.
+		window.addEventListener(
+			"keydown",
+			(event) => {
+				if (!(event.metaKey || event.ctrlKey) || event.altKey || event.code !== "KeyR") return
+				const target = event.target as HTMLElement
+				if (target.closest?.("input, textarea, select, [contenteditable='true']")) return
+				event.preventDefault()
+				event.stopImmediatePropagation()
+				if (event.repeat) return
+				const angle = event.shiftKey ? -90 : 90
+				if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
+				else if (SelectionController.instance.hasSelection()) {
+					SelectionController.instance.rotateSelection(angle)
 					Undo.addState()
 				}
-			}
-			return false
-		})
-		hotkeys("ctrl+shift+r,command+shift+r", () => {
-			if (this.mode == Modes.COMPONENT) {
-				ComponentPlacer.instance.placeRotate(90)
-			} else {
-				if (SelectionController.instance.hasSelection()) {
-					SelectionController.instance.rotateSelection(90)
-					Undo.addState()
-				}
-			}
-			return false
-		})
+			},
+			{ capture: true }
+		)
 
 		//flip selection
 		hotkeys("shift+x", () => {
@@ -809,7 +803,7 @@ export class MainController {
 		})
 
 		// mode change
-		hotkeys("q", () => {
+		hotkeys("a,q", () => {
 			document.getElementById("addComponentButton").dispatchEvent(new MouseEvent("click"))
 			return false
 		})
@@ -840,7 +834,7 @@ export class MainController {
 			)
 			return false
 		})
-		hotkeys("a", (ev) => {
+		hotkeys("shift+a", (ev) => {
 			if (ev.repeat) {
 				return false
 			}
@@ -885,19 +879,19 @@ export class MainController {
 		// handle shortcuts for adding components
 		// shortcutDict maps the Shortcut key to the title attribute of the html element where the callback can be found
 		var shortcutDict: { shortcut: string; component: string }[] = [
-			{ shortcut: "g", component: "Ground" },
-			{ shortcut: "alt+g,option+g", component: "Ground (tailless)" },
-			{ shortcut: "alt+r,option+r", component: "Resistor (european)" },
+			{ shortcut: "g", component: "Signal ground" },
+			{ shortcut: "alt+g,option+g", component: "Earth ground" },
+			{ shortcut: "alt+r,option+r", component: "Resistor" },
 			{ shortcut: "c", component: "Capacitor" },
-			{ shortcut: "alt+c,option+c", component: "Curved (polarized) capacitor" },
-			{ shortcut: "alt+l,option+l", component: "Inductor (cute)" },
-			{ shortcut: "d", component: "Empty diode" },
+			{ shortcut: "alt+c,option+c", component: "Variable capacitor" },
+			{ shortcut: "alt+l,option+l", component: "Inductor" },
+			{ shortcut: "d", component: "Silicon diode" },
 			{ shortcut: "b", component: "NPN" },
 			{ shortcut: "alt+b,option+b", component: "PNP" },
 			{ shortcut: "n", component: "NMOS" },
 			{ shortcut: "alt+n,option+n", component: "PMOS" },
-			{ shortcut: "x", component: "Plain style crossing node" },
-			{ shortcut: "alt+x,option+x", component: "Jumper-style crossing node" },
+			{ shortcut: "x", component: "Jump-over junction" },
+			{ shortcut: "alt+x,option+x", component: "Jump-over junction" },
 			{ shortcut: "alt+.,option+.", component: "Unconnected terminal" },
 		]
 		// when a valid shortcut button is pressed, simulate a click on the corresponding button for the component
@@ -1046,349 +1040,138 @@ export class MainController {
 		)
 	}
 
-	private addShapeComponentsToOffcanvas(leftOffcanvasAccordion: HTMLDivElement, leftOffcanvasOC: Offcanvas) {
-		// Add shapes accordion area
-		let groupName = "Basic"
-		const collapseGroupID = "collapseGroup-" + groupName.replace(/[^\d\w\-\_]+/gi, "-")
+	private createTemplateComponent(symbol: ComponentSymbol): CircuitComponent | null {
+		if (symbol.groupName === "Grounds and supply voltages") return null
+		const template = symbolTemplate(symbol.tikzName)
+		if (!template) return null
+		const components: WireSaveObject[] = template.components.map((wire) => ({
+			...wire,
+			points: wire.points.map(({ x, y }) => new SVG.Point(x, y)),
+			directions: wire.directions.map((direction) => direction as WireDirection),
+			stroke:
+				wire.stroke ? { width: new SVG.Number(wire.stroke.width.value, wire.stroke.width.unit) } : undefined,
+		}))
+		const component = GroupComponent.fromJsonForPlacement({ type: "group", components })
+		component.displayName = symbol.displayName
+		return component
+	}
 
-		const accordionGroup = leftOffcanvasAccordion.appendChild(document.createElement("div"))
-		accordionGroup.classList.add("accordion-item")
-
-		const accordionItemHeader = accordionGroup.appendChild(document.createElement("h2"))
-		accordionItemHeader.classList.add("accordion-header")
-
-		const accordionItemButton = accordionItemHeader.appendChild(document.createElement("button"))
-		accordionItemButton.classList.add("accordion-button")
-		accordionItemButton.innerText = groupName
-		accordionItemButton.setAttribute("aria-controls", collapseGroupID)
-		accordionItemButton.setAttribute("aria-expanded", "true")
-		accordionItemButton.setAttribute("data-bs-target", "#" + collapseGroupID)
-		accordionItemButton.setAttribute("data-bs-toggle", "collapse")
-		accordionItemButton.type = "button"
-
-		const accordionItemCollapse = accordionGroup.appendChild(document.createElement("div"))
-		accordionItemCollapse.classList.add("accordion-collapse", "collapse", "show")
-		accordionItemCollapse.id = collapseGroupID
-		accordionItemCollapse.setAttribute("data-bs-parent", "#leftOffcanvasAccordion")
-
-		const accordionItemBody = accordionItemCollapse.appendChild(document.createElement("div"))
-		accordionItemBody.classList.add("accordion-body", "iconLibAccordionBody")
-
-		//Add Short
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "short path")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Short"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new ShortComponent()
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(-1, -14, 30, 15)
-			svgIcon.line(0, -7, 29, -7).stroke({ color: defaultStroke, width: 2 })
-		}
-
-		//Add Open
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "open path")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Open"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new OpenComponent()
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(-1, -14, 30, 15)
-			svgIcon.circle(5).fill("none").stroke({ color: defaultStroke, width: 1 }).center(4, -7)
-			svgIcon.circle(5).fill("none").stroke({ color: defaultStroke, width: 1 }).center(25, -7)
-		}
-
-		//Add Text
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "text node")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Text"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new RectangleComponent(true)
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(-1, -14, 30, 15)
-			svgIcon.text((add) => {
-				add.tspan("Text").fill({ color: defaultStroke })
-			})
-		}
-
-		//Add rectangle
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "rect rectangle node")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Rectangle/Text"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new RectangleComponent(false)
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(0, 0, 17, 12)
-			svgIcon.rect(15, 10).move(1, 1).fill("none").stroke({
-				color: defaultStroke,
-				width: 1,
-			})
-		}
-		//Add Ellipse
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "ellipse circle node")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Ellipse"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-				this.switchMode(Modes.COMPONENT)
-
-				if (ComponentPlacer.instance.component) {
-					ComponentPlacer.instance.placeCancel()
-				}
-
-				let newComponent = new EllipseComponent()
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(0, 0, 17, 12)
-			svgIcon.ellipse(15, 10).move(1, 1).fill("none").stroke({
-				color: defaultStroke,
-				width: 1,
-			})
-		}
-
-		//Add Polygon
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "polygon path")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Polygon"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-				this.switchMode(Modes.COMPONENT)
-
-				if (ComponentPlacer.instance.component) {
-					ComponentPlacer.instance.placeCancel()
-				}
-
-				let newComponent = new PolygonComponent()
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(0, 0, 17, 12)
+	/** Render the same wire geometry and stealth arrows used by placed symbols. */
+	private renderTemplateIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol): boolean {
+		if (symbol.groupName === "Grounds and supply voltages") return false
+		const template = symbolTemplate(symbol.tikzName)
+		if (!template) return false
+		for (const wire of template.components) {
+			const widthPt = wire.stroke?.width.value ?? 0.4
+			const widthPx = (widthPt * 96) / 72
+			const points = wire.points.map(({ x, y }) => [x, y] as [number, number])
 			svgIcon
-				.polygon([
-					[1, 1],
-					[16, 1],
-					[15, 11],
-					[11, 9],
-					[5, 11],
-				])
+				.polyline(points)
 				.fill("none")
-				.stroke({
-					color: defaultStroke,
-					width: 1,
-				})
+				.stroke({ color: defaultStroke, width: widthPx, linecap: "round", linejoin: "round" })
+			for (const start of [true, false]) {
+				if (!(start ? wire.startArrow : wire.endArrow)) continue
+				const tip = start ? wire.points[0] : wire.points.at(-1)
+				const from = start ? wire.points[1] : wire.points.at(-2)
+				const angle = (Math.atan2(tip.y - from.y, tip.x - from.x) * 180) / Math.PI
+				const scale = widthPt * 4.5 + 2.8
+				svgIcon
+					.path("M0 0 1 .5 0 1 .3 .5Z")
+					.fill(defaultStroke)
+					.stroke("none")
+					.attr(
+						"transform",
+						`translate(${tip.x} ${tip.y}) rotate(${angle}) scale(${scale}) translate(-1 -.5)`
+					)
+			}
+		}
+		const points = template.components.flatMap((wire) => wire.points)
+		const left = Math.min(...points.map((point) => point.x)) - 2
+		const top = Math.min(...points.map((point) => point.y)) - 2
+		const width = Math.max(...points.map((point) => point.x)) - left + 2
+		const height = Math.max(...points.map((point) => point.y)) - top + 2
+		// Ground/supply icons keep their natural size; transistors share a consistent box.
+		if (["sground", "vcc"].includes(symbol.tikzName)) {
+			svgIcon.viewbox(left, top, width, height).size(width, height)
+		} else {
+			svgIcon.viewbox(-16.173, -20.898, 32.346, 41.796).size(32.346, 41.796)
+		}
+		return true
+	}
+
+	/** Draw previews in the symbol's actual coordinates, including upright source terminals. */
+	private renderLibraryIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol) {
+		const variant = symbol._mapping.values().next().value
+		let box = new SVG.Box(variant.viewBox)
+		const art = svgIcon.group()
+		art.use(variant.symbol.id()).stroke(defaultStroke).fill(defaultFill).node.style.color = defaultStroke
+		if (symbol.groupName === "Grounds and supply voltages") {
+			const step = 96 / 2.54 / 4
+			const tail = ["vcc", "supply-up-flat"].includes(symbol.tikzName) ? step : -step
+			const center = variant.mid
+			art.line(center.x, center.y, center.x, center.y + tail)
+				.stroke({ color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" })
+				.attr("data-preview-tail", true)
+			const top = Math.min(box.y, center.y + tail),
+				bottom = Math.max(box.y2, center.y + tail)
+			box = new SVG.Box(box.x, top, box.width, bottom - top)
 		}
 
-		//Add scissors
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "scissors icon")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Scissors"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-				this.switchMode(Modes.DRAG_PAN)
-				ComponentPlacer.instance.placeComponent(new ScissorsComponent())
-				leftOffcanvasOC.hide()
+		if (!symbol.isNodeSymbol && symbol.groupName !== "Sources and generators") {
+			const start = variant.pins.find((pin) => pin.name === "START")?.point.add(variant.mid)
+			const end = variant.pins.find((pin) => pin.name === "END")?.point.add(variant.mid)
+			if (start && end) {
+				const stroke = { color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" }
+				art.line(start.x - 6, start.y, start.x, start.y)
+					.stroke(stroke)
+					.attr("data-preview-lead", true)
+				art.line(end.x, end.y, end.x + 6, end.y)
+					.stroke(stroke)
+					.attr("data-preview-lead", true)
+				const left = Math.min(box.x, start.x - 6),
+					right = Math.max(box.x2, end.x + 6)
+				box = new SVG.Box(left, box.y, right - left, box.height)
 			}
+		}
 
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(0, 0, 122.88, 105.78)
-			svgIcon
-				.path(
-					"M95.36,19.84c11-5.17,20.18-5.08,27.52-.1l-65,37.45a12.92,12.92,0,0,1-7.22,3c-2.42.13-3.29-.56-5.39-.95a7.22,7.22,0,0,0-5.4,1l-1.71,1.56c-1.53,1.39-3.37,2.6-3.07,5,.2,1.58,1.55,2.91,3.69,4.06A15.4,15.4,0,0,1,42.56,76,17.92,17.92,0,0,1,44,82.5c-.39,7.55-3.92,14.07-12.41,19-9.68,6-17.86,5.27-25.18.86C2,98.93,0,94.82,0,90.16,0,83,3.41,77.26,8.73,72.78A73.68,73.68,0,0,1,20.66,65.1l14-10.95.25.85L95.36,19.84Zm0,66.1c11,5.17,20.18,5.08,27.52.1L69.16,55.09,55.53,62.78,95.36,85.94ZM42.29,46.56a7.4,7.4,0,0,1-2.41-1L38.17,44c-1.53-1.39-3.37-2.6-3.07-5,.2-1.59,1.55-2.92,3.69-4.06a15.44,15.44,0,0,0,3.77-5.2A17.86,17.86,0,0,0,44,23.29c-.39-7.55-3.92-14.08-12.41-19C21.93-1.63,13.75-.95,6.43,3.46,2,6.85,0,11,0,15.63,0,22.74,3.41,28.53,8.73,33a73,73,0,0,0,11.93,7.68L34.24,51.31l.6-.35.06-.18.12.08,7.27-4.3ZM32.85,30.43c3.91-2.55,4.31-6.85,2.87-10.95C34.57,16.19,32.1,13.35,28.4,11A21.36,21.36,0,0,0,15.88,7.77c-8.44.77-10,8.29-6.35,14.86a17.07,17.07,0,0,0,7.37,6.92A24.19,24.19,0,0,0,24.44,32a12.16,12.16,0,0,0,8.41-1.56ZM55.08,53.11a3.58,3.58,0,1,1-3.57-3.58,3.57,3.57,0,0,1,3.57,3.58ZM32.85,75.36c3.91,2.55,4.31,6.84,2.87,10.94-1.15,3.3-3.62,6.13-7.32,8.53A21.44,21.44,0,0,1,15.88,98c-8.44-.78-10-8.3-6.35-14.87a17,17,0,0,1,7.37-6.91,23.94,23.94,0,0,1,7.54-2.45,12.16,12.16,0,0,1,8.41,1.57Z"
+		if (symbol.groupName === "Sources and generators") {
+			const center = variant.mid
+			const stroke = { color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" }
+			if (symbol.tikzName.includes("sinusoidal")) {
+				// Keep the sine glyph horizontal while showing the source terminals vertically.
+				art.line(center.x, box.y - 5, center.x, box.y).stroke(stroke)
+				art.line(center.x, box.y2, center.x, box.y2 + 5).stroke(stroke)
+				box = new SVG.Box(box.x, box.y - 5, box.width, box.height + 10)
+			} else {
+				const start = variant.pins.find((pin) => pin.name === "START").point.add(center)
+				const end = variant.pins.find((pin) => pin.name === "END").point.add(center)
+				art.line(start.x - 5, start.y, start.x, start.y).stroke(stroke)
+				art.line(end.x, end.y, end.x + 5, end.y).stroke(stroke)
+				const left = Math.min(box.x, start.x - 5)
+				const right = Math.max(box.x2, end.x + 5)
+				box = new SVG.Box(left, box.y, right - left, box.height)
+				const angle = symbol.source === "isCurrent" ? -90 : 90
+				art.rotate(angle, center.x, center.y)
+				const corners = [
+					[box.x, box.y],
+					[box.x2, box.y],
+					[box.x2, box.y2],
+					[box.x, box.y2],
+				].map(([x, y]) => new SVG.Point(x, y).rotate(angle, center))
+				const xs = corners.map((p) => p.x),
+					ys = corners.map((p) => p.y)
+				box = new SVG.Box(
+					Math.min(...xs),
+					Math.min(...ys),
+					Math.max(...xs) - Math.min(...xs),
+					Math.max(...ys) - Math.min(...ys)
 				)
-				.attr({ "fill-rule": "evenodd" })
-				.fill(defaultStroke)
-		}
-
-		//Add straight line
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "straight line path")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Straight line"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new WireComponent(true)
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
 			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(0, 0, 17, 12)
-			svgIcon.line(2, 10, 15, 2).stroke({ color: defaultStroke, width: 1, opacity: 1 })
+			svgIcon.attr("data-source-preview", "vertical")
 		}
-
-		//Add straight arrow
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "straight arrow path")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Straight arrow"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new WireComponent(true, true)
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(-1, -1, 12, 6)
-			svgIcon
-				.polygon([
-					[6, 0],
-					[10, 2],
-					[6, 4],
-					[6, 2.2],
-					[0, 2.2],
-					[0, 1.8],
-					[6, 1.8],
-				])
-				.rotate(-30, 5, 2)
-				.fill({ color: defaultStroke })
-		}
-
-		//Add arrow
-		{
-			const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
-			addButton.classList.add("libComponent")
-			addButton.setAttribute("searchData", "arrow path")
-			addButton.ariaRoleDescription = "button"
-			addButton.title = "Arrow"
-
-			const listener = (ev: MouseEvent) => {
-				ev.preventDefault()
-
-				this.switchMode(Modes.DRAG_PAN)
-				let newComponent = new WireComponent(false, true)
-				ComponentPlacer.instance.placeComponent(newComponent)
-
-				leftOffcanvasOC.hide()
-			}
-
-			addButton.addEventListener("mouseup", listener)
-			addButton.addEventListener("touchstart", listener, { passive: false })
-
-			let svgIcon = SVG.SVG().addTo(addButton)
-			svgIcon.viewbox(-1, -2, 12, 8)
-			svgIcon
-				.polyline([
-					[0, 5],
-					[5, 5],
-					[5, 0],
-					[9.1, 0],
-				])
-				.stroke({ color: defaultStroke, width: 0.5 })
-				.fill("none")
-			svgIcon
-				.polygon([
-					[9, -1],
-					[10.5, 0],
-					[9, 1],
-				])
-				.fill({ color: defaultStroke })
-		}
+		const padding = Math.max(1, symbol.maxStroke)
+		box = new SVG.Box(box.x - padding, box.y - padding, box.width + 2 * padding, box.height + 2 * padding)
+		svgIcon.viewbox(box).size(box.width * uiScale, box.height * uiScale)
 	}
 
 	/**
@@ -1397,6 +1180,11 @@ export class MainController {
 	private async initAddComponentOffcanvas() {
 		const leftOffcanvas: HTMLDivElement = document.getElementById("leftOffcanvas") as HTMLDivElement
 		const leftOffcanvasOC = new Offcanvas(leftOffcanvas)
+		leftOffcanvas.addEventListener("show.bs.offcanvas", () => {
+			const search = document.getElementById("componentFilterInput") as HTMLInputElement
+			search.value = ""
+			search.dispatchEvent(new Event("input"))
+		})
 		document.getElementById("componentFilterInput").addEventListener("input", this.filterComponents)
 		document.getElementById("filterRegexButton").addEventListener("click", this.filterComponents)
 
@@ -1422,23 +1210,26 @@ export class MainController {
 			"leftOffcanvasAccordion"
 		) as HTMLDivElement
 
-		const groupedSymbols: Map<string, ComponentSymbol[]> = this.symbols.reduce(
+		const groupedSymbols: Map<string, ComponentSymbol[]> = this.symbols.filter(symbolInPicker).reduce(
 			(
 				groupedSymbols: Map<string, ComponentSymbol[]>,
 				symbol: ComponentSymbol
 			): Map<string, ComponentSymbol[]> => {
-				const key = symbol.groupName || "Unsorted components"
+				const key = pickerGroupName(symbol)
 				let group = groupedSymbols.get(key)
 				if (group) group.push(symbol)
 				else groupedSymbols.set(key, [symbol])
 				return groupedSymbols
 			},
-			new Map()
+			new Map([["Components", []]])
 		)
 
-		this.addShapeComponentsToOffcanvas(leftOffcanvasAccordion, leftOffcanvasOC)
-
 		for (const [groupName, symbols] of groupedSymbols.entries()) {
+			if (groupName === "Grounds and supply voltages") {
+				const order = ["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"]
+				symbols.sort((a, b) => order.indexOf(a.tikzName) - order.indexOf(b.tikzName))
+			}
+
 			const collapseGroupID = "collapseGroup-" + groupName.replace(/[^\d\w\-\_]+/gi, "-")
 
 			const accordionGroup = leftOffcanvasAccordion.appendChild(document.createElement("div"))
@@ -1448,16 +1239,18 @@ export class MainController {
 			accordionItemHeader.classList.add("accordion-header")
 
 			const accordionItemButton = accordionItemHeader.appendChild(document.createElement("button"))
-			accordionItemButton.classList.add("accordion-button", "collapsed")
+			accordionItemButton.classList.add("accordion-button")
+			if (groupName !== "Components") accordionItemButton.classList.add("collapsed")
 			accordionItemButton.innerText = groupName
 			accordionItemButton.setAttribute("aria-controls", collapseGroupID)
-			accordionItemButton.setAttribute("aria-expanded", "false")
+			accordionItemButton.setAttribute("aria-expanded", String(groupName === "Components"))
 			accordionItemButton.setAttribute("data-bs-target", "#" + collapseGroupID)
 			accordionItemButton.setAttribute("data-bs-toggle", "collapse")
 			accordionItemButton.type = "button"
 
 			const accordionItemCollapse = accordionGroup.appendChild(document.createElement("div"))
 			accordionItemCollapse.classList.add("accordion-collapse", "collapse")
+			if (groupName === "Components") accordionItemCollapse.classList.add("show")
 			accordionItemCollapse.id = collapseGroupID
 			accordionItemCollapse.setAttribute("data-bs-parent", "#leftOffcanvasAccordion")
 
@@ -1492,12 +1285,9 @@ export class MainController {
 						ComponentPlacer.instance.placeCancel()
 					}
 
-					let newComponent: CircuitComponent
-					if (symbol.isNodeSymbol) {
-						newComponent = new NodeSymbolComponent(symbol)
-					} else {
-						newComponent = new PathSymbolComponent(symbol)
-					}
+					const newComponent =
+						this.createTemplateComponent(symbol) ??
+						(symbol.isNodeSymbol ? new NodeSymbolComponent(symbol) : new PathSymbolComponent(symbol))
 					ComponentPlacer.instance.placeComponent(newComponent)
 
 					leftOffcanvasOC.hide()
@@ -1507,24 +1297,12 @@ export class MainController {
 				addButton.addEventListener("touchstart", listener, { passive: false })
 
 				let svgIcon = SVG.SVG().addTo(addButton)
+				if (this.renderTemplateIcon(svgIcon, symbol)) {
+					svgIcon.size(Number(svgIcon.width()) * uiScale, Number(svgIcon.height()) * uiScale)
+					continue
+				}
 
-				let viewBox = new SVG.Box(symbol._mapping.values().toArray()[0].viewBox)
-
-				//oversize viewbox due to stroke widths
-				viewBox.width += symbol.maxStroke
-				viewBox.height += symbol.maxStroke
-				viewBox.x -= symbol.maxStroke / 2
-				viewBox.y -= symbol.maxStroke / 2
-
-				// svg icon should have new size, at the interface scale
-				svgIcon
-					.viewbox(viewBox)
-					.width(viewBox.width * uiScale)
-					.height(viewBox.height * uiScale)
-
-				let use = svgIcon.use(symbol.symbolElement.id())
-				use.width(symbol.viewBox.width).height(symbol.viewBox.height) // use should have original size values
-				use.stroke(defaultStroke).fill(defaultFill).node.style.color = defaultStroke
+				this.renderLibraryIcon(svgIcon, symbol)
 			}
 		}
 	}
@@ -1581,18 +1359,11 @@ export class MainController {
 				accordionItem.classList.remove("d-none")
 			}
 
-			if (text) {
-				accordionItem.children[0]?.children[0]?.classList.remove("collapsed")
-				accordionItem.children[1]?.classList.add("show")
-			} else {
-				accordionItem.children[0]?.children[0]?.classList.add("collapsed")
-				accordionItem.children[1]?.classList.remove("show")
-			}
-
-			if (index === 0) {
-				accordionItem.children[0]?.children[0]?.classList.remove("collapsed")
-				accordionItem.children[1]?.classList.add("show")
-			}
+			const expanded = Boolean(text) || index === 0
+			const button = accordionItem.children[0]?.children[0]
+			button?.classList.toggle("collapsed", !expanded)
+			button?.setAttribute("aria-expanded", String(expanded))
+			accordionItem.children[1]?.classList.toggle("show", expanded)
 		})
 	}
 

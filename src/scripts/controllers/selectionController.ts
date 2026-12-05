@@ -115,7 +115,7 @@ export class SelectionController {
 		// mouse, Shift + drag pans, also with Ctrl held. Ctrl + drag draws a box that toggles every component it
 		// touches (selected ones are removed, the others added), the same box test a plain drag uses to select.
 		this.panPress = false
-		if (shift) {
+		if (shift || (evt instanceof MouseEvent && evt.detail >= 2)) {
 			this.panPress = true
 			if (evt instanceof MouseEvent) {
 				CanvasController.instance.startPan(evt)

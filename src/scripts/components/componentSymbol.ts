@@ -123,6 +123,9 @@ export class ComponentSymbol extends SVG.Symbol {
 
 			const symbolID = variant.getAttribute("for")
 			const symbol = new SVG.Symbol(componentMetadata.ownerDocument.getElementById(symbolID))
+			// A <use> has its own viewport starting at zero. Shifted/scaled symbol geometry
+			// must remain visible there; the enclosing preview SVG supplies the tight crop.
+			symbol.attr("overflow", "visible")
 
 			let maxStroke = 0
 			if (symbol.node.id) {

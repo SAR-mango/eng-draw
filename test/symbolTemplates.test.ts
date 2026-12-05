@@ -1,0 +1,64 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { symbolTemplate } from "../src/scripts/utils/symbolTemplates.ts"
+import { buildDrawingFile, embedDrawing, ownDrawingText, readDrawingFile } from "../src/scripts/utils/drawingFile.ts"
+
+test("only the six redesigned symbols use wire templates", () => {
+	assert.equal(symbolTemplate("ground"), null)
+	assert.equal(symbolTemplate("npn_bodydiode"), null)
+	assert.equal(symbolTemplate("resistor"), null)
+	for (const name of ["npn", "pnp", "nmos", "pmos", "sground", "vcc"]) {
+		const template = symbolTemplate(name)!
+		assert.ok(template.components.length > 0)
+		for (const wire of template.components) {
+			assert.equal(wire.directions.length, wire.points.length - 1)
+			assert.ok(wire.points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)))
+		}
+		const file = buildDrawingFile({ version: "0.1", tikzSettings: {}, components: [template] }, name, "light")
+		assert.deepEqual(readDrawingFile(embedDrawing("<svg></svg>", file), ownDrawingText), { svg: true, file })
+	}
+})
+
+test("transistor arrows preserve polarity and BJT bases use 0.4 pt strokes", () => {
+	for (const name of ["npn", "pnp"]) {
+		const wires = symbolTemplate(name)!.components
+		assert.deepEqual(wires[1].stroke?.width, { value: 0.4, unit: "pt" })
+		assert.deepEqual(
+			wires[0].points,
+			[
+				{ x: -14.173, y: 0 },
+				{ x: 0, y: 0 },
+			],
+			"the base lead connects horizontally to the center of the base bar"
+		)
+		assert.deepEqual(wires[0].directions, ["--"])
+		for (const wire of wires) assert.deepEqual(wire.stroke?.width, { value: 0.4, unit: "pt" })
+		assert.deepEqual(
+			wires[2].points,
+			wires[3].points.map(({ x, y }) => ({ x, y: -y })),
+			"the emitter and collector branches share symmetric geometry"
+		)
+	}
+	for (const name of ["npn", "nmos"]) {
+		const arrows = symbolTemplate(name)!.components.filter((wire) => wire.endArrow)
+		assert.equal(arrows.length, 1)
+		assert.equal(arrows[0].endArrow, "stealth")
+		assert.ok(arrows[0].points.every((point) => point.y > 0))
+	}
+	for (const name of ["pnp", "pmos"]) {
+		const arrows = symbolTemplate(name)!.components.filter((wire) => wire.startArrow)
+		assert.equal(arrows.length, 1)
+		assert.equal(arrows[0].startArrow, "stealth")
+		assert.ok(arrows[0].points.every((point) => point.y < 0))
+	}
+})
+
+test("signal ground is a closed triangle with no tail and templates are independent", () => {
+	const ground = symbolTemplate("sground")!
+	assert.equal(ground.components.length, 1)
+	const points = ground.components[0].points
+	assert.deepEqual(points[0], points.at(-1))
+	assert.equal(new Set(points.map((p) => p.y)).size, 2)
+	ground.components[0].points[0].x = 0
+	assert.notEqual(symbolTemplate("sground")!.components[0].points[0].x, 0)
+})

@@ -44,8 +44,6 @@ export function nearestGridSubdivision(value: number): number {
 	return best
 }
 
-
-
 /**
  * Controller for the SVG canvas. Enables/disables zooming and panning. Manages selections
  * @class
@@ -168,12 +166,12 @@ export class CanvasController {
 
 		// init pan & zoom
 		this.activatePanning()
+		this.canvas.node.addEventListener("wheel", (event) => this.onWheel(event), { passive: false })
 
 		// Drag picture with mouse
 		canvas.on("panning", this.movePaper, this, { passive: false })
 
-		// Mouse wheel OR pinch zoom
-		// Wheel zoom is fired before the actual change and has no detail.box and is thus ignored. It will be handled by wheel.panZoom.
+		// Touchscreen pinch zoom updates the grid separately from trackpad wheel events.
 		canvas.on("zoom", this.movePaper, this, { passive: true })
 
 		canvas.on("mousemove", (evt: MouseEvent) => {
@@ -275,7 +273,9 @@ export class CanvasController {
 			zoomFactor = this.zoomMin / this.zoomCurrent
 		}
 		const center = new SVG.Point(area.cx, area.cy)
-		this.canvas.viewbox(new SVG.Box(center.x - canvasBox.w / 2, center.y - canvasBox.h / 2, canvasBox.w, canvasBox.h))
+		this.canvas.viewbox(
+			new SVG.Box(center.x - canvasBox.w / 2, center.y - canvasBox.h / 2, canvasBox.w, canvasBox.h)
+		)
 		this.zoomCurrent *= zoomFactor
 		this.canvas.zoom(this.zoomCurrent, center)
 		this.onResizeCanvas()
@@ -342,7 +342,7 @@ export class CanvasController {
 
 	/**
 	 * Pan the view while the left button is held, starting from this press.
-	 * Used for Shift + drag on empty canvas. The view follows the pointer exactly.
+	 * Used for Shift + drag or double-click + drag on empty canvas.
 	 */
 	public startPan(ev: MouseEvent) {
 		const matrix = (this.canvas.node as SVGSVGElement).getScreenCTM()
@@ -375,30 +375,55 @@ export class CanvasController {
 		window.addEventListener("mouseup", end)
 	}
 
+	/** Scroll (including two-finger trackpad gestures) pans; Ctrl/Command + scroll or pinch zooms. */
+	private onWheel(event: WheelEvent) {
+		event.preventDefault()
+		const box = this.canvas.viewbox()
+		const bounds = this.canvas.node.getBoundingClientRect()
+		const unit =
+			event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+			: event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? bounds.height
+			: 1
+		if (event.ctrlKey || event.metaKey) {
+			const focus = CanvasController.eventToPoint(event, false)
+			const level = Math.max(
+				this.zoomMin,
+				Math.min(this.zoomMax, this.canvas.zoom() * Math.exp(-event.deltaY * unit * 0.01))
+			)
+			this.canvas.zoom(level, focus)
+			this.zoomCurrent = level
+		} else {
+			// Use the screen matrix so panning follows both axes at any canvas zoom.
+			const inverse = this.canvas.screenCTM().inverse()
+			let dx = event.deltaX * unit
+			let dy = event.deltaY * unit
+			if (event.shiftKey && dx === 0) [dx, dy] = [dy, 0]
+			this.canvas.viewbox(
+				box.x + inverse.a * dx + inverse.c * dy,
+				box.y + inverse.b * dx + inverse.d * dy,
+				box.w,
+				box.h
+			)
+		}
+		this.movePaper({ detail: {} } as CustomEvent)
+	}
+
 	/**
 	 * Deactivate the mouse and touch panning feature temporary.
 	 *
 	 * Removes listeners from the canvas.
 	 */
 	public deactivatePanning() {
-		// this listener must be inserted after the normal panZoom listeners --> unregister first
-		this.canvas.off("wheel.panZoom", this.movePaper)
-		// re-init pan & zoom
 		this.canvas.panZoom({
-			panning: false, // still enabled for two finger & wheel zoom panning
+			panning: false,
 			pinchZoom: true,
-			wheelZoom: true,
+			wheelZoom: false,
 			panButton: 99, // deactivates panning using any mouse button
 			oneFingerPan: false,
 			zoomFactor: this.zoomFactor,
 			zoomMin: this.zoomMin,
-			zoomMax: this.zoomMax, // dbg; default 5
+			zoomMax: this.zoomMax,
 		})
-
-		// Listens for same event as svg.panzoom.js, but is added thereafter. Thus this gets called after panzoom is
-		// done moving the picture.
-		// @param {WheelEvent} evt
-		this.canvas.on("wheel.panZoom", this.movePaper, this, { passive: true })
 	}
 
 	/**
@@ -408,24 +433,16 @@ export class CanvasController {
 	 * Adds listeners to the canvas.
 	 */
 	public activatePanning() {
-		// this listener must be inserted after the normal panZoom listeners --> unregister first
-		this.canvas.off("wheel.panZoom", this.movePaper)
-		// init pan & zoom
 		this.canvas.panZoom({
 			panning: true,
 			pinchZoom: true,
-			wheelZoom: true,
+			wheelZoom: false,
 			panButton: 2,
 			oneFingerPan: false,
 			zoomFactor: this.zoomFactor,
 			zoomMin: this.zoomMin,
 			zoomMax: this.zoomMax,
 		})
-
-		// Listens for same event as svg.panzoom.js, but is added thereafter. Thus this gets called after panzoom is
-		// done moving the picture.
-		// @param {WheelEvent} evt
-		this.canvas.on("wheel.panZoom", this.movePaper, this, { passive: true })
 	}
 
 	/**

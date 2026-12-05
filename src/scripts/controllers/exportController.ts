@@ -13,7 +13,7 @@ import { buildDrawingFile, embedDrawing, svgFileText } from "../utils/drawingFil
 import FileSaver from "file-saver"
 import * as prettier from "prettier"
 import * as SVG from "@svgdotjs/svg.js"
-const parserXML = require("@prettier/plugin-xml").default
+import parserXML from "@prettier/plugin-xml"
 
 /**
  * The color `value` (for example `var(--bs-emphasis-color)`) has on the canvas now, as rgb(). A drawing turned into

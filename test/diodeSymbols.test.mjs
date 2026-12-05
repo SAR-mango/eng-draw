@@ -1,0 +1,49 @@
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { test } from "node:test"
+
+const diodes = JSON.parse(
+	execFileSync(
+		process.env.PYTHON || "python3",
+		[
+			"-c",
+			`
+import json, xml.etree.ElementTree as E
+root=E.parse('src/data/symbols.svg').getroot()
+ns={'s':'http://www.w3.org/2000/svg'}
+ids={e.get('id'):e for e in root.iter() if e.get('id')}
+result=[]
+for c in root.findall('.//s:component',ns):
+    if c.get('tikz') not in ['empty diode','empty Schottky diode','empty Zener diode']: continue
+    v=c.find('s:variant',ns); symbol=ids[v.get('for')]
+    result.append({'name':c.get('display'),'overflow':symbol.get('overflow'),
+        'paths':[e.get('d') for e in symbol.findall('.//s:path',ns)],
+        'widths':[float(e.get('stroke-width')) for e in symbol.iter() if e.get('stroke-width')],
+        'pins':[dict(e.attrib) for e in v.findall('s:pin',ns)],
+        'box':list(map(float,v.get('viewBox').split()))})
+print(json.dumps(result))
+`,
+		],
+		{ encoding: "utf8" }
+	)
+)
+
+test("standard diode families share compact bodies, connection pins and 0.4 pt strokes", () => {
+	assert.deepEqual(
+		diodes.map((d) => d.name),
+		["Silicon diode", "Schottky diode", "Zener diode"]
+	)
+	for (const diode of diodes) {
+		assert.equal(diode.overflow, "visible")
+		assert.equal(diode.paths.length, 2)
+		assert.equal(diode.paths[0], diodes[0].paths[0])
+		assert.deepEqual(diode.pins, diodes[0].pins)
+		assert.ok(diode.widths.every((w) => Math.abs(w - (0.4 * 96) / 72) < 1e-8))
+		assert.ok(diode.box[2] < 16 && diode.box[3] < 16)
+	}
+	const [left, top, bottom, right] = diodes[0].paths[0].match(/-?\d*\.?\d+/g).map(Number)
+	const base = bottom - top
+	const side = Math.hypot(right - left, top)
+	assert.ok(Math.abs(side / base - 1) < 0.01, "Diode triangle sides should be approximately equal")
+	assert.equal(new Set(diodes.map((d) => d.paths[1])).size, 3)
+})

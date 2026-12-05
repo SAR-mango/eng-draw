@@ -218,11 +218,11 @@ $pane-columns: (
 
 :root,
 [data-bs-theme="light"] {
-	--bs-body-bg: #e4e4e4;
-	--bs-body-color: #1e1e1e;
+	--bs-body-bg: #fff;
+	--bs-body-color: #000;
 	--bs-secondary-bg: #d8d8d8;
 	--bs-tertiary-bg: #e4e4e4;
-	--bs-emphasis-color: #1e1e1e;
+	--bs-emphasis-color: #000;
 	--bs-border-color: #c8c8c8;
 	--bs-primary: #2c2c2c;
 	--bs-primary-rgb: 44, 44, 44;
@@ -293,17 +293,10 @@ header.navbar {
 
 	header.navbar .offcanvas-md .navbar-nav {
 		flex-direction: row;
-		justify-content: space-between;
+		justify-content: space-evenly;
 		align-items: stretch;
 		gap: 0.2rem !important;
-		/* Same right inset the info icon had: container gutter plus the old button padding. */
-		padding-right: calc(var(--bs-gutter-x, 1.5rem) * 0.5 + 0.75rem);
-	}
-
-	/* Space between the line and the first icon. As a flex item it also gets a share of the spare room. */
-	header.navbar .offcanvas-md .navbar-nav::before {
-		content: "";
-		flex: 0 0 0.35rem;
+		padding-inline: 0.6rem;
 	}
 
 	/* Full bar height, so the dividers meet the bar's bottom border. */
@@ -339,10 +332,6 @@ header.navbar {
 
 	header.navbar .offcanvas-md.menu-snug .navbar-nav {
 		gap: 0 !important;
-	}
-
-	header.navbar .offcanvas-md.menu-snug .navbar-nav::before {
-		flex-basis: 0.1rem;
 	}
 
 	header.navbar .offcanvas-md.menu-snug .vr {

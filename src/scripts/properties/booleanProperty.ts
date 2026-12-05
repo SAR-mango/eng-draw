@@ -59,24 +59,16 @@ export class BooleanProperty extends EditableProperty<boolean> {
 			return pair
 		}
 
-		let row = this.getRow()
-		let col = document.createElement("div") as HTMLDivElement
-		col.classList.add("col-12", "input-group", "my-0")
-		{
-			this.labelElement = document.createElement("label") as HTMLLabelElement
-			this.labelElement.classList.add("input-group-text", "flex-grow-1")
-			this.labelElement.innerHTML = this.label || "CheckBox"
-			col.appendChild(this.labelElement)
+		const row = this.getRow()
+		const label = document.createElement("label")
+		label.classList.add("property-switch-row", "col-12", "form-switch")
+		this.labelElement = document.createElement("span") as HTMLLabelElement
+		this.labelElement.textContent = this.label || "CheckBox"
+		label.appendChild(this.labelElement)
+		this.checkBox = this.makeCheckbox(true)
+		label.appendChild(this.checkBox)
+		row.appendChild(label)
 
-			let checkBoxContainer = document.createElement("div") as HTMLDivElement
-			checkBoxContainer.classList.add("input-group-text", "form-switch")
-			{
-				this.checkBox = this.makeCheckbox(true)
-				checkBoxContainer.appendChild(this.checkBox)
-			}
-			col.appendChild(checkBoxContainer)
-		}
-		row.appendChild(col)
 		return row
 	}
 
@@ -105,7 +97,7 @@ export class BooleanProperty extends EditableProperty<boolean> {
 				} else if (this.checkBoxState === 1) {
 					checkBox.checked = false
 					checkBox.indeterminate = true
-					checkBox.style.backgroundImage = "var(--bs-form-check-bg-image)"
+					checkBox.style.backgroundImage = ""
 					checkBox.style.backgroundPositionX = "50%"
 				} else if (this.checkBoxState === 2) {
 					checkBox.checked = true
@@ -129,7 +121,7 @@ export class BooleanProperty extends EditableProperty<boolean> {
 		} else {
 			checkBox.indeterminate = true
 			if (this.nullable) {
-				checkBox.style.backgroundImage = "var(--bs-form-check-bg-image)"
+				checkBox.style.backgroundImage = ""
 				checkBox.style.backgroundPositionX = "50%"
 			}
 		}
@@ -144,9 +136,11 @@ export class BooleanProperty extends EditableProperty<boolean> {
 		if (this.checkBox) {
 			if (this.value == null) {
 				this.checkBoxState = 1
+				this.checkBox.style.backgroundPositionX = "50%"
 				this.checkBox.indeterminate = true
 				this.checkBox.checked = false
 			} else {
+				this.checkBox.style.backgroundPositionX = ""
 				this.checkBoxState = this.value ? 2 : 0
 				this.checkBox.indeterminate = false
 				this.checkBox.checked = this.value

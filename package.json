@@ -62,6 +62,7 @@
 		"build": "python3 eng-draw build",
 		"start": "python3 eng-draw",
 		"test": "python3 eng-draw test",
+		"test:browser": "node scripts/browser-test.cjs",
 		"typecheck": "tsc --noEmit --skipLibCheck --moduleResolution bundler --module esnext"
 	}
 }

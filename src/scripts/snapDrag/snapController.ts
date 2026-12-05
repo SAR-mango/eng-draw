@@ -3,7 +3,7 @@
  */
 
 import * as SVG from "@svgdotjs/svg.js"
-import { CanvasController, CircuitComponent, MainController, SnapPoint } from "../internal"
+import { CanvasController, CircuitComponent, MainController, SnapCursorController, SnapPoint } from "../internal"
 import { nodePointSizePx, nodePointSVG } from "../utils/selectionHelper"
 
 function componentIsUnder(component: CircuitComponent, roots: readonly CircuitComponent[]): boolean {
@@ -114,11 +114,6 @@ export class SnapController {
 			}
 			this.fixedSnapPoints = this.fixedSnapPointsBaseline
 			this.fixedSnapPointsBaseline = null
-			if (this._snapPointsShown) {
-				for (const snapPoint of this.fixedSnapPoints) {
-					snapPoint.show(true, false)
-				}
-			}
 			return
 		}
 		if (!this.fixedSnapPointsBaseline) {
@@ -160,15 +155,8 @@ export class SnapController {
 			return
 		}
 
-		this.fixedSnapPoints.forEach((snapPoint) => {
-			snapPoint.show(true, false)
-		})
-		this.movingSnapPoints.forEach((snapPoint) => {
-			snapPoint.show(true, true)
-		})
-		this.additionalSnapPoints.forEach((snapPoint) => {
-			snapPoint.show(true, true)
-		})
+		// Keep every mathematical anchor available without drawing a cloud of node boxes.
+		// positionSnapPoints displays only the active snap target.
 		this._snapPointsShown = true
 	}
 
@@ -277,14 +265,27 @@ export class SnapController {
 	}
 
 	private positionSnapPoints(positions: SVG.Point[]) {
+		// Path placement already marks this point with the blue cursor ring.
+		if (SnapCursorController.instance.visible) {
+			this.clearWhereSnap()
+			return
+		}
+		if (positions.length > 1) {
+			const cursor = CanvasController.instance.lastCanvasPoint
+			positions = [
+				positions.reduce((closest, point) =>
+					point.sub(cursor).absSquared() < closest.sub(cursor).absSquared() ? point : closest
+				),
+			]
+		}
 		while (positions.length < this.whereSnap.length) {
 			this.whereSnap.pop().remove()
 		}
 		while (positions.length > this.whereSnap.length) {
-			this.whereSnap.push(nodePointSVG("var(--bs-yellow)"))
+			this.whereSnap.push(nodePointSVG("var(--bs-yellow)").attr("data-snap-indicator", "true"))
 		}
 
-		const size = nodePointSizePx()
+		const size = Math.min(nodePointSizePx(), 6 / CanvasController.instance.currentZoom)
 		for (let index = 0; index < positions.length; index++) {
 			const position = positions[index]
 			const snap = this.whereSnap[index]

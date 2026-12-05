@@ -127,6 +127,8 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 
 	public constructor(createAsText: boolean = false) {
 		super()
+		this.strokeWidthProperty.value = new SVG.Number("0.4pt")
+		this.strokeInfo.width = this.strokeWidthProperty.value
 		this.resizeVisualizations = new Map<DirectionInfo, SVG.Element>()
 
 		this.snappingPoints = []

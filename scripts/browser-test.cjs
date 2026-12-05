@@ -1,0 +1,613 @@
+// Reuse an installed Playwright runtime (including Codex's cached runtime) and Chromium.
+const assert = require("node:assert/strict")
+const fs = require("node:fs/promises")
+const path = require("node:path")
+const os = require("node:os")
+
+function playwright() {
+	for (const module of [
+		process.env.PLAYWRIGHT_MODULE,
+		"playwright-core",
+		"playwright",
+		path.join(
+			os.homedir(),
+			".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core"
+		),
+	].filter(Boolean)) {
+		try {
+			return require(module)
+		} catch (error) {
+			if (error.code !== "MODULE_NOT_FOUND") throw error
+		}
+	}
+	throw new Error(
+		"Set PLAYWRIGHT_MODULE to an installed playwright-core or playwright module, with Chromium installed."
+	)
+}
+
+async function main() {
+	const symbolReview = process.argv.includes("--symbols") || process.argv.includes("--symbols-before")
+	const pickerReview = process.argv.includes("--picker")
+	const isBaseline = process.argv.includes("--symbols-before")
+	const output = path.resolve(
+		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
+		: pickerReview ? ".cache/picker-review"
+		: ".cache/browser-tests"
+	)
+	await fs.mkdir(output, { recursive: true })
+	const browser = await playwright().chromium.launch({ headless: true })
+	const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true })
+	await context.tracing.start({ screenshots: true, snapshots: true, sources: true })
+	const page = await context.newPage()
+	const errors = []
+	const settled = () => page.waitForFunction(() => !document.querySelector(".modal-backdrop, .offcanvas-backdrop"))
+	page.on("pageerror", (error) => errors.push(error.message))
+	page.on("console", (message) => {
+		if (message.type() === "error" && /attribute d:|Error: <(?:path|svg|circle|g)/.test(message.text()))
+			errors.push(message.text())
+	})
+	page.on("response", (response) => {
+		if (response.url().startsWith("http://127.0.0.1:") && response.status() >= 400)
+			errors.push(`${response.status()} ${response.url()}`)
+	})
+	const box = () =>
+		page.locator("#canvas").evaluate((svg) => {
+			const { x, y, width, height } = svg.viewBox.baseVal
+			return { x, y, width, height }
+		})
+	async function exportDialogReady() {
+		await page.locator("#exportModal").waitFor({ state: "visible" })
+		// Bootstrap ignores hide() during its 300 ms opening transition.
+		await page.waitForTimeout(350)
+	}
+	async function save(name = "Drawing.svg") {
+		await page.locator("#saveButton").click()
+		await exportDialogReady()
+		const downloading = page.waitForEvent("download")
+		await page.locator("#exportModalSave").click()
+		const download = await downloading
+		assert.equal(download.suggestedFilename(), name)
+		const destination = path.join(output, name)
+		await download.saveAs(destination)
+		await page.locator("#exportModal").waitFor({ state: "hidden" })
+		await settled()
+		const markup = await fs.readFile(destination, "utf8")
+		const data = await page.evaluate((markup) => {
+			const xml = new DOMParser().parseFromString(markup, "image/svg+xml")
+			return JSON.parse(xml.getElementsByTagNameNS("urn:eng-draw:drawing", "drawing")[0].textContent)
+		}, markup)
+		return { data, markup, destination }
+	}
+	async function load(file) {
+		await page.locator("#loadButton").click()
+		await page.locator("#loadModal").waitFor({ state: "visible" })
+		await page.waitForTimeout(350)
+		await page.locator("#file-input").setInputFiles(file)
+		await page.locator("#loadJSONButton").click()
+		await page.locator("#loadModal").waitFor({ state: "hidden" })
+		await settled()
+	}
+	try {
+		const response = await page.goto(process.env.TEST_URL || "http://127.0.0.1:8081/")
+		assert.equal(response.status(), 200, "The built editor is available")
+		await page.locator("#canvas").waitFor({ state: "visible" })
+		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (pickerReview) {
+			await page.keyboard.press("a")
+			await page.locator("#leftOffcanvas.show").waitFor()
+			const items = page.locator("#leftOffcanvasAccordion > .accordion-item")
+			let previews = 0
+			for (let i = 0; i < (await items.count()); i++) {
+				const item = items.nth(i)
+				const button = item.locator(".accordion-button")
+				const title = (await button.textContent()).trim()
+				if ((await button.getAttribute("aria-expanded")) !== "true") await button.click()
+				await item.locator(".accordion-collapse.show").waitFor()
+				await page.waitForTimeout(250)
+				const bounds = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
+					svgs.map((svg) => {
+						const b = svg.getBBox(),
+							v = svg.viewBox.baseVal
+						return {
+							name: svg.parentElement.title,
+							x: b.x,
+							y: b.y,
+							width: b.width,
+							height: b.height,
+							vx: v.x,
+							vy: v.y,
+							vw: v.width,
+							vh: v.height,
+							source: svg.getAttribute("data-source-preview"),
+							terminals: [...svg.querySelectorAll("g > line")].map((line) => {
+								const point = new DOMPoint(
+									(line.x1.baseVal.value + line.x2.baseVal.value) / 2,
+									(line.y1.baseVal.value + line.y2.baseVal.value) / 2
+								).matrixTransform(line.getCTM())
+								return { x: point.x, y: point.y }
+							}),
+							unclipped: [...svg.querySelectorAll("use")].every((use) => {
+								const id = use.getAttribute("href") || use.getAttribute("xlink:href")
+								return document.querySelector(id)?.getAttribute("overflow") === "visible"
+							}),
+						}
+					})
+				)
+				for (const b of bounds) {
+					assert.ok(b.width > 0 || b.height > 0, `${b.name}: nonempty preview`)
+					assert.ok(
+						b.x >= b.vx - 0.1 &&
+							b.y >= b.vy - 0.1 &&
+							b.x + b.width <= b.vx + b.vw + 0.1 &&
+							b.y + b.height <= b.vy + b.vh + 0.1,
+						`${b.name}: geometry cropped: ${JSON.stringify(b)}`
+					)
+					assert.ok(b.unclipped, `${b.name}: nested symbol viewport clips geometry`)
+					if (b.source) {
+						assert.equal(b.source, "vertical", b.name)
+						assert.equal(b.terminals.length, 2)
+						assert.ok(
+							Math.abs(b.terminals[0].x - b.terminals[1].x) < 0.1 &&
+								Math.abs(b.terminals[0].y - b.terminals[1].y) > 1,
+							`${b.name}: upright source terminals`
+						)
+					}
+				}
+				previews += bounds.length
+				await item.scrollIntoViewIfNeeded()
+				await page.screenshot({ path: path.join(output, title.replaceAll(/[^a-z0-9]/gi, "-") + ".png") })
+			}
+			await page.locator('#leftOffcanvas [data-bs-dismiss="offcanvas"]').click()
+			await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+			await settled()
+			for (const [index, tool] of ["modeText", "modeEllipse"].entries()) {
+				await page.locator("#" + tool).click()
+				await page.mouse.click(300 + index * 250, 350)
+				await page.mouse.click(450 + index * 250, 450)
+				await page.keyboard.press("Escape")
+			}
+			const shapes = await save()
+			assert.deepEqual(
+				shapes.data.drawing.components.map((c) => c.type),
+				["rect", "ellipse"]
+			)
+			for (const c of shapes.data.drawing.components) assert.equal(c.stroke.width, "0.4pt")
+			await load(shapes.destination)
+			assert.deepEqual((await save()).data, shapes.data, "0.4 pt shapes survive editable SVG round trips")
+			assert.deepEqual(errors, [])
+			console.log(
+				`PASS: ${previews} actual picker previews have visible, uncropped geometry; all seven sources are upright.`
+			)
+			return
+		}
+		if (symbolReview) {
+			await page.setViewportSize({ width: 1440, height: 1950 })
+			const groups = new Set(["NPN", "PNP", "NMOS", "PMOS"])
+			const samples = [
+				"NPN",
+				"PNP",
+				"Resistor",
+				"Variable resistor",
+				"Inductor",
+				"Variable inductor",
+				"Capacitor",
+				"Variable capacitor",
+				"Silicon diode",
+				"Schottky diode",
+				"Zener diode",
+				"Voltage source",
+				"Current source",
+				"Battery",
+				"Controlled voltage source",
+				"Controlled current source",
+				"Sinusoidal voltage source",
+				"NMOS",
+				"PMOS",
+				"Sinusoidal current source",
+				"Ammeter",
+				"Voltmeter",
+			]
+			for (const [index, title] of samples.entries()) {
+				const x = 190 + (index % 3) * 320
+				const y = 170 + Math.floor(index / 3) * 210
+				await page.mouse.click(100, 1900)
+				await page.keyboard.press("a")
+				await page.locator("#componentFilterInput").fill(title)
+				await page.locator(`.libComponent[title="${title}"]`).click()
+				await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+				await settled()
+				if (groups.has(title)) {
+					await page.mouse.click(x, y)
+				} else {
+					await page.mouse.click(x - 65, y)
+					await page.mouse.click(x + 65, y)
+				}
+				await page.keyboard.press("Escape")
+				await page.keyboard.press("l")
+				await page.mouse.click(x - 65, y + 60)
+				await page.mouse.click(x + 65, y + 60)
+				await page.keyboard.press("Enter")
+				await page.keyboard.press("Escape")
+			}
+			await page.mouse.click(100, 1900)
+			await page.evaluate((samples) => {
+				for (const [index, name] of samples.entries()) {
+					const label = document.createElement("div")
+					label.className = "symbol-review-label"
+					label.textContent = name
+					label.style.cssText = `position:fixed;left:${90 + (index % 3) * 320}px;top:${100 + Math.floor(index / 3) * 210}px;background:white;font:13px sans-serif;pointer-events:none`
+					document.body.append(label)
+				}
+			}, samples)
+			await page.screenshot({ path: path.join(output, "symbols.png") })
+			const original = await save()
+			assert.equal(original.data.drawing.components.length, samples.length * 2)
+			const joins = await page.evaluate((markup) => {
+				const xml = new DOMParser().parseFromString(markup, "image/svg+xml")
+				return [...xml.querySelectorAll('svg > g:first-of-type path[stroke-linecap]:not([stroke="none"])')].map(
+					(path) => [path.getAttribute("stroke-linecap"), path.getAttribute("stroke-linejoin")]
+				)
+			}, original.markup)
+			assert.equal(joins.length, 6)
+			assert.ok(
+				joins.every(([cap, join]) => cap === "round" && join === "round"),
+				"Export preserves sealed transistor corners"
+			)
+			if (!isBaseline) {
+				for (const group of original.data.drawing.components.filter((c) => c.type === "group")) {
+					for (const wire of group.components) assert.equal(wire.stroke.width, "0.4pt")
+				}
+				const leads = await page
+					.locator("#canvas use, #canvas [data-symbol-id]")
+					.evaluateAll((uses) =>
+						uses
+							.filter(
+								(use) =>
+									use.hasAttribute("data-symbol-id") ||
+									(use.getAttribute("href") || use.getAttribute("xlink:href") || "").startsWith(
+										"#path_"
+									)
+							)
+							.flatMap((use) =>
+								[...use.parentElement.children]
+									.filter(
+										(element) =>
+											element.tagName === "line" &&
+											element.getAttribute("stroke") !== "transparent"
+									)
+									.map((element) => Number.parseFloat(getComputedStyle(element).strokeWidth))
+							)
+					)
+				assert.equal(leads.length, samples.filter((title) => !groups.has(title)).length * 2)
+				for (const width of leads) assert.ok(Math.abs(width - (0.4 * 96) / 72) < 1e-5)
+			}
+			const portable = await context.newPage()
+			await portable.setContent(
+				`<style>body{margin:0;background:white}svg{width:1000px;height:auto}</style>${original.markup}`
+			)
+			await portable.screenshot({ path: path.join(output, "portable-svg.png") })
+			await portable.close()
+			// Exercise real dragging for every reviewed symbol, including grouped transistors.
+			for (const [index, name] of samples.entries()) {
+				const component = original.data.drawing.components[index * 2]
+				const start = await page.evaluate((component) => {
+					if (component.type === "group") {
+						const [a, b] = component.components[0].points
+						const point = new DOMPoint((a.x + b.x) / 2, (a.y + b.y) / 2)
+						const screen = point.matrixTransform(document.querySelector("#canvas").getScreenCTM())
+						return { x: screen.x, y: screen.y }
+					}
+					const href = "#path_" + component.id.replaceAll(" ", "-")
+					const use = [...document.querySelectorAll("#canvas use")].find(
+						(use) => (use.getAttribute("href") || use.getAttribute("xlink:href")) === href
+					)
+					const rect = (
+						use ||
+						[...document.querySelectorAll("#canvas [data-symbol-id]")].find(
+							(e) => e.getAttribute("data-symbol-id") === component.id
+						)
+					).getBoundingClientRect()
+					return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+				}, component)
+				await page.mouse.move(start.x, start.y)
+				await page.mouse.down()
+				await page.mouse.move(start.x + 24, start.y + 14, { steps: 5 })
+				assert.ok((await page.locator("#canvas [data-snap-indicator]").count()) <= 1, name)
+				assert.equal(await page.locator('#canvas rect[stroke="var(--bs-blue)"]').count(), 0, name)
+				if (index === 0 || name === "Resistor")
+					await page.screenshot({ path: path.join(output, `moving-${name.toLowerCase()}.png`) })
+				await page.mouse.up()
+				await page.keyboard.press("Control+z")
+			}
+			assert.deepEqual((await save()).data, original.data, "Drag/undo preserves every symbol")
+			await load(original.destination)
+			assert.deepEqual((await save()).data, original.data)
+			await page.locator("#exportPNGButton").click()
+			await exportDialogReady()
+			const downloading = page.waitForEvent("download")
+			await page.locator("#exportModalSave").click()
+			await (await downloading).saveAs(path.join(output, "symbols.png-export.png"))
+			await page.locator("#exportModal").waitFor({ state: "hidden" })
+			await settled()
+			await page.mouse.click(100, 1900)
+			await page.evaluate(() =>
+				document.querySelectorAll(".symbol-review-label").forEach((label) => label.remove())
+			)
+			await page.mouse.move(300, 170)
+			await page.keyboard.down("Control")
+			await page.mouse.wheel(0, -70)
+			await page.keyboard.up("Control")
+			await page.waitForTimeout(150)
+			await page.screenshot({ path: path.join(output, "enlarged.png") })
+			assert.deepEqual(errors, [])
+			console.log("PASS: Symbol review, comparison wires, editable SVG round trip and PNG export.")
+			return
+		}
+		assert.equal(
+			await page.locator("#canvas").evaluate((e) => getComputedStyle(e).backgroundColor),
+			"rgb(255, 255, 255)"
+		)
+		assert.equal(
+			await page
+				.locator("#canvas")
+				.evaluate((e) => getComputedStyle(e).getPropertyValue("--bs-emphasis-color").trim()),
+			"#000"
+		)
+		console.log("PASS: Chromium initializes the editor with white paper and pure black ink.")
+
+		// Check the toolbar at widths on either side of the responsive breakpoints.
+		for (const width of [1440, 1280, 1100, 900, 700, 600]) {
+			await page.setViewportSize({ width, height: 1000 })
+			await page.waitForTimeout(150)
+			if (width >= 691) {
+				const rects = await page.locator("#ctNavbar .navbar-nav > li").evaluateAll((items) =>
+					items.map((item) => {
+						const r = item.getBoundingClientRect()
+						return { x: r.x, right: r.right, width: r.width }
+					})
+				)
+				for (let i = 1; i < rects.length; i++)
+					assert.ok(rects[i].x >= rects[i - 1].right - 1, `Toolbar items overlap at ${width}px`)
+				assert.ok(rects.at(-1).right <= width, `Help stays visible at ${width}px`)
+				assert.equal(await page.locator("#ctNavbar .vr").count(), 2)
+			}
+			await page.screenshot({ path: path.join(output, `layout-${width}.png`) })
+		}
+		await page.setViewportSize({ width: 1440, height: 1000 })
+		console.log("PASS: Toolbar fits six viewport sizes, with two group dividers.")
+
+		await page.mouse.click(300, 750)
+		await page.keyboard.press("a")
+		await page.locator("#leftOffcanvas.show").waitFor()
+		const catalog = await page
+			.locator("#leftOffcanvasAccordion > .accordion-item")
+			.evaluateAll((items) =>
+				Object.fromEntries(
+					items.map((item) => [
+						item.querySelector(".accordion-button").textContent.trim(),
+						[...item.querySelectorAll(".libComponent")].map((entry) => entry.title),
+					])
+				)
+			)
+		assert.equal(catalog.Miscellaneous, undefined)
+		assert.equal(catalog.Mechanical, undefined)
+		assert.equal(catalog.Instruments, undefined)
+		assert.equal(catalog.Amplifiers, undefined)
+		assert.equal(catalog.Wiring, undefined)
+		assert.equal(catalog.Basic, undefined)
+		assert.equal(Object.keys(catalog)[0], "Components")
+		assert.deepEqual([...catalog.Components].sort(), [
+			"Ammeter",
+			"Battery",
+			"Buffer",
+			"Capacitor",
+			"Controlled current source",
+			"Controlled voltage source",
+			"Current source",
+			"Inductor",
+			"Jump-over junction",
+			"NMOS",
+			"NPN",
+			"Operational amplifier",
+			"PMOS",
+			"PNP",
+			"Resistor",
+			"Schottky diode",
+			"Silicon diode",
+			"Sinusoidal current source",
+			"Sinusoidal voltage source",
+			"Unconnected terminal",
+			"Variable capacitor",
+			"Variable inductor",
+			"Variable resistor",
+			"Voltage source",
+			"Voltmeter",
+			"Zener diode",
+		])
+		for (const group of [
+			"Tubes",
+			"Block diagram",
+			"Diodes",
+			"Transistors",
+			"Inductors",
+			"Resistive bipoles",
+			"Capacitive and dynamic bipoles",
+			"Sources and generators",
+		])
+			assert.equal(catalog[group], undefined)
+		assert.ok(!Object.keys(catalog).some((name) => /bipole/i.test(name)))
+
+		for (const title of [
+			"Open",
+			"Polygon",
+			"Scissors",
+			"Short",
+			"Text",
+			"Rectangle/Text",
+			"Ellipse",
+			"Straight line",
+			"Straight arrow",
+			"Arrow",
+			"Connected terminal",
+		])
+			assert.ok(!Object.values(catalog).flat().includes(title), title)
+		assert.ok(
+			!Object.values(catalog)
+				.flat()
+				.some((title) => /european/i.test(title))
+		)
+		await page.locator("#componentFilterInput").fill("npn")
+		assert.ok(await page.locator('[title="NPN"]').isVisible())
+		await page.screenshot({ path: path.join(output, "drawer.png") })
+		await page.locator('#leftOffcanvas [data-bs-dismiss="offcanvas"]').click()
+		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await page.mouse.click(300, 750)
+		await page.keyboard.press("a")
+		assert.equal(await page.locator("#componentFilterInput").inputValue(), "")
+		await page.locator('#leftOffcanvas [data-bs-dismiss="offcanvas"]').click()
+		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await page.mouse.click(300, 750)
+		console.log("PASS: Curated picker choices and fresh search every time A opens the drawer.")
+
+		for (const [index, key] of ["b", "Alt+b", "n", "Alt+n", "g"].entries()) {
+			await page.mouse.move(250 + index * 110, 350)
+			await page.keyboard.press(key)
+			await page.mouse.click(250 + index * 110, 350)
+			await page.keyboard.press("Escape")
+		}
+		// VCC has no shortcut: choose it through the drawer.
+		await page.keyboard.press("a")
+		await page.locator("#componentFilterInput").fill("VCC")
+		await page.locator('[title="VCC/VDD"]').click()
+		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await page.mouse.click(800, 350)
+		await page.keyboard.press("Escape")
+
+		// Draw, select and label a straight segment. Double-click must still edit it.
+		await page.keyboard.press("l")
+		await page.mouse.click(250, 520)
+		await page.mouse.click(450, 520)
+		await page.keyboard.press("Enter")
+		await page.keyboard.press("Escape")
+		await page.mouse.dblclick(350, 520)
+		await page.locator(".line-label-editor").fill("Gain = 10")
+		await page.keyboard.press("Enter")
+		await page.locator(".line-label-editor").waitFor({ state: "hidden" })
+		await page.keyboard.press("Shift+a")
+		assert.equal(await page.locator("#leftOffcanvas").isVisible(), false, "Shift+A keeps the drawer closed")
+		await page.mouse.click(250, 620)
+		await page.mouse.click(450, 620)
+		await page.keyboard.press("Enter")
+		await page.keyboard.press("Escape")
+		await page.mouse.click(300, 750)
+		await settled()
+		await page.screenshot({ path: path.join(output, "symbols.png") })
+		const original = await save()
+		assert.equal(original.data.drawing.components.length, 8)
+		assert.equal(original.data.drawing.components.at(-1).endArrow, "stealth", "Shift+A draws an arrow")
+		console.log("PASS: Six symbols, Shift+A arrow, line drawing and double-click label editing.")
+
+		const before = await box()
+		await page.mouse.move(500, 700)
+		await page.mouse.wheel(60, 90)
+		await page.waitForFunction((before) => document.querySelector("#canvas").viewBox.baseVal.x !== before.x, before)
+		const panned = await box()
+		assert.equal(panned.width, before.width)
+		assert.equal(panned.height, before.height)
+		assert.ok(panned.x > before.x && panned.y > before.y)
+		await page.keyboard.down("Control")
+		await page.mouse.wheel(0, -50)
+		await page.keyboard.up("Control")
+		await page.waitForFunction(
+			(before) => document.querySelector("#canvas").viewBox.baseVal.width < before.width,
+			panned
+		)
+		const zoomed = await box()
+		await page.mouse.click(500, 700)
+		await page.mouse.down({ clickCount: 2 })
+		await page.mouse.move(580, 750, { steps: 8 })
+		await page.mouse.up()
+		const dragged = await box()
+		assert.equal(dragged.width, zoomed.width)
+		assert.ok(dragged.x < zoomed.x && dragged.y < zoomed.y)
+		const start = await box()
+		await page.mouse.move(600, 650)
+		await page.mouse.down()
+		await page.mouse.move(640, 690, { steps: 5 })
+		await page.mouse.up()
+		assert.deepEqual(await box(), start, "A single drag still draws a selection box")
+		console.log("PASS: Two-axis scroll pans, Ctrl+scroll zooms, double-click+drag pans, single drag selects.")
+
+		const saved = await save()
+		assert.deepEqual(saved.data, original.data, "Panning, zooming and selection preserve the drawing")
+		assert.equal(saved.data.drawing.components.length, 8)
+		assert.equal(saved.data.drawing.components.filter((c) => c.type === "group").length, 4)
+		assert.ok(saved.markup.includes("<path"))
+		assert.ok(!/<text[\s>]/.test(saved.markup), "Saved text is outlined for portable exports")
+		await load(saved.destination)
+		const restored = await save()
+		assert.deepEqual(restored.data, saved.data, "Editable SVG round trip preserves every component")
+		await load({
+			name: "legacy.json",
+			mimeType: "application/json",
+			buffer: Buffer.from(JSON.stringify(saved.data.drawing)),
+		})
+		const legacy = await save()
+		assert.deepEqual(legacy.data.drawing, saved.data.drawing, "Legacy JSON remains loadable")
+		await load({
+			name: "older-drawing.json",
+			mimeType: "application/json",
+			buffer: Buffer.from(
+				JSON.stringify({
+					version: "0.1",
+					tikzSettings: {},
+					components: [
+						{
+							type: "path",
+							id: "european resistor",
+							points: [
+								{ x: 30, y: -80 },
+								{ x: 100, y: -80 },
+							],
+						},
+					],
+				})
+			),
+		})
+		assert.equal(
+			(await save()).data.drawing.components[0].id,
+			"european resistor",
+			"Removed picker choices remain editable in older drawings"
+		)
+		await load({ name: "Drawing.svg", mimeType: "image/svg+xml", buffer: Buffer.from(saved.markup) })
+		assert.deepEqual((await save()).data, saved.data)
+		console.log("PASS: Default Drawing.svg download, editable SVG round trip, legacy JSON and outlined text.")
+
+		await page.locator("#exportPNGButton").click()
+		await exportDialogReady()
+		const downloading = page.waitForEvent("download")
+		await page.locator("#exportModalSave").click()
+		const png = await downloading
+		assert.equal(png.suggestedFilename(), "Drawing.png")
+		const pngPath = path.join(output, "Drawing.png")
+		await png.saveAs(pngPath)
+		assert.deepEqual((await fs.readFile(pngPath)).subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+		await page.locator("#exportModal").waitFor({ state: "hidden" })
+		await settled()
+		await page.mouse.click(600, 800)
+		await page.getByRole("button", { name: "Reset view", exact: true }).click()
+		await page.screenshot({ path: path.join(output, "final.png") })
+		assert.deepEqual(errors, [], "No browser runtime errors or local asset failures")
+		console.log("PASS: PNG export; no runtime errors or failed local assets.")
+	} finally {
+		await page.screenshot({ path: path.join(output, "last-state.png") }).catch(() => {})
+		await context.tracing.stop({ path: path.join(output, "trace.zip") })
+		await browser.close()
+		console.log(`Screenshots, downloads and Playwright trace: ${output}`)
+	}
+}
+
+main().catch((error) => {
+	console.error(error)
+	process.exitCode = 1
+})

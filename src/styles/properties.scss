@@ -302,3 +302,44 @@
 .property-editor .pe-icon {
 	font-size: 1.25em;
 }
+
+.property-switch-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.375rem 0.75rem;
+	background: #fff;
+	border: 1px solid var(--bs-border-color);
+	cursor: pointer;
+}
+.property-switch-row .form-check-input[role="switch"] {
+	appearance: none;
+	box-shadow: none;
+	flex: 0 0 2em;
+	width: 2em;
+	height: 1.125em;
+	margin: 0;
+	border: 1px solid #777;
+	border-radius: 2em;
+	background-color: #fff;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23777'/%3E%3C/svg%3E");
+	background-size: contain;
+	background-repeat: no-repeat;
+	background-position: left center;
+	cursor: pointer;
+}
+.property-switch-row .form-check-input[role="switch"]:checked {
+	background-color: #087ac1;
+	border-color: #087ac1;
+	background-position: right center;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='white'/%3E%3C/svg%3E");
+}
+.property-switch-row .form-check-input[role="switch"]:indeterminate {
+	background-position: center;
+}
+.property-switch-row .form-check-input[role="switch"]:focus-visible {
+	outline: 2px solid #087ac1;
+	outline-offset: 2px;
+	box-shadow: none;
+}
