@@ -3,7 +3,7 @@
 	<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
 		<path d="M4 15V4H15" />
 		<path d="m8 27 3-9L24 5l5 5-13 13Z" />
-		<path d="m11 18 5 5M8 27l5-5" />
+		<path d="m11 18 5 5" />
 		<circle cx="17.5" cy="15.5" r="1.25" fill="currentColor" stroke="none" />
 	</g>
 </svg>
