@@ -13,10 +13,8 @@ r=E.parse('src/data/symbols.svg').getroot(); ns={'s':r.tag.split('}')[0][1:]};id
 for c in r.findall('.//s:component',ns):
  if c.get('tikz') not in ['buffer','op amp']:continue
  v=c.find('s:variant',ns);s=ids[v.get('for')]
- paths=[];glyphs=[]
- for e in s.findall('.//s:path',ns):
-  (glyphs if e.get('data-latex-glyph') else paths).append(e.get('data-latex-glyph') or e.get('d'))
- result[c.get('tikz')]={'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],'paths':paths,'glyphs':glyphs,'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')]}
+ paths=[e.get('d') for e in s.findall('.//s:path',ns)]
+ result[c.get('tikz')]={'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],'paths':paths,'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')]}
 print(json.dumps(result))
 `,
 		],
@@ -50,6 +48,6 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	const up = pin("op amp", "up")
 	const cross = (Number(up.x) + 2 * step) * (2 * step) - (Number(up.y) + 2 * step) * (4 * step)
 	assert.ok(Math.abs(cross) < 1e-4, "power pin leaves the op amp edge")
-	assert.deepEqual(shapes["op amp"].glyphs, ["8722", "43"])
-	assert.deepEqual(shapes.buffer.glyphs, [])
+	assert.ok(/h3M.*h3m-1\.5-1\.5v3/.test(shapes["op amp"].paths.at(-1)))
+	assert.equal(shapes.buffer.paths.length, 2)
 })

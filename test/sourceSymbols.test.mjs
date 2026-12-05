@@ -52,10 +52,7 @@ test("American sources have clean polarity marks and unoutlined current arrows",
 	for (const prefix of ["path_american-", "path_american-controlled-"]) {
 		const voltage = symbols.find((symbol) => symbol.id === prefix + "voltage-source")
 		assert.equal(voltage.uses, 0, "polarity marks must not depend on transformed font glyphs")
-		assert.deepEqual(
-			voltage.paths.filter((path) => path["data-latex-glyph"]).map((path) => path["data-latex-glyph"]),
-			["43", "8722"]
-		)
+		assert.ok(voltage.paths.some((path) => /h5m-2\.5-2\.5v5/.test(path.d)))
 		const current = symbols.find((symbol) => symbol.id === prefix + "current-source")
 		const arrow = current.paths.find((path) => path.transform?.includes("scale(4.6)"))
 		assert.equal(arrow.stroke, "none", "a filled arrowhead must not grow a second outlined edge")

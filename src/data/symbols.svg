@@ -14328,7 +14328,7 @@
 				<path fill="none" stroke-width=".53134" d="M8.46839.26569v18.51953m0 42.33064v18.51953m31.74816-79.3697v23.81077m0 31.74816v23.81077"/>
 			</g>
 		</symbol>
-		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="translate(-12.9408188976 -7.2028206277) scale(0.009 -0.009)" fill="#000" stroke="none"/><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="translate(-12.9408188976 11.6988188976) scale(0.009 -0.009)" fill="#000" stroke="none"/></g></symbol>
+		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><path d="M-16.8976377953 -9.4488188976h3M-16.8976377953 9.4488188976h3m-1.5-1.5v3"/></g></symbol>
 		<symbol xmlns:ns0="http://www.w3.org/1999/xlink" id="node_en-amp">
 			<g transform="translate(45.24177 42.862) scale(0.41770033) translate(-45.24177 -42.862)" stroke-linecap="round" stroke-linejoin="round">
 			<defs>
@@ -16574,7 +16574,7 @@
 		<symbol id="path_american-voltage-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
 			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
-				<path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="translate(7.9954399999999985 18.28044) scale(0.0075 -0.0075)" fill="#000" stroke="none"/><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="translate(18.99544 18.277105224913495) scale(0.0075 -0.0075)" fill="#000" stroke="none"/>
+				<path d="M7.90544 16.40544h5m-2.5-2.5v5M19.90544 16.40544h5"/>
 			</g>
 		</g></symbol>
 		<symbol id="path_american-current-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
@@ -16627,7 +16627,7 @@
 		<symbol id="path_american-controlled-voltage-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
 			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
 				<path d="M0.53135 19.05087 19.05087 0.53135 37.57039 19.05087 19.05087 37.57039Z" class="fillable"/>
-				<path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="translate(10.64087 20.92587) scale(0.0075 -0.0075)" fill="#000" stroke="none"/><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="translate(21.64087 20.922535224913496) scale(0.0075 -0.0075)" fill="#000" stroke="none"/>
+				<path d="M10.55087 19.05087h5m-2.5-2.5v5M22.55087 19.05087h5"/>
 			</g>
 		</g></symbol>
 		<symbol id="path_american-controlled-current-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
