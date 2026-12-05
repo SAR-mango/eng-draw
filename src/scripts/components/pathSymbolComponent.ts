@@ -14,6 +14,7 @@ import {
 	defaultStroke,
 	resolvedInk,
 	applyCurrentColor,
+	keepPolarityUpright,
 	SelectionController,
 	PathComponent,
 	ChoiceEntry,
@@ -478,7 +479,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	protected updateOptions(): void {
 		this.componentVariant = this.referenceSymbol.getVariant(this.optionsFromProperties())
-		this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
+			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+		}
 
 		let startPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "START")
 		let endPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "END")
@@ -581,15 +584,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01
 			this.sineWave.attr("transform", vertical ? `rotate(${-degrees} 16.40544 16.40544)` : null)
 		}
-		if (this.polarityMarks.length) {
-			const degrees = (Math.atan2(m.b, m.a) * 180) / Math.PI
-			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01
-			for (const mark of this.polarityMarks) {
-				const cx = Number(mark.node.getAttribute("data-cx"))
-				const cy = Number(mark.node.getAttribute("data-cy"))
-				mark.attr("transform", vertical ? `rotate(${-degrees} ${cx} ${cy})` : null)
-			}
-		}
+		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
 		if (this.fixedDirectionMark) {
 			// Counteract body rotation/reflection so arrows keep their direction and meter letters stay upright.
 			const linear = new SVG.Matrix({ a: m.a, b: m.b, c: m.c, d: m.d, e: 0, f: 0 })

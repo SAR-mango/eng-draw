@@ -24,6 +24,25 @@ export function applyCurrentColor(element: { node: HTMLElement | SVGElement } | 
 }
 
 /**
+ * Keep Computer Modern plus/minus glyphs screen-upright at their artwork centers.
+ * The parent already maps those centers; this undoes rotation and reflection while keeping scale.
+ */
+export function keepPolarityUpright(marks: SVG.Element[], parent: SVG.Matrix, scaleX: number, scaleY: number): void {
+	const linear = new SVG.Matrix({ a: parent.a, b: parent.b, c: parent.c, d: parent.d, e: 0, f: 0 })
+	const upright = linear.inverse().multiply(
+		new SVG.Matrix({
+			scaleX: Math.abs(scaleX),
+			scaleY: Math.abs(scaleY),
+		})
+	)
+	for (const mark of marks) {
+		const cx = Number(mark.node.getAttribute("data-cx"))
+		const cy = Number(mark.node.getAttribute("data-cy"))
+		mark.transform(new SVG.Matrix({ a: 1, b: 0, c: 0, d: 1, e: cx, f: cy }).multiply(upright))
+	}
+}
+
+/**
  * If `color` is pure white or pure black, return the other one.
  * The returned string keeps rgb(), hex, or the color name, matching how the value was stored.
  */

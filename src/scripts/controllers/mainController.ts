@@ -1147,7 +1147,7 @@ export class MainController {
 					for (const mark of Array.from(art.node.querySelectorAll("[data-polarity]"))) {
 						const cx = Number(mark.getAttribute("data-cx"))
 						const cy = Number(mark.getAttribute("data-cy"))
-						mark.setAttribute("transform", `rotate(${-angle} ${cx} ${cy})`)
+						mark.setAttribute("transform", `translate(${cx} ${cy}) rotate(${-angle})`)
 					}
 				}
 				const corners = [

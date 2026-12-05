@@ -12,6 +12,7 @@ import {
 	themeInkColor,
 	resolvedInk,
 	applyCurrentColor,
+	keepPolarityUpright,
 	EnumOption,
 	MainController,
 	NodeComponent,
@@ -56,6 +57,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected scaleProperty: SliderProperty
 	protected fillColorProperty: ColorProperty | null = null
 	protected colorProperty: ColorProperty | null = null
+	private polarityMarks: SVG.Element[] = []
 
 	constructor(symbol: ComponentSymbol) {
 		super()
@@ -144,6 +146,15 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
 
 		this.componentVisualization = CanvasController.instance.canvas.use(this.componentVariant.symbol)
+		if (symbol.tikzName === "op amp") {
+			this.componentVisualization.remove()
+			const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", symbol.tikzName)
+			drawing.svg(this.componentVariant.symbol.node.innerHTML)
+			this.polarityMarks = Array.from(drawing.node.querySelectorAll("[data-polarity]")).map(
+				(node) => SVG.adopt(node as HTMLElement) as SVG.Element
+			)
+			this.componentVisualization = drawing
+		}
 		this.componentVisualization.fill("none")
 		this.componentVisualization.stroke(defaultStroke)
 		this.componentVisualization.node.style.color = defaultStroke
@@ -216,7 +227,9 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected updateOptions() {
 		this.componentVariant = this.referenceSymbol.getVariant(this.optionsFromProperties())
 		this.referencePosition = this.componentVariant.mid
-		this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
+			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+		}
 		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
 		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
 
@@ -270,6 +283,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	public update() {
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
+		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
 		this._bbox = this.componentVariant.viewBox.transform(m)
 
 		this.updatePositionedLabel()

@@ -13,8 +13,9 @@ r=E.parse('src/data/symbols.svg').getroot(); ns={'s':r.tag.split('}')[0][1:]};id
 for c in r.findall('.//s:component',ns):
  if c.get('tikz') not in ['buffer','op amp']:continue
  v=c.find('s:variant',ns);s=ids[v.get('for')]
- paths=[e.get('d') for e in s.findall('.//s:path',ns)]
- result[c.get('tikz')]={'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],'paths':paths,'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')]}
+ paths=[{'d':e.get('d'),**({k:e.get(k) for k in ('data-latex-glyph','data-polarity','data-cx','data-cy') if e.get(k)})} for e in s.findall('.//s:path',ns)]
+ groups=[{k:e.get(k) for k in ('data-polarity','data-cx','data-cy') if e.get(k)} for e in s.findall('.//s:g',ns) if e.get('data-polarity')]
+ result[c.get('tikz')]={'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],'paths':paths,'groups':groups,'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')]}
 print(json.dumps(result))
 `,
 		],
@@ -31,7 +32,7 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 		for (const pin of shapes[name].pins) {
 			assert.ok(onGrid(Number(pin.x || 0)) && onGrid(Number(pin.y || 0)), `${name} ${pin.name}`)
 		}
-		const [x0, y0, x1, y1, x2, y2] = shapes[name].paths[0].match(/-?\d*\.?\d+/g).map(Number)
+		const [x0, y0, x1, y1, x2, y2] = shapes[name].paths[0].d.match(/-?\d*\.?\d+/g).map(Number)
 		near(x0, -2 * step, "base")
 		near(y0, -2 * step, "base top")
 		near(x1, 2 * step, "apex")
@@ -48,6 +49,11 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	const up = pin("op amp", "up")
 	const cross = (Number(up.x) + 2 * step) * (2 * step) - (Number(up.y) + 2 * step) * (4 * step)
 	assert.ok(Math.abs(cross) < 1e-4, "power pin leaves the op amp edge")
-	assert.ok(/h4m-2-2v4M.*h4$/.test(shapes["op amp"].paths.at(-1)))
+	const plus = shapes["op amp"].groups.find((item) => item["data-polarity"] === "plus")
+	const minus = shapes["op amp"].groups.find((item) => item["data-polarity"] === "minus")
+	assert.ok(plus && minus)
+	assert.ok(Number(plus["data-cy"]) < Number(minus["data-cy"]), "plus is on the upper input")
+	assert.ok(shapes["op amp"].paths.some((path) => path["data-latex-glyph"] === "43"))
+	assert.ok(shapes["op amp"].paths.some((path) => path["data-latex-glyph"] === "8722"))
 	assert.equal(shapes.buffer.paths.length, 2)
 })
