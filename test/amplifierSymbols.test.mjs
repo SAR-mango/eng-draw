@@ -48,6 +48,6 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	const up = pin("op amp", "up")
 	const cross = (Number(up.x) + 2 * step) * (2 * step) - (Number(up.y) + 2 * step) * (4 * step)
 	assert.ok(Math.abs(cross) < 1e-4, "power pin leaves the op amp edge")
-	assert.ok(/h3M.*h3m-1\.5-1\.5v3/.test(shapes["op amp"].paths.at(-1)))
+	assert.ok(/h4M.*h4m-2-2v4/.test(shapes["op amp"].paths.at(-1)))
 	assert.equal(shapes.buffer.paths.length, 2)
 })

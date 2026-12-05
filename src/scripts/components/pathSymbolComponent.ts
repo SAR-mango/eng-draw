@@ -86,6 +86,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	private rotationDeg: number = 0
 	private sineWave: SVG.Element | null = null
+	private polarityMarks: SVG.Element[] = []
 	private fixedDirectionMark: SVG.G | null = null
 
 	private mirror: BooleanProperty
@@ -207,7 +208,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		)
 		const meter = ["ammeter", "voltmeter"].includes(symbol.tikzName)
 		const sinusoidal = ["sinusoidal voltage source", "sinusoidal current source"].includes(symbol.tikzName)
-		if (variable || meter || sinusoidal) {
+		const voltagePolarity = ["american voltage source", "american controlled voltage source"].includes(
+			symbol.tikzName
+		)
+		if (variable || meter || sinusoidal || voltagePolarity) {
 			this.componentVisualization.remove()
 			const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", symbol.tikzName)
 			drawing.svg(this.componentVariant.symbol.node.innerHTML)
@@ -221,7 +225,11 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 				for (const path of Array.from(paths).slice(-2)) this.fixedDirectionMark.node.appendChild(path)
 			} else if (meter)
 				this.fixedDirectionMark = SVG.adopt(drawing.node.querySelector("[data-upright-mark]")) as SVG.G
-			else this.sineWave = SVG.adopt(drawing.node.querySelector("[data-sine-wave]"))
+			else if (sinusoidal) this.sineWave = SVG.adopt(drawing.node.querySelector("[data-sine-wave]"))
+			else
+				this.polarityMarks = Array.from(drawing.node.querySelectorAll("[data-polarity]")).map(
+					(node) => SVG.adopt(node as HTMLElement) as SVG.Element
+				)
 			this.componentVisualization = drawing
 		}
 
@@ -566,6 +574,15 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			const degrees = (Math.atan2(m.b, m.a) * 180) / Math.PI
 			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01
 			this.sineWave.attr("transform", vertical ? `rotate(${-degrees} 16.40544 16.40544)` : null)
+		}
+		if (this.polarityMarks.length) {
+			const degrees = (Math.atan2(m.b, m.a) * 180) / Math.PI
+			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01
+			for (const mark of this.polarityMarks) {
+				const cx = Number(mark.node.getAttribute("data-cx"))
+				const cy = Number(mark.node.getAttribute("data-cy"))
+				mark.attr("transform", vertical ? `rotate(${-degrees} ${cx} ${cy})` : null)
+			}
 		}
 		if (this.fixedDirectionMark) {
 			// Counteract body rotation/reflection so arrows keep their direction and meter letters stay upright.

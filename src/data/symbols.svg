@@ -14328,7 +14328,7 @@
 				<path fill="none" stroke-width=".53134" d="M8.46839.26569v18.51953m0 42.33064v18.51953m31.74816-79.3697v23.81077m0 31.74816v23.81077"/>
 			</g>
 		</symbol>
-		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><path d="M-16.8976377953 -9.4488188976h3M-16.8976377953 9.4488188976h3m-1.5-1.5v3"/></g></symbol>
+		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><path d="M-13.8976377953 -9.4488188976h4M-13.8976377953 9.4488188976h4m-2-2v4"/></g></symbol>
 		<symbol xmlns:ns0="http://www.w3.org/1999/xlink" id="node_en-amp">
 			<g transform="translate(45.24177 42.862) scale(0.41770033) translate(-45.24177 -42.862)" stroke-linecap="round" stroke-linejoin="round">
 			<defs>
@@ -16574,7 +16574,8 @@
 		<symbol id="path_american-voltage-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
 			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
-				<path d="M7.90544 16.40544h5m-2.5-2.5v5M19.90544 16.40544h5"/>
+				<path data-polarity="plus" data-cx="10.40544" data-cy="16.40544" d="M7.90544 16.40544h5m-2.5-2.5v5"/>
+				<path data-polarity="minus" data-cx="22.40544" data-cy="16.40544" d="M19.90544 16.40544h5"/>
 			</g>
 		</g></symbol>
 		<symbol id="path_american-current-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
@@ -16627,7 +16628,8 @@
 		<symbol id="path_american-controlled-voltage-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
 			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
 				<path d="M0.53135 19.05087 19.05087 0.53135 37.57039 19.05087 19.05087 37.57039Z" class="fillable"/>
-				<path d="M10.55087 19.05087h5m-2.5-2.5v5M22.55087 19.05087h5"/>
+				<path data-polarity="plus" data-cx="13.05087" data-cy="19.05087" d="M10.55087 19.05087h5m-2.5-2.5v5"/>
+				<path data-polarity="minus" data-cx="25.05087" data-cy="19.05087" d="M22.55087 19.05087h5"/>
 			</g>
 		</g></symbol>
 		<symbol id="path_american-controlled-current-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">

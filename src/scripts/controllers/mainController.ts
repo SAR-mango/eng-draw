@@ -1151,7 +1151,20 @@ export class MainController {
 				const right = Math.max(box.x2, end.x + 5)
 				box = new SVG.Box(left, box.y, right - left, box.height)
 				const angle = symbol.source === "isCurrent" ? -90 : 90
+				if (symbol.source === "isVoltage") {
+					art.clear()
+					art.svg(variant.symbol.node.innerHTML)
+					art.line(start.x - 5, start.y, start.x, start.y).stroke(stroke)
+					art.line(end.x, end.y, end.x + 5, end.y).stroke(stroke)
+				}
 				art.rotate(angle, center.x, center.y)
+				if (symbol.source === "isVoltage") {
+					for (const mark of Array.from(art.node.querySelectorAll("[data-polarity]"))) {
+						const cx = Number(mark.getAttribute("data-cx"))
+						const cy = Number(mark.getAttribute("data-cy"))
+						mark.setAttribute("transform", `rotate(${-angle} ${cx} ${cy})`)
+					}
+				}
 				const corners = [
 					[box.x, box.y],
 					[box.x2, box.y],
