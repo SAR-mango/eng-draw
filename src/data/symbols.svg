@@ -14328,7 +14328,7 @@
 				<path fill="none" stroke-width=".53134" d="M8.46839.26569v18.51953m0 42.33064v18.51953m31.74816-79.3697v23.81077m0 31.74816v23.81077"/>
 			</g>
 		</symbol>
-		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><path d="M-13.8976377953 -9.4488188976h4M-13.8976377953 9.4488188976h4m-2-2v4"/></g></symbol>
+		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><path d="M-13.8976377953 -9.4488188976h4m-2-2v4M-13.8976377953 9.4488188976h4"/></g></symbol>
 		<symbol xmlns:ns0="http://www.w3.org/1999/xlink" id="node_en-amp">
 			<g transform="translate(45.24177 42.862) scale(0.41770033) translate(-45.24177 -42.862)" stroke-linecap="round" stroke-linejoin="round">
 			<defs>
@@ -30172,7 +30172,7 @@
 				<textpos x="0.00000" y="-39.68485"/>
 			</variant>
 		</component>
-		<component type="node" display="Operational amplifier" tikz="op amp" group="Amplifiers" class="amplifiers" fillable="True"><variant x="0" y="0" viewBox="-28.6464566929 -19.1976377953 57.2929133858 38.3952755906" for="node_op-amp"><pin name="-" x="-28.3464566929" y="-9.4488188976"/><pin name="+" x="-28.3464566929" y="9.4488188976"/><pin name="out" x="28.3464566929" y="0"/><pin name="up" x="0" y="-9.4488188976"/><pin name="down" x="0" y="9.4488188976"/></variant></component>
+		<component type="node" display="Operational amplifier" tikz="op amp" group="Amplifiers" class="amplifiers" fillable="True"><variant x="0" y="0" viewBox="-28.6464566929 -19.1976377953 57.2929133858 38.3952755906" for="node_op-amp"><pin name="+" x="-28.3464566929" y="-9.4488188976"/><pin name="-" x="-28.3464566929" y="9.4488188976"/><pin name="out" x="28.3464566929" y="0"/><pin name="up" x="0" y="-9.4488188976"/><pin name="down" x="0" y="9.4488188976"/></variant></component>
 		<component type="node" display="Operational amplifier compliant to DIN/EN 60617" tikz="en amp" group="Amplifiers" class="amplifiers" fillable="True">
 			<variant x="45.24177" y="42.862" viewBox="26.34426791 24.95852862 37.795 35.80693859" for="node_en-amp">
 				<pin name="+" x="-18.78651911" y="5.30451846"/>
