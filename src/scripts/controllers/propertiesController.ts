@@ -262,13 +262,31 @@ export class PropertyController {
 		rows.push(distribute.buildHTML())
 
 		this.propertiesEntries.append(...rows)
+		this.appendEntries(
+			this.collectOverlapping(this.leafComponents(components)).map((property) => property.getHTMLElement())
+		)
+	}
 
+	private setForm(component: CircuitComponent) {
+		this.propertiesEntries.classList.remove("d-none")
+		this.propertiesTitle.innerText = component.displayName
+		this.appendEntries(component.properties.sorted().map((property) => property.getHTMLElement()))
+		if (component instanceof GroupComponent) {
+			this.appendEntries(
+				this.collectOverlapping(this.leafComponents([component])).map((property) => property.getHTMLElement())
+			)
+		}
+	}
+
+	private leafComponents(components: CircuitComponent[]): CircuitComponent[] {
+		return components.flatMap((component) =>
+			component instanceof GroupComponent ? this.leafComponents(component.groupedComponents) : [component]
+		)
+	}
+
+	private collectOverlapping(components: CircuitComponent[]): EditableProperty<any>[] {
 		const overlappingProperties: PropertiesCollection = new PropertiesCollection()
 		this.multies = []
-
-		let key = Object.keys(PropertyCategories)[0]
-		PropertyCategories[key]
-		// repeat overlap detection for all possible categories
 		for (const element in PropertyCategories) {
 			if (!isNaN(Number(element))) {
 				continue
@@ -276,17 +294,13 @@ export class PropertyController {
 			//@ts-ignore
 			let category: PropertyCategories = PropertyCategories[element]
 			const categoryMap: Map<string, EditableProperty<any>[]> = new Map()
-
-			// in each category, loop over all components
 			for (const component of components) {
 				const properties = component.properties.get(category)
 				if (properties == undefined) {
 					continue
 				}
-				// keep track of all properties of a given id
 				for (const property of properties) {
 					if (property.id == "") {
-						//skip empty ids
 						continue
 					}
 					if (categoryMap.has(property.id)) {
@@ -297,30 +311,20 @@ export class PropertyController {
 				}
 			}
 			const relevantProperties: EditableProperty<any>[] = []
-			// remove all properties, which are not present in every component, otherwise add properties
 			for (const id of categoryMap.keys()) {
 				const properties = categoryMap.get(id)
 				if (properties.length < components.length) {
 					categoryMap.set(id, [])
 				} else {
-					// get the multi edit version and save for housekeeping
 					const multi = properties[0].getMultiEditVersion(properties)
 					multi.hidden = properties.every((property) => property.hidden)
-
 					this.multies.push(multi)
-
 					relevantProperties.push(multi)
 				}
 			}
 			overlappingProperties.set(category, relevantProperties)
 		}
-		this.appendEntries(overlappingProperties.sorted().map((property) => property.getHTMLElement()))
-	}
-
-	private setForm(component: CircuitComponent) {
-		this.propertiesEntries.classList.remove("d-none")
-		this.propertiesTitle.innerText = component.displayName
-		this.appendEntries(component.properties.sorted().map((property) => property.getHTMLElement()))
+		return overlappingProperties.sorted()
 	}
 
 	/**

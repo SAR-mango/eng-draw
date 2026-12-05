@@ -6,7 +6,10 @@ import {
 	SnappingInfo,
 	SliderProperty,
 	SectionHeaderProperty,
+	ColorProperty,
 	defaultStroke,
+	resolvedInk,
+	applyCurrentColor,
 	SelectionController,
 	PathComponent,
 	ChoiceProperty,
@@ -28,6 +31,7 @@ import { lineRectIntersection, selectionSize } from "../utils/selectionHelper"
 export type ShortSaveObject = PathSaveObject & {
 	poles?: Pole
 	scale?: number
+	color?: string
 }
 
 export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
@@ -44,6 +48,7 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 	private poleEndElement: SVG.Element
 
 	private scaleProperty: SliderProperty
+	private colorProperty: ColorProperty
 
 	private rotationDeg: number = 0
 
@@ -68,6 +73,14 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 			this.updatePoles()
 		})
 		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
+
+		this.colorProperty = new ColorProperty("Color", null, true, undefined, "stroke:color")
+		this.colorProperty.addChangeListener(() => {
+			this.updateTheme()
+			this.update()
+		})
+		this.properties.add(PropertyCategories.stroke, new SectionHeaderProperty("Stroke", undefined, "stroke:header"))
+		this.properties.add(PropertyCategories.stroke, this.colorProperty)
 
 		this.properties.add(
 			PropertyCategories.options,
@@ -191,6 +204,7 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 		}
 
 		this.updatePolePositions()
+		this.applyInk()
 	}
 	private updatePolePositions() {
 		if (this.poleStartElement) {
@@ -271,6 +285,7 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
+		this.updateTheme()
 	}
 
 	protected recalculateSelectionVisuals(): void {}
@@ -292,7 +307,15 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 		)
 	}
 
+	private applyInk() {
+		const ink = resolvedInk(this.colorProperty.value)
+		this.componentVisualization.stroke({ color: ink })
+		applyCurrentColor(this.poleStartElement, ink)
+		applyCurrentColor(this.poleEndElement, ink)
+	}
+
 	public updateTheme() {
+		this.applyInk()
 		let labelColor = defaultStroke
 		if (this.labelColor && this.labelColor.value) {
 			labelColor = this.labelColor.value.toString()
@@ -320,6 +343,10 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 			data.poles = poles
 		}
 
+		if (this.colorProperty.value) {
+			data.color = this.colorProperty.value.toRgb()
+		}
+
 		return data
 	}
 
@@ -337,6 +364,9 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 	protected buildTikzCommand(command: TikzPathCommand): void {
 		super.buildTikzCommand(command)
 		let options: string[] = ["short"]
+		if (this.colorProperty.value) {
+			options.push("color=" + this.colorProperty.value.toTikzString())
+		}
 
 		if (this.poleStartElement || this.poleEndElement) {
 			if (this.poleStart.value.shortcut != null && this.poleEnd.value.shortcut != null) {
@@ -389,6 +419,10 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 
 		if (saveObject.scale) {
 			this.scaleProperty.value = new SVG.Number(saveObject.scale)
+		}
+
+		if (saveObject.color) {
+			this.colorProperty.value = new SVG.Color(saveObject.color)
 		}
 
 		this.update()

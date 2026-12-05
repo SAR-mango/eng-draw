@@ -10,6 +10,8 @@ import {
 	ComponentSymbol,
 	defaultStroke,
 	themeInkColor,
+	resolvedInk,
+	applyCurrentColor,
 	EnumOption,
 	MainController,
 	NodeComponent,
@@ -53,6 +55,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	protected scaleProperty: SliderProperty
 	protected fillColorProperty: ColorProperty | null = null
+	protected colorProperty: ColorProperty | null = null
 
 	constructor(symbol: ComponentSymbol) {
 		super()
@@ -81,6 +84,19 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.update()
 		})
 		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
+
+		if (symbol.tikzName !== "circ") {
+			this.colorProperty = new ColorProperty("Color", null, true, undefined, "stroke:color")
+			this.colorProperty.addChangeListener(() => {
+				this.updateTheme()
+				this.update()
+			})
+			this.properties.add(
+				PropertyCategories.stroke,
+				new SectionHeaderProperty("Stroke", undefined, "stroke:header")
+			)
+			this.properties.add(PropertyCategories.stroke, this.colorProperty)
+		}
 
 		// initialize UI for options handling
 		if (symbol.possibleOptions.length > 0 || symbol.possibleEnumOptions.length > 0) {
@@ -223,11 +239,12 @@ export class NodeSymbolComponent extends NodeComponent {
 			const color = this.fillColorProperty.value.toRgb()
 			this.componentVisualization.fill(color)
 			this.componentVisualization.stroke("none")
-			this.componentVisualization.node.style.color = color
+			applyCurrentColor(this.componentVisualization, color)
 		} else {
+			const ink = resolvedInk(this.colorProperty?.value)
 			this.componentVisualization.fill("none")
-			this.componentVisualization.stroke(defaultStroke)
-			this.componentVisualization.node.style.color = defaultStroke
+			this.componentVisualization.stroke(ink)
+			applyCurrentColor(this.componentVisualization, ink)
 		}
 	}
 
@@ -300,6 +317,8 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 		if (this.fillColorProperty?.value) {
 			data.color = this.fillColorProperty.value.toRgb()
+		} else if (this.colorProperty?.value) {
+			data.color = this.colorProperty.value.toRgb()
 		}
 
 		return data
@@ -317,8 +336,9 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected buildTikzCommand(command: TikzNodeCommand): void {
 		command.options.push(...this.referenceSymbol.optionsToStringArray(this.optionsFromProperties()))
 		super.buildTikzCommand(command)
-		if (this.fillColorProperty?.value) {
-			command.options.push("color=" + this.fillColorProperty.value.toTikzString())
+		const ink = this.fillColorProperty?.value ?? this.colorProperty?.value
+		if (ink) {
+			command.options.push("color=" + ink.toTikzString())
 		}
 	}
 
@@ -329,6 +349,8 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.scaleProperty.value = new SVG.Number(Math.abs(this.scaleState.x))
 		if (saveObject.color && this.fillColorProperty) {
 			this.fillColorProperty.value = new SVG.Color(saveObject.color)
+		} else if (saveObject.color && this.colorProperty) {
+			this.colorProperty.value = new SVG.Color(saveObject.color)
 		}
 		this.update()
 		this.updateTheme()
@@ -361,6 +383,9 @@ export class NodeSymbolComponent extends NodeComponent {
 		newComponent.scaleState = new SVG.Point(this.scaleState)
 		if (this.fillColorProperty?.value && newComponent.fillColorProperty) {
 			newComponent.fillColorProperty.value = this.fillColorProperty.value
+			newComponent.updateTheme()
+		} else if (this.colorProperty?.value && newComponent.colorProperty) {
+			newComponent.colorProperty.value = this.colorProperty.value
 			newComponent.updateTheme()
 		}
 		return newComponent

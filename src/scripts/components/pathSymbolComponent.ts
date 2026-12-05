@@ -10,7 +10,10 @@ import {
 	BooleanProperty,
 	SliderProperty,
 	SectionHeaderProperty,
+	ColorProperty,
 	defaultStroke,
+	resolvedInk,
+	applyCurrentColor,
 	SelectionController,
 	PathComponent,
 	ChoiceEntry,
@@ -55,6 +58,7 @@ export type PathSymbolSaveObject = PathSaveObject & {
 	scale?: SVG.Point
 	options?: string[]
 	poles?: Pole
+	color?: string
 }
 
 export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(Nameable(PathComponent)))) {
@@ -95,6 +99,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	private poleEnd: ChoiceProperty<PoleEntry>
 
 	protected scaleProperty: SliderProperty
+	protected colorProperty: ColorProperty
 
 	/**
 	 * the scale of the component, i.e. how much it is scaled compared to the original symbol size. this also includes mirroring and inverting.
@@ -130,6 +135,14 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			this.updatePoles()
 		})
 		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
+
+		this.colorProperty = new ColorProperty("Color", null, true, undefined, "stroke:color")
+		this.colorProperty.addChangeListener(() => {
+			this.updateTheme()
+			this.update()
+		})
+		this.properties.add(PropertyCategories.stroke, new SectionHeaderProperty("Stroke", undefined, "stroke:header"))
+		this.properties.add(PropertyCategories.stroke, this.colorProperty)
 
 		this.optionProperties = new Map()
 		this.optionEnumProperties = new Map()
@@ -495,6 +508,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}
 
 		this.updatePolePositions()
+		this.applyInk()
 	}
 	private updatePolePositions() {
 		if (this.poleStartElement) {
@@ -646,6 +660,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
+		this.updateTheme()
 	}
 
 	protected recalculateSelectionVisuals(): void {
@@ -679,7 +694,17 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		)
 	}
 
+	private applyInk() {
+		const ink = resolvedInk(this.colorProperty.value)
+		applyCurrentColor(this.componentVisualization, ink)
+		this.startLine.stroke({ color: ink })
+		this.endLine.stroke({ color: ink })
+		applyCurrentColor(this.poleStartElement, ink)
+		applyCurrentColor(this.poleEndElement, ink)
+	}
+
 	public updateTheme() {
+		this.applyInk()
 		let labelColor = defaultStroke
 		if (this.labelColor && this.labelColor.value) {
 			labelColor = this.labelColor.value.toString()
@@ -764,6 +789,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			data.poles = poles
 		}
 
+		if (this.colorProperty.value) {
+			data.color = this.colorProperty.value.toRgb()
+		}
+
 		return data
 	}
 
@@ -787,6 +816,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}
 		if (this.invert.value) {
 			options.push("invert")
+		}
+		if (this.colorProperty.value) {
+			options.push("color=" + this.colorProperty.value.toTikzString())
 		}
 
 		if (this.poleStartElement || this.poleEndElement) {
@@ -846,6 +878,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			if (saveObject.poles.end != undefined) {
 				this.poleEnd.value = poleChoices.find((choice) => choice.key == saveObject.poles.end)
 			}
+		}
+
+		if (saveObject.color) {
+			this.colorProperty.value = new SVG.Color(saveObject.color)
 		}
 
 		this.update()

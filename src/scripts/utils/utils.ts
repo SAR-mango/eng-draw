@@ -13,6 +13,16 @@ export function themeInkColor(): SVG.Color {
 	return new SVG.Color("#000000")
 }
 
+/** A chosen ink color, or the theme stroke when the color row is empty. */
+export function resolvedInk(color: SVG.Color | null | undefined): string {
+	return color ? color.toRgb() : defaultStroke
+}
+
+/** Set CSS `color` so `currentColor` strokes and fills in a symbol follow the instance. */
+export function applyCurrentColor(element: { node: HTMLElement | SVGElement } | null | undefined, color: string) {
+	if (element) element.node.style.color = color
+}
+
 /**
  * If `color` is pure white or pure black, return the other one.
  * The returned string keeps rgb(), hex, or the color name, matching how the value was stored.

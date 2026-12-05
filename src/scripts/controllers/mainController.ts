@@ -216,9 +216,9 @@ export class MainController {
 			PropertyEditorController.instance
 			this.addSaveStateManagement()
 
-			// prepare symbolDB for colorTheme
-			for (const g of this.symbolsSVG.defs().node.querySelectorAll("symbol>g")) {
-				this.preprocessSymbolColors(g)
+			// prepare symbolDB for colorTheme and per-instance currentColor
+			for (const symbol of this.symbolsSVG.defs().node.querySelectorAll("symbol")) {
+				this.preprocessSymbolColors(symbol)
 			}
 
 			PropertyController.instance.update()
@@ -1534,14 +1534,14 @@ export class MainController {
 		//exchange all explicit blacks with defaultStroke and all explicit whites with defaultFill
 		node.querySelectorAll("[fill]").forEach((elem) => {
 			if (elem.getAttribute("fill") == "#000") {
-				elem.setAttribute("fill", defaultStroke)
+				elem.setAttribute("fill", "currentColor")
 			} else if (elem.getAttribute("fill") == "#fff") {
 				elem.setAttribute("fill", defaultFill)
 			}
 		})
 		node.querySelectorAll("[stroke]").forEach((elem) => {
 			if (elem.getAttribute("stroke") == "#000") {
-				elem.setAttribute("stroke", defaultStroke)
+				elem.setAttribute("stroke", "currentColor")
 			} else if (elem.getAttribute("stroke") == "#fff") {
 				elem.setAttribute("stroke", defaultFill)
 			}
@@ -1554,13 +1554,13 @@ export class MainController {
 		})
 
 		if (node.getAttribute("fill") == "#000") {
-			node.setAttribute("fill", defaultStroke)
+			node.setAttribute("fill", "currentColor")
 		} else if (node.getAttribute("fill") == "#fff") {
 			node.setAttribute("fill", defaultFill)
 		}
 
 		if (node.getAttribute("stroke") == "#000") {
-			node.setAttribute("stroke", defaultStroke)
+			node.setAttribute("stroke", "currentColor")
 		} else if (node.getAttribute("stroke") == "#fff") {
 			node.setAttribute("stroke", defaultFill)
 		}
