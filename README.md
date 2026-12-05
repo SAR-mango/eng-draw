@@ -18,12 +18,12 @@ Requires Python 3 and Node.js 20 or later with npm on PATH.
 The first run installs packages with `npm ci`. Later runs build the site into `dist/` and serve it.
 After a source change, stop the server and run `./eng-draw` again.
 
-| Command | What it does |
-|---|---|
-| `./eng-draw` | Build, then serve on http://127.0.0.1:8080/ |
-| `./eng-draw --port 9000` | The same on another port |
-| `./eng-draw build` | Build into `dist/` |
-| `./eng-draw test` | Run the tests in `test/` |
+| Command                  | What it does                                |
+| ------------------------ | ------------------------------------------- |
+| `./eng-draw`             | Build, then serve on http://127.0.0.1:8080/ |
+| `./eng-draw --port 9000` | The same on another port                    |
+| `./eng-draw build`       | Build into `dist/`                          |
+| `./eng-draw test`        | Run the tests in `test/`                    |
 
 ## Drawing
 
@@ -70,40 +70,40 @@ deprecations and the required global `@import` warnings; other warnings and buil
 
 ## Keys
 
-| Keys | Action |
-|------|--------|
-| A (also Q) | Open the component drawer |
-| Shift+A | Draw a straight arrow |
-| Ctrl/⌘+S | Save as an `.svg` file |
-| Ctrl/⌘+O | Load an `.svg` file this app saved, or an older `.json` file |
-| Ctrl/⌘+Shift+E | Export SVG code |
-| Ctrl/⌘+Shift+P | Export a PNG |
-| Ctrl/⌘+Z, Ctrl/⌘+Y | Undo, redo |
-| Ctrl/⌘+V | Paste; click to place it, or press Esc to cancel it |
-| Esc | Cancel drawing or a paste not yet placed |
-| Delete/Backspace | Delete the selection |
+| Keys               | Action                                                       |
+| ------------------ | ------------------------------------------------------------ |
+| A (also Q)         | Open the component drawer                                    |
+| Shift+A            | Draw a straight arrow                                        |
+| Ctrl/⌘+S           | Save as an `.svg` file                                       |
+| Ctrl/⌘+O           | Load an `.svg` file this app saved, or an older `.json` file |
+| Ctrl/⌘+Shift+E     | Export SVG code                                              |
+| Ctrl/⌘+Shift+P     | Export a PNG                                                 |
+| Ctrl/⌘+Z, Ctrl/⌘+Y | Undo, redo                                                   |
+| Ctrl/⌘+V           | Paste; click to place it, or press Esc to cancel it          |
+| Esc                | Cancel drawing or a paste not yet placed                     |
+| Delete/Backspace   | Delete the selection                                         |
 
 ## Layout
 
-| Path | Contents |
-|------|----------|
-| `eng-draw` | Build, run, and test |
-| `src/pages/` | HTML entry (`index.html`), canvas, web manifest |
-| `src/scripts/` | TypeScript |
-| `src/styles/` | Sass |
-| `src/data/symbols.svg` | Symbol database |
+| Path                       | Contents                                            |
+| -------------------------- | --------------------------------------------------- |
+| `eng-draw`                 | Build, run, and test                                |
+| `src/pages/`               | HTML entry (`index.html`), canvas, web manifest     |
+| `src/scripts/`             | TypeScript                                          |
+| `src/styles/`              | Sass                                                |
+| `src/data/symbols.svg`     | Symbol database                                     |
 | `src/icons/`, `src/fonts/` | Icons and bundled drawing fonts with their licenses |
-| `server/` | Static local server (`serve.py`) |
-| `test/` | Tests |
-| `scripts/` | Parcel build and inline SVG transformer |
-| `dist/` | Build output (generated) |
-| `node_modules/` | Installed packages (generated) |
+| `server/`                  | Static local server (`serve.py`)                    |
+| `test/`                    | Tests                                               |
+| `scripts/`                 | Parcel build and inline SVG transformer             |
+| `dist/`                    | Build output (generated)                            |
+| `node_modules/`            | Installed packages (generated)                      |
 
 The drawing model and rendering are SVG first. Variable adjustment arrows are native SVG geometry
 and remain directed from bottom left to top right regardless of lead direction. Picker previews show
 short connection leads. Grounds/supplies are limited to tailless signal, earth and chassis grounds,
 up/down arrow supplies and one bar supply. Digital collects logic gates and flipflops.
-Ctrl/⌘+R rotates counterclockwise; adding Shift rotates clockwise. Complex grouped symbols prefer
+R rotates counterclockwise; Shift+R rotates clockwise. Complex grouped symbols prefer
 exposed terminal points when snapping to the grid. Legacy symbol identifiers remain for saved-file
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.
 

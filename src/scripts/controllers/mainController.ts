@@ -695,26 +695,6 @@ export class MainController {
 	 * initialises keyboard shortcuts
 	 */
 	private initShortcuts() {
-		// Capture the browser reload shortcut before hotkey libraries or Safari consume it.
-		window.addEventListener(
-			"keydown",
-			(event) => {
-				if (!(event.metaKey || event.ctrlKey) || event.altKey || event.code !== "KeyR") return
-				const target = event.target as HTMLElement
-				if (target.closest?.("input, textarea, select, [contenteditable='true']")) return
-				event.preventDefault()
-				event.stopImmediatePropagation()
-				if (event.repeat) return
-				const angle = event.shiftKey ? -90 : 90
-				if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
-				else if (SelectionController.instance.hasSelection()) {
-					SelectionController.instance.rotateSelection(angle)
-					Undo.addState()
-				}
-			},
-			{ capture: true }
-		)
-
 		//flip selection
 		hotkeys("shift+x", () => {
 			if (this.mode == Modes.COMPONENT) {
@@ -845,11 +825,16 @@ export class MainController {
 			)
 			return false
 		})
-		hotkeys("r", (ev) => {
+		hotkeys("r,shift+r", (ev) => {
 			if (ev.repeat) {
 				return false
 			}
-			this.beginPlacementTool("rectText", this.modeSwitchButtons.modeText, () => new RectangleComponent(false))
+			const angle = ev.shiftKey ? -90 : 90
+			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
+			else if (SelectionController.instance.hasSelection()) {
+				SelectionController.instance.rotateSelection(angle)
+				Undo.addState()
+			}
 			return false
 		})
 		hotkeys("t", (ev) => {
