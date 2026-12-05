@@ -12,7 +12,6 @@ import {
 	ChoiceProperty,
 	PathSaveObject,
 	PathLabelable,
-	InfoProperty,
 	CircuitComponent,
 	PropertyCategories,
 	TikzPathCommand,
@@ -114,8 +113,6 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 		this.visualization.add(this.dragline)
 		this.visualization.hide()
 
-		this.addInfo()
-
 		this.snappingPoints = [
 			new SnapPoint(this, null, new SVG.Point(0, 0)),
 			new SnapPoint(this, null, new SVG.Point(0, 0)),
@@ -144,11 +141,6 @@ export class ShortComponent extends Currentable(PathLabelable(PathComponent)) {
 				new SVG.Matrix({ translate: currentArrow.labelPos.sub(currentLabelReference) })
 			)
 		}
-	}
-
-	protected addInfo() {
-		this.properties.add(PropertyCategories.info, new SectionHeaderProperty("Info"))
-		this.properties.add(PropertyCategories.info, new InfoProperty("ID", "short"))
 	}
 
 	public moveStartTo(position: SVG.Point) {

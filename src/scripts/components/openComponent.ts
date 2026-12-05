@@ -12,7 +12,6 @@ import {
 	ChoiceProperty,
 	PathSaveObject,
 	PathLabelable,
-	InfoProperty,
 	CircuitComponent,
 	PropertyCategories,
 	TikzPathCommand,
@@ -111,8 +110,6 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 		this.visualization.add(this.dragline)
 		this.visualization.hide()
 
-		this.addInfo()
-
 		this.snappingPoints = [
 			new SnapPoint(this, null, new SVG.Point(0, 0)),
 			new SnapPoint(this, null, new SVG.Point(0, 0)),
@@ -142,11 +139,6 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 				new SVG.Matrix({ translate: voltageArrow.labelPos.sub(voltageLabelReference) })
 			)
 		}
-	}
-
-	protected addInfo() {
-		this.properties.add(PropertyCategories.info, new SectionHeaderProperty("Info"))
-		this.properties.add(PropertyCategories.info, new InfoProperty("ID", "short"))
 	}
 
 	public moveStartTo(position: SVG.Point) {

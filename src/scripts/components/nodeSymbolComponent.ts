@@ -11,7 +11,6 @@ import {
 	defaultStroke,
 	themeInkColor,
 	EnumOption,
-	InfoProperty,
 	MainController,
 	NodeComponent,
 	NodeSaveObject,
@@ -138,10 +137,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		if (symbol.tikzName === "circ") {
 			const defaultColor = themeInkColor()
-			this.properties.add(
-				PropertyCategories.fill,
-				new SectionHeaderProperty("Fill", undefined, "fill:header")
-			)
+			this.properties.add(PropertyCategories.fill, new SectionHeaderProperty("Fill", undefined, "fill:header"))
 			this.fillColorProperty = new ColorProperty("Color", defaultColor, false, undefined, "fill:color")
 			this.fillColorProperty.addChangeListener(() => {
 				this.updateTheme()
@@ -149,7 +145,6 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.properties.add(PropertyCategories.fill, this.fillColorProperty)
 		}
 
-		this.addInfo()
 		this.updateTheme()
 
 		this.snappingPoints = this.componentVariant.pins.map(
@@ -176,12 +171,6 @@ export class NodeSymbolComponent extends NodeComponent {
 			}
 		})
 		return selectedOptions
-	}
-
-	protected addInfo() {
-		this.properties.add(PropertyCategories.info, new SectionHeaderProperty("Info"))
-		// the tikz id of the component. e.g. "nmos" in "\node[nmos] at (0,0){};"
-		this.properties.add(PropertyCategories.info, new InfoProperty("ID", this.referenceSymbol.tikzName))
 	}
 
 	protected setPropertiesFromOptions(options: SymbolOption[]) {
@@ -288,15 +277,13 @@ export class NodeSymbolComponent extends NodeComponent {
 			let bbox = this.componentVariant.viewBox
 			let maxStroke = this.componentVariant.maxStroke
 
-			this.selectionElement
-				.size(bbox.w + maxStroke, bbox.h + maxStroke)
-				.transform(
-					this.getTransformMatrix().multiply(
-						new SVG.Matrix({
-							translate: [bbox.x - maxStroke / 2, bbox.y - maxStroke / 2],
-						})
-					)
+			this.selectionElement.size(bbox.w + maxStroke, bbox.h + maxStroke).transform(
+				this.getTransformMatrix().multiply(
+					new SVG.Matrix({
+						translate: [bbox.x - maxStroke / 2, bbox.y - maxStroke / 2],
+					})
 				)
+			)
 		}
 	}
 
