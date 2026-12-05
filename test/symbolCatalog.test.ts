@@ -35,11 +35,11 @@ test("only the requested sources remain in the picker", () => {
 		"american controlled voltage source",
 		"american controlled current source",
 		"sinusoidal voltage source",
-		"sinusoidal current source",
 		"battery",
 	])
 		assert.ok(symbolInPicker(entry(name, "Sources and generators")))
 	for (const name of [
+		"sinusoidal current source",
 		"dcvsource",
 		"dcisource",
 		"battery1",

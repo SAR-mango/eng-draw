@@ -17,7 +17,6 @@ const sourceNames = new Set([
 	"american controlled voltage source",
 	"american controlled current source",
 	"sinusoidal voltage source",
-	"sinusoidal current source",
 	"battery",
 ])
 

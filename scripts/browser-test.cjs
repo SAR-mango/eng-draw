@@ -176,7 +176,7 @@ async function main() {
 			assert.deepEqual((await save()).data, shapes.data, "0.4 pt shapes survive editable SVG round trips")
 			assert.deepEqual(errors, [])
 			console.log(
-				`PASS: ${previews} actual picker previews have visible, uncropped geometry; all seven sources are upright.`
+				`PASS: ${previews} actual picker previews have visible, uncropped geometry; source terminals are upright.`
 			)
 			return
 		}
@@ -203,7 +203,6 @@ async function main() {
 				"Sinusoidal voltage source",
 				"NMOS",
 				"PMOS",
-				"Sinusoidal current source",
 				"Ammeter",
 				"Voltmeter",
 			]
@@ -414,7 +413,6 @@ async function main() {
 			"Resistor",
 			"Schottky diode",
 			"Silicon diode",
-			"Sinusoidal current source",
 			"Sinusoidal voltage source",
 			"Unconnected terminal",
 			"Variable capacitor",
