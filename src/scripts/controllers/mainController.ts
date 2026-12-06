@@ -1077,7 +1077,10 @@ export class MainController {
 		if (["sground", "vcc"].includes(symbol.tikzName)) {
 			svgIcon.viewbox(left, top, width, height).size(width, height)
 		} else {
-			svgIcon.viewbox(-20.898, -20.898, 41.796, 41.796).size(41.796, 41.796)
+			const g = 96 / 2.54 / 4
+			const pad = 2
+			const size = 2 * g + 2 * pad
+			svgIcon.viewbox(-g - pad, -g - pad, size, size).size(size, size)
 		}
 		return true
 	}

@@ -36,7 +36,6 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 	})
 
 	const g = 96 / 2.54 / 4
-	const g2 = 2 * g
 	if (name === "npn" || name === "pnp") {
 		// Half-size of the previous body so collector/emitter leads match the 1-subdivision base.
 		return {
@@ -88,35 +87,31 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 					makeWire([makePoint(113.386, -86.929), makePoint(113.386, -75.591)], [WireDirection.Straight]),
 				],
 			}
-		: name === "nmos" ?
-			{
-				type: "group",
-				components: [
-					makeWire([makePoint(-g, 0), makePoint(-0.945, 0)], [WireDirection.HV]),
-					makeWire([makePoint(-0.945, -7.559), makePoint(-0.945, 7.559)], [WireDirection.Straight]),
-					makeWire([makePoint(2.835, -7.559), makePoint(2.835, 7.559)], [WireDirection.Straight]),
-					makeWire([makePoint(2.835, -7.559), makePoint(g2, -7.559)], [WireDirection.Straight]),
-					makeWire([makePoint(g2, -7.559), makePoint(g2, -g2)], [WireDirection.Straight]),
-					makeWire([makePoint(2.835, 7.559), makePoint(g2, 7.559)], [WireDirection.Straight], {
-						endArrow: "stealth",
-					}),
-					makeWire([makePoint(g2, 7.559), makePoint(g2, g2)], [WireDirection.Straight]),
-				],
-			}
-		:	{
-				type: "group",
-				components: [
-					makeWire([makePoint(-g, 0), makePoint(-0.945, 0)], [WireDirection.HV]),
-					makeWire([makePoint(-0.945, -7.559), makePoint(-0.945, 7.559)], [WireDirection.Straight]),
-					makeWire([makePoint(2.835, -7.559), makePoint(2.835, 7.559)], [WireDirection.Straight]),
-					makeWire([makePoint(2.835, -7.559), makePoint(g2, -7.559)], [WireDirection.Straight], {
-						startArrow: "stealth",
-					}),
-					makeWire([makePoint(g2, -7.559), makePoint(g2, -g2)], [WireDirection.Straight]),
-					makeWire([makePoint(2.835, 7.559), makePoint(g2, 7.559)], [WireDirection.Straight]),
-					makeWire([makePoint(g2, 7.559), makePoint(g2, g2)], [WireDirection.Straight]),
-				],
-			}
+		:	(() => {
+				const gateBarX = -0.05 * g
+				const channelX = 0.15 * g
+				const armY = 0.4 * g
+				return {
+					type: "group",
+					components: [
+						makeWire([makePoint(-g, 0), makePoint(gateBarX, 0)], [WireDirection.Straight]),
+						makeWire([makePoint(gateBarX, -armY), makePoint(gateBarX, armY)], [WireDirection.Straight]),
+						makeWire([makePoint(channelX, -armY), makePoint(channelX, armY)], [WireDirection.Straight]),
+						makeWire(
+							[makePoint(channelX, -armY), makePoint(g, -armY)],
+							[WireDirection.Straight],
+							name === "pmos" ? { startArrow: "stealth" } : {}
+						),
+						makeWire([makePoint(g, -armY), makePoint(g, -g)], [WireDirection.Straight]),
+						makeWire(
+							[makePoint(channelX, armY), makePoint(g, armY)],
+							[WireDirection.Straight],
+							name === "nmos" ? { endArrow: "stealth" } : {}
+						),
+						makeWire([makePoint(g, armY), makePoint(g, g)], [WireDirection.Straight]),
+					],
+				}
+			})()
 
 	return saveObject
 }

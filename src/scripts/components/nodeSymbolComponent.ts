@@ -32,8 +32,6 @@ import {
 	Variant,
 	familyChoiceForTikz,
 	familyForTikz,
-	familyPairParse,
-	familyPairTikz,
 	FamilyChoice,
 } from "../internal"
 import { XY } from "../snapDrag/connectedNodeMath"
@@ -228,38 +226,6 @@ export class NodeSymbolComponent extends NodeComponent {
 				this.applyFamilySymbol(ev.value.tikzName)
 			})
 			this.properties.add(PropertyCategories.options, choice)
-		}
-		if (family.pair) {
-			const parsed = familyPairParse(family, symbol.tikzName) ?? {
-				state: family.pair.state.options[0].key,
-				toggle: false,
-			}
-			const stateOptions = family.pair.state.options.map((option) => ({
-				key: option.key,
-				name: option.name,
-			}))
-			const state = new ChoiceProperty(
-				family.pair.state.label,
-				stateOptions,
-				stateOptions.find((option) => option.key === parsed.state) ?? stateOptions[0],
-				undefined,
-				family.pair.state.id
-			)
-			const arrow = new BooleanProperty(
-				family.pair.toggle.label,
-				parsed.toggle,
-				false,
-				undefined,
-				family.pair.toggle.id
-			)
-			const applyPair = () => {
-				const tikzName = familyPairTikz(family, state.value.key, arrow.value)
-				if (tikzName) this.applyFamilySymbol(tikzName)
-			}
-			state.addChangeListener(applyPair)
-			arrow.addChangeListener(applyPair)
-			this.properties.add(PropertyCategories.options, state)
-			this.properties.add(PropertyCategories.options, arrow)
 		}
 	}
 

@@ -54,6 +54,8 @@ test("transistor arrows preserve polarity and BJT bases use 0.4 pt strokes", () 
 	}
 	for (const name of ["nmos", "pmos"]) {
 		assert.deepEqual(symbolTemplate(name)!.components[0].points[0], { x: -g, y: 0 })
+		const points = symbolTemplate(name)!.components.flatMap((wire) => wire.points)
+		assert.ok(points.some((p) => p.x === g && p.y === -g) && points.some((p) => p.x === g && p.y === g))
 	}
 })
 
