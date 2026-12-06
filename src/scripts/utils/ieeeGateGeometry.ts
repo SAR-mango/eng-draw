@@ -167,41 +167,63 @@ function orX(unit: number): number {
 	return unit * gridStep
 }
 
+/** Depth of the IEEE OR left indent, scaled with height so tall gates stay curved. */
+function orLeftIndent(halfHeight: number): number {
+	return (orX(orUnit.cBackX) - orX(orUnit.far)) * (halfHeight / gridStep)
+}
+
+function orLeftJoinX(): number {
+	return orX(orUnit.topJoin)
+}
+
+function orLeftControlX(halfHeight: number): number {
+	return orLeftJoinX() + orLeftIndent(halfHeight)
+}
+
+function xorBarX(): number {
+	return orLeftJoinX() + orX(orUnit.xorX) - orX(orUnit.far)
+}
+
+function xorBarControlX(halfHeight: number): number {
+	return xorBarX() + orLeftIndent(halfHeight)
+}
+
 function orBodyPath(halfHeight: number): string {
 	const H = halfHeight
-	const topJoin = orX(orUnit.topJoin)
-	const far = orX(orUnit.far)
+	const join = orLeftJoinX()
 	const tip = orX(orUnit.tip)
+	const leftCx = orLeftControlX(H)
 	return [
-		`M${fmt(topJoin)} ${fmt(-H)}`,
+		`M${fmt(join)} ${fmt(-H)}`,
 		`C${fmt(orX(orUnit.c1x))} ${fmt(orUnit.c1y * H)} ${fmt(orX(orUnit.c2x))} ${fmt(orUnit.c2y * H)} ${fmt(tip)} 0`,
-		`C${fmt(orX(orUnit.c2x))} ${fmt(-orUnit.c2y * H)} ${fmt(orX(orUnit.c1x))} ${fmt(-orUnit.c1y * H)} ${fmt(topJoin)} ${fmt(H)}`,
-		`L${fmt(far)} ${fmt(H)}`,
-		`C${fmt(orX(orUnit.cBackX))} ${fmt(orUnit.cBackY * H)} ${fmt(orX(orUnit.cBackX))} ${fmt(-orUnit.cBackY * H)} ${fmt(far)} ${fmt(-H)}`,
-		`L${fmt(topJoin)} ${fmt(-H)}`,
+		`C${fmt(orX(orUnit.c2x))} ${fmt(-orUnit.c2y * H)} ${fmt(orX(orUnit.c1x))} ${fmt(-orUnit.c1y * H)} ${fmt(join)} ${fmt(H)}`,
+		`C${fmt(leftCx)} ${fmt(orUnit.cBackY * H)} ${fmt(leftCx)} ${fmt(-orUnit.cBackY * H)} ${fmt(join)} ${fmt(-H)}`,
 		"Z",
 	].join("")
 }
 
 function xorBarPath(halfHeight: number): string {
 	const H = halfHeight
-	const x = orX(orUnit.xorX)
+	const x = xorBarX()
+	const cx = xorBarControlX(H)
 	return [
 		`M${fmt(x)} ${fmt(H)}`,
-		`C${fmt(orX(orUnit.xorCx))} ${fmt(orUnit.cBackY * H)} ${fmt(orX(orUnit.xorCx))} ${fmt(-orUnit.cBackY * H)} ${fmt(x)} ${fmt(-H)}`,
+		`C${fmt(cx)} ${fmt(orUnit.cBackY * H)} ${fmt(cx)} ${fmt(-orUnit.cBackY * H)} ${fmt(x)} ${fmt(-H)}`,
 	].join("")
 }
 
 function orLeftX(halfHeight: number, y: number): number {
 	const H = halfHeight
-	const far = orX(orUnit.far)
-	return cubicXAtY(far, H, orX(orUnit.cBackX), orUnit.cBackY * H, orX(orUnit.cBackX), -orUnit.cBackY * H, far, -H, y)
+	const join = orLeftJoinX()
+	const cx = orLeftControlX(H)
+	return cubicXAtY(join, H, cx, orUnit.cBackY * H, cx, -orUnit.cBackY * H, join, -H, y)
 }
 
 function xorLeftX(halfHeight: number, y: number): number {
 	const H = halfHeight
-	const x = orX(orUnit.xorX)
-	return cubicXAtY(x, H, orX(orUnit.xorCx), orUnit.cBackY * H, orX(orUnit.xorCx), -orUnit.cBackY * H, x, -H, y)
+	const x = xorBarX()
+	const cx = xorBarControlX(H)
+	return cubicXAtY(x, H, cx, orUnit.cBackY * H, cx, -orUnit.cBackY * H, x, -H, y)
 }
 
 function andBodyPath(halfHeight: number): string {

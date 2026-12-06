@@ -60,8 +60,30 @@ test("two-input OR uses the shallower CircuiTikZ IEEE shield, not the ±3g rebui
 	assert.ok(orGate && xorGate)
 	assert.ok(!orGate.svg.includes("C1.8897637795"))
 	assert.ok(!orGate.svg.includes("M-18.8976377953 -18.8976377953"))
-	assert.match(orGate.svg, /C-10\.8729448819/)
-	assert.match(xorGate.svg, /M-15\.4397480315/)
+	assert.match(orGate.svg, /M-5\.2720629921 -9\.4488188976C1\.6686614173/)
+	assert.ok(!orGate.svg.includes("L-13.6255748031"), "no straight top/bottom on the OR shield")
+	assert.match(xorGate.svg, /M-7\.0862362205 9\.4488188976C-4\.3336062992/)
+})
+
+test("OR-family left edge stays a curve at every input count", () => {
+	for (const n of [2, 5, 8]) {
+		const orGate = ieeeGateLayout("ieeestd or port", n)
+		assert.ok(orGate)
+		assert.ok(!orGate.svg.includes("L-"), `${n}-input OR has a straight L`)
+		const left = [...orGate.svg.matchAll(/C(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/g)]
+		assert.ok(left.length >= 3, `${n}-input cubics`)
+		const close = left[2]
+		const join = Number(close[5])
+		const control = Number(close[1])
+		assert.ok(control > join, `${n}-input indent ${control} vs join ${join}`)
+		if (n > 2) {
+			const two = ieeeGateLayout("ieeestd or port", 2)
+			const twoClose = [
+				...(two?.svg ?? "").matchAll(/C(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/g),
+			][2]
+			assert.ok(control > Number(twoClose[1]), `${n}-input indent should grow`)
+		}
+	}
 })
 
 test("NAND inversion bubble stays the CircuiTikZ IEEE radius, not 0.5g", () => {
