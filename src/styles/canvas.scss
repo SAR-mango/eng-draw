@@ -12,10 +12,18 @@ svg.mainCanvas {
 	 * The width and dashes are set from the zoom by applySelectionOutlineZoom; these are the values when zoomed in.
 	 */
 	--selection-stroke: #e00000;
+	--selection-fill: rgba(224, 0, 0, 0.12);
 	--selection-reference: #c000ff;
 	--selection-width: 0.4px;
 	--selection-dash: 2px 1.5px;
 	--selection-reference-dash: 1px 1px;
+}
+
+#selectionRectangle {
+	fill: var(--selection-fill);
+	stroke: var(--selection-stroke);
+	stroke-width: var(--selection-width);
+	stroke-dasharray: var(--selection-dash);
 }
 
 .pointerNone {

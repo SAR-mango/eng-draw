@@ -5,10 +5,10 @@ import {
 	CanvasController,
 	CircuitComponent,
 	Undo,
-	defaultStroke,
 	SnapController,
 	Modes,
 } from "../internal"
+import { selectedBoxWidth, selectionColor } from "../utils/selectionHelper"
 
 export enum SelectionMode {
 	RESET,
@@ -65,12 +65,16 @@ export class SelectionController {
 		this.selectionRectangle = CanvasController.instance.canvas.rect(0, 0).move(0, 0)
 		this.selectionRectangle
 			.stroke({
-				width: 0.5,
-				color: defaultStroke,
+				width: selectedBoxWidth,
+				color: selectionColor,
+				dasharray: "2, 1.5",
 			})
-			.fill("none")
+			.fill("var(--selection-fill)")
 			.id("selectionRectangle")
 		this.selectionRectangle.addClass("pointerNone")
+		const marquee = this.selectionRectangle.node as SVGElement
+		marquee.style.strokeWidth = "var(--selection-width, " + selectedBoxWidth + "px)"
+		marquee.style.strokeDasharray = "var(--selection-dash, 2px 1.5px)"
 		this.selectionEnabled = true
 		this.currentlyDragging = false
 		this.selectionMode = SelectionMode.RESET
