@@ -37,10 +37,10 @@ the drawing fonts are bundled locally.
 
 - Drawing tools in the top bar: line, wire, rectangle, text box, arrow, ellipse, and connected terminal. Component drawer on the left.
 - NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors. Press G for signal ground.
-- The picker keeps four transistors, fixed/variable resistor, capacitor and inductor pairs, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Only silicon, Schottky and Zener diodes remain. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them.
-- The first picker section, Components, combines those standard electronics and transistors. New rectangles and ellipses default to 0.4 pt strokes.
+- The picker keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit in Components; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them.
+- The first picker section, Components, combines those standard electronics, transistors, and the two switch symbols. New rectangles and ellipses default to 0.4 pt strokes.
 - Each opening of the component picker starts with an empty search. Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol shows one active snap indicator, with internal anchors kept available for snapping without displaying every node.
-- Resistors and inductors have short, dense bodies and matching variable versions; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
+- Resistors and inductors have short, dense bodies; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
 - Grid cell fixed at 1 cm; subdivisions 4, 8, or 10.
 - The canvas is white, with pure black default ink. Two-finger trackpad scrolling pans; pinch or Ctrl/⌘+scroll zooms. Double-click and drag empty canvas to pan, or use Shift+drag/right-drag. Browsers cannot reliably distinguish a physical trackpad click from a tap.
 - Wires, lines, and arrows use stealth arrowheads. Labels sit on segments (double-click a segment). Vertical and slanted labels can be upright or in line with the segment.

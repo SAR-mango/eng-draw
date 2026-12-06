@@ -39,7 +39,7 @@ import {
 	PropertyEditorController,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
-import { pickerGroupName, symbolInPicker } from "../utils/symbolCatalog"
+import { pickerDisplayName, pickerGroupName, pickerSearchData, symbolInPicker } from "../utils/symbolCatalog"
 import { atLeastBreakpoint, uiScale } from "../utils/uiScale"
 
 type TabState = {
@@ -868,9 +868,8 @@ export class MainController {
 			{ shortcut: "alt+g,option+g", component: "Earth ground" },
 			{ shortcut: "alt+r,option+r", component: "Resistor" },
 			{ shortcut: "c", component: "Capacitor" },
-			{ shortcut: "alt+c,option+c", component: "Variable capacitor" },
 			{ shortcut: "alt+l,option+l", component: "Inductor" },
-			{ shortcut: "d", component: "Silicon diode" },
+			{ shortcut: "d", component: "Diode" },
 			{ shortcut: "b", component: "NPN" },
 			{ shortcut: "alt+b,option+b", component: "PNP" },
 			{ shortcut: "n", component: "NMOS" },
@@ -1261,6 +1260,7 @@ export class MainController {
 				addButton.setAttribute(
 					"searchData",
 					[symbol.tikzName, symbol.isNodeSymbol ? "node" : "path"]
+						.concat(pickerSearchData(symbol))
 						.concat(
 							symbol.possibleOptions
 								.map((option) => option.displayName ?? option.name)
@@ -1273,7 +1273,7 @@ export class MainController {
 						.join(" ")
 				)
 				addButton.ariaRoleDescription = "button"
-				addButton.title = symbol.displayName || symbol.tikzName
+				addButton.title = pickerDisplayName(symbol) || symbol.tikzName
 
 				const listener = (ev: MouseEvent) => {
 					ev.preventDefault()

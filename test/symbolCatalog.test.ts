@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { pickerGroupName, symbolInPicker } from "../src/scripts/utils/symbolCatalog.ts"
+import { pickerDisplayName, pickerGroupName, symbolInPicker } from "../src/scripts/utils/symbolCatalog.ts"
 
 const entry = (tikzName: string, groupName: string, componentClass = "", displayName = tikzName) => ({
 	tikzName,
@@ -9,16 +9,22 @@ const entry = (tikzName: string, groupName: string, componentClass = "", display
 	displayName,
 })
 
-test("the picker offers four transistors and only fixed/variable basic passives", () => {
+test("the picker offers four transistors and only the non-variable basic passives", () => {
 	for (const name of ["npn", "pnp", "nmos", "pmos"]) assert.ok(symbolInPicker(entry(name, "Transistors")))
 	for (const name of ["nmosd", "pfet", "npn bodydiode", "hemt", "nigbt"])
 		assert.equal(symbolInPicker(entry(name, "Transistors")), false)
-	for (const [kind, names] of [
-		["resistors", ["american resistor", "variable american resistor"]],
-		["inductors", ["american inductor", "variable american inductor"]],
-		["capacitors", ["capacitor", "variable capacitor"]],
+	for (const [kind, name] of [
+		["resistors", "american resistor"],
+		["inductors", "american inductor"],
+		["capacitors", "capacitor"],
 	] as const)
-		for (const name of names) assert.ok(symbolInPicker(entry(name, "", kind)))
+		assert.ok(symbolInPicker(entry(name, "", kind)))
+	for (const [kind, name] of [
+		["resistors", "variable american resistor"],
+		["inductors", "variable american inductor"],
+		["capacitors", "variable capacitor"],
+	] as const)
+		assert.equal(symbolInPicker(entry(name, "", kind)), false)
 	for (const [name, kind] of [
 		["cute inductor", "inductors"],
 		["transformer", "inductors"],
@@ -55,21 +61,51 @@ test("European and miscellaneous choices are removed without hiding unrelated sy
 	assert.equal(symbolInPicker(entry("eground", "Grounds and supply voltages", "", "European style ground")), false)
 	assert.equal(symbolInPicker(entry("fuse", "Miscellaneous", "misc")), false)
 	assert.ok(symbolInPicker(entry("empty diode", "Diodes", "diodes")))
+	assert.equal(symbolInPicker(entry("empty Schottky diode", "Diodes", "diodes")), false)
 	assert.ok(symbolInPicker(entry("american and port", "Logic gates")))
 })
 
-test("the picker keeps exactly the three standard diode families and excludes mechanical and toolbar duplicates", () => {
-	for (const name of ["empty diode", "empty Schottky diode", "empty Zener diode"])
-		assert.ok(symbolInPicker(entry(name, "Diodes", "diodes")))
-	for (const name of ["full diode", "empty ZZener diode", "empty tunnel diode", "led", "photodiode"])
+test("the picker keeps one diode icon and excludes mechanical and toolbar duplicates", () => {
+	assert.ok(symbolInPicker(entry("empty diode", "Diodes", "diodes")))
+	assert.equal(pickerDisplayName(entry("empty diode", "Diodes", "diodes", "Silicon diode")), "Diode")
+	for (const name of [
+		"empty Schottky diode",
+		"empty Zener diode",
+		"full diode",
+		"empty ZZener diode",
+		"empty tunnel diode",
+		"led",
+		"photodiode",
+	])
 		assert.equal(symbolInPicker(entry(name, "Diodes", "diodes")), false)
 	assert.equal(symbolInPicker(entry("spring", "Mechanical", "mechanicals")), false)
 	assert.equal(symbolInPicker(entry("circ", "Connections")), false)
 	assert.ok(symbolInPicker(entry("ocirc", "Connections")))
 })
 
+test("only SPST and SPDT remain from the switches section", () => {
+	const group = "Switches, buttons and jumpers"
+	assert.ok(symbolInPicker(entry("normal open switch", group, "switches")))
+	assert.ok(symbolInPicker(entry("spdt", group, "switches")))
+	assert.equal(pickerDisplayName(entry("normal open switch", group, "switches", "Normally open switch")), "SPST")
+	assert.equal(pickerGroupName(entry("normal open switch", group, "switches")), "Components")
+	assert.equal(pickerGroupName(entry("spdt", group, "switches")), "Components")
+	for (const name of [
+		"switch",
+		"closing switch",
+		"opening switch",
+		"normal closed switch",
+		"push button",
+		"cute open switch",
+		"cute spdt up",
+		"reed",
+		"open jumper",
+	])
+		assert.equal(symbolInPicker(entry(name, group, "switches")), false)
+})
+
 test("standard electronics share the Components section and obsolete sections are excluded", () => {
-	for (const group of ["Transistors", "Diodes", "Sources and generators"])
+	for (const group of ["Transistors", "Diodes", "Sources and generators", "Switches, buttons and jumpers"])
 		assert.equal(pickerGroupName(entry("symbol", group)), "Components")
 	for (const kind of ["resistors", "capacitors", "inductors"])
 		assert.equal(pickerGroupName(entry("symbol", "old bipoles", kind)), "Components")

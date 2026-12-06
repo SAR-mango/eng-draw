@@ -34,6 +34,9 @@ import {
 	Voltageable,
 	Currentable,
 	EnvironmentVariableController,
+	familyChoiceForTikz,
+	familyForTikz,
+	FamilyChoice,
 } from "../internal"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
 
@@ -152,6 +155,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			this.isBattery = true
 		}
 
+		this.referenceSymbol = symbol
+		this.addFamilyProperties(symbol)
+
 		this.properties.add(
 			PropertyCategories.options,
 			new SectionHeaderProperty("Poles", undefined, "options:poles_header")
@@ -213,52 +219,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			}
 		}
 
-		this.componentVariant = symbol.getVariant(this.optionsFromProperties())
-
-		this.componentVisualization = CanvasController.instance.canvas.use(this.componentVariant.symbol)
-		const variable = ["variable american resistor", "variable american inductor", "variable capacitor"].includes(
-			symbol.tikzName
-		)
-		const meter = ["ammeter", "voltmeter"].includes(symbol.tikzName)
-		const sinusoidal = ["sinusoidal voltage source", "sinusoidal current source"].includes(symbol.tikzName)
-		const voltagePolarity = ["american voltage source", "american controlled voltage source"].includes(
-			symbol.tikzName
-		)
-		if (variable || meter || sinusoidal || voltagePolarity) {
-			this.componentVisualization.remove()
-			const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", symbol.tikzName)
-			drawing.svg(this.componentVariant.symbol.node.innerHTML)
-			if (variable) {
-				const paths = drawing.node.querySelectorAll("path")
-				this.fixedDirectionMark = drawing
-					.group()
-					.attr("data-variable-arrow", "true")
-					.fill("none")
-					.stroke({ width: (0.4 * 96) / 72, linecap: "round", linejoin: "round" })
-				for (const path of Array.from(paths).slice(-2)) this.fixedDirectionMark.node.appendChild(path)
-			} else if (meter)
-				this.fixedDirectionMark = SVG.adopt(drawing.node.querySelector("[data-upright-mark]")) as SVG.G
-			else if (sinusoidal) this.sineWave = SVG.adopt(drawing.node.querySelector("[data-sine-wave]"))
-			else
-				this.polarityMarks = Array.from(drawing.node.querySelectorAll("[data-polarity]")).map(
-					(node) => SVG.adopt(node as HTMLElement) as SVG.Element
-				)
-			this.componentVisualization = drawing
-		}
-
-		this.componentVisualization.fill("none")
-		this.componentVisualization.stroke(defaultStroke)
-		this.componentVisualization.node.style.color = defaultStroke
-
-		this.displayName = symbol.displayName
-		this.referenceSymbol = symbol
+		this.displayName = familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
 		this.scaleState = new SVG.Point(1, 1)
-
-		let startPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "START")
-		let endPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "END")
-
-		this.relSymbolStart = this.componentVariant.pins.at(startPinIndex).point
-		this.relSymbolEnd = this.componentVariant.pins.at(endPinIndex).point
+		this.componentVisualization = this.buildSymbolDrawing()
+		this.syncSymbolGeometry()
 
 		this.startLine = CanvasController.instance.canvas
 			.line()
@@ -311,7 +275,90 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		})
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value ? -1 : 1) * this.voltageConventionInvert()
 		this.properties.add(PropertyCategories.manipulation, this.invert)
+	}
 
+	private addFamilyProperties(symbol: ComponentSymbol) {
+		const family = familyForTikz(symbol.tikzName)
+		if (!family) return
+		this.properties.add(
+			PropertyCategories.options,
+			new SectionHeaderProperty("Symbol", undefined, "options:family_header")
+		)
+		if (family.variable) {
+			const mapping = family.variable
+			const variable = new BooleanProperty(
+				"Variable",
+				symbol.tikzName === mapping.on,
+				false,
+				undefined,
+				"family:variable"
+			)
+			variable.addChangeListener((ev) => {
+				this.applyFamilySymbol(ev.value ? mapping.on : mapping.off)
+			})
+			this.properties.add(PropertyCategories.options, variable)
+		}
+		if (family.choice) {
+			const selected = familyChoiceForTikz(family, symbol.tikzName) ?? family.choice.options[0]
+			const choice = new ChoiceProperty<FamilyChoice>(
+				family.choice.label,
+				family.choice.options,
+				selected,
+				undefined,
+				family.choice.id
+			)
+			choice.addChangeListener((ev) => {
+				this.applyFamilySymbol(ev.value.tikzName)
+			})
+			this.properties.add(PropertyCategories.options, choice)
+		}
+	}
+
+	private buildSymbolDrawing(): SVG.Element {
+		this.sineWave = null
+		this.polarityMarks = []
+		this.fixedDirectionMark = null
+		this.componentVariant = this.referenceSymbol.getVariant(this.optionsFromProperties())
+		let drawing: SVG.Element = CanvasController.instance.canvas.use(this.componentVariant.symbol)
+		const tikzName = this.referenceSymbol.tikzName
+		const variable = ["variable american resistor", "variable american inductor", "variable capacitor"].includes(
+			tikzName
+		)
+		const meter = ["ammeter", "voltmeter"].includes(tikzName)
+		const sinusoidal = ["sinusoidal voltage source", "sinusoidal current source"].includes(tikzName)
+		const voltagePolarity = ["american voltage source", "american controlled voltage source"].includes(tikzName)
+		if (variable || meter || sinusoidal || voltagePolarity) {
+			drawing.remove()
+			const group = CanvasController.instance.canvas.group().attr("data-symbol-id", tikzName)
+			group.svg(this.componentVariant.symbol.node.innerHTML)
+			if (variable) {
+				const paths = group.node.querySelectorAll("path")
+				this.fixedDirectionMark = group
+					.group()
+					.attr("data-variable-arrow", "true")
+					.fill("none")
+					.stroke({ width: (0.4 * 96) / 72, linecap: "round", linejoin: "round" })
+				for (const path of Array.from(paths).slice(-2)) this.fixedDirectionMark.node.appendChild(path)
+			} else if (meter)
+				this.fixedDirectionMark = SVG.adopt(group.node.querySelector("[data-upright-mark]")) as SVG.G
+			else if (sinusoidal) this.sineWave = SVG.adopt(group.node.querySelector("[data-sine-wave]"))
+			else
+				this.polarityMarks = Array.from(group.node.querySelectorAll("[data-polarity]")).map(
+					(node) => SVG.adopt(node as HTMLElement) as SVG.Element
+				)
+			drawing = group
+		}
+		drawing.fill("none")
+		drawing.stroke(defaultStroke)
+		drawing.node.style.color = defaultStroke
+		return drawing
+	}
+
+	private syncSymbolGeometry() {
+		const startPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "START")
+		const endPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "END")
+		this.relSymbolStart = this.componentVariant.pins.at(startPinIndex).point
+		this.relSymbolEnd = this.componentVariant.pins.at(endPinIndex).point
 		this.snappingPoints = [
 			new SnapPoint(this, null, new SVG.Point(0, 0)),
 			new SnapPoint(this, null, new SVG.Point(0, 0)),
@@ -319,6 +366,22 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 				.filter((_, index) => !(index == startPinIndex || index == endPinIndex))
 				.map((pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))),
 		]
+	}
+
+	private applyFamilySymbol(tikzName: string) {
+		if (this.referenceSymbol.tikzName === tikzName) return
+		const next = MainController.instance.symbols.find((symbol) => symbol.tikzName == tikzName)
+		if (!next) return
+		this.referenceSymbol = next
+		this.displayName = familyForTikz(tikzName)?.label ?? next.displayName
+		const previous = this.componentVisualization
+		this.componentVisualization = this.buildSymbolDrawing()
+		this.visualization.add(this.componentVisualization)
+		this.componentVisualization.back()
+		previous.remove()
+		this.syncSymbolGeometry()
+		this.update()
+		this.updateTheme()
 	}
 
 	private voltageConventionInvert() {
@@ -482,16 +545,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
 			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
 		}
-
-		let startPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "START")
-		let endPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "END")
-		this.snappingPoints = [
-			new SnapPoint(this, null, new SVG.Point(0, 0)),
-			new SnapPoint(this, null, new SVG.Point(0, 0)),
-			...this.componentVariant.pins
-				.filter((_, index) => !(index == startPinIndex || index == endPinIndex))
-				.map((pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))),
-		]
+		this.syncSymbolGeometry()
 		this.update()
 	}
 	private updatePoles() {

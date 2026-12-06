@@ -1,16 +1,12 @@
+import { familyForTikz, familySearchTerms } from "./symbolFamilies"
+
 /** Picker policy only: the full symbol database remains available when loading older drawings. */
 type CatalogSymbol = { tikzName: string; displayName: string; groupName: string; componentClass: string }
 
 const transistorNames = new Set(["npn", "pnp", "nmos", "pmos"])
-const diodeNames = new Set(["empty diode", "empty Schottky diode", "empty Zener diode"])
-const passiveNames = new Set([
-	"american resistor",
-	"variable american resistor",
-	"american inductor",
-	"variable american inductor",
-	"capacitor",
-	"variable capacitor",
-])
+const diodeNames = new Set(["empty diode"])
+const passiveNames = new Set(["american resistor", "american inductor", "capacitor"])
+const switchNames = new Set(["normal open switch", "spdt"])
 const sourceNames = new Set([
 	"american voltage source",
 	"american current source",
@@ -31,6 +27,7 @@ export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	if (symbol.groupName === "Mechanical" || symbol.componentClass === "mechanicals") return false
 	if (["Block diagram", "Tubes"].includes(symbol.groupName)) return false
 	if (symbol.tikzName === "circ") return false // Connected terminal is already in the toolbar.
+	if (symbol.groupName === "Switches, buttons and jumpers") return switchNames.has(symbol.tikzName)
 	if (symbol.groupName === "Diodes") return diodeNames.has(symbol.tikzName)
 	if (symbol.groupName === "Transistors") return transistorNames.has(symbol.tikzName)
 	if (["resistors", "capacitors", "inductors"].includes(symbol.componentClass))
@@ -39,9 +36,18 @@ export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	return true
 }
 
+export function pickerDisplayName(symbol: CatalogSymbol): string {
+	return familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
+}
+
+export function pickerSearchData(symbol: CatalogSymbol): string[] {
+	return familySearchTerms(symbol.tikzName)
+}
+
 /** Keep everyday electronics together without changing their saved symbol identities. */
 export function pickerGroupName(symbol: CatalogSymbol): string {
-	if (["Instruments", "Wiring", "Amplifiers"].includes(symbol.groupName)) return "Components"
+	if (["Instruments", "Wiring", "Amplifiers", "Switches, buttons and jumpers"].includes(symbol.groupName))
+		return "Components"
 	if (["Logic gates", "Flipflops"].includes(symbol.groupName)) return "Digital"
 	if (
 		["Transistors", "Diodes", "Sources and generators"].includes(symbol.groupName) ||

@@ -187,14 +187,11 @@ async function main() {
 				"NPN",
 				"PNP",
 				"Resistor",
-				"Variable resistor",
 				"Inductor",
-				"Variable inductor",
 				"Capacitor",
-				"Variable capacitor",
-				"Silicon diode",
-				"Schottky diode",
-				"Zener diode",
+				"Diode",
+				"SPST",
+				"SPDT",
 				"Voltage source",
 				"Current source",
 				"Battery",
@@ -393,6 +390,7 @@ async function main() {
 		assert.equal(catalog.Instruments, undefined)
 		assert.equal(catalog.Amplifiers, undefined)
 		assert.equal(catalog.Wiring, undefined)
+		assert.equal(catalog["Switches, buttons and jumpers"], undefined)
 		assert.equal(catalog.Basic, undefined)
 		assert.equal(Object.keys(catalog)[0], "Components")
 		assert.deepEqual([...catalog.Components].sort(), [
@@ -403,6 +401,7 @@ async function main() {
 			"Controlled current source",
 			"Controlled voltage source",
 			"Current source",
+			"Diode",
 			"Inductor",
 			"Jump-over junction",
 			"NMOS",
@@ -411,16 +410,12 @@ async function main() {
 			"PMOS",
 			"PNP",
 			"Resistor",
-			"Schottky diode",
-			"Silicon diode",
+			"SPDT",
+			"SPST",
 			"Sinusoidal voltage source",
 			"Unconnected terminal",
-			"Variable capacitor",
-			"Variable inductor",
-			"Variable resistor",
 			"Voltage source",
 			"Voltmeter",
-			"Zener diode",
 		])
 		for (const group of [
 			"Tubes",
