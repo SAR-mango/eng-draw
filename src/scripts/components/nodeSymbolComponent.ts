@@ -235,7 +235,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (!next) return
 		this.referenceSymbol = next
 		this.displayName = familyForTikz(tikzName)?.label ?? next.displayName
-		this.componentVariant = next.getVariant(this.optionsFromProperties())
+		this.componentVariant = next.getVariant(this.optionsFromProperties()) ?? next.getVariant([])
 		this.referencePosition = this.componentVariant.mid
 		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
 			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
@@ -295,7 +295,8 @@ export class NodeSymbolComponent extends NodeComponent {
 	}
 
 	protected updateOptions() {
-		this.componentVariant = this.referenceSymbol.getVariant(this.optionsFromProperties())
+		this.componentVariant =
+			this.referenceSymbol.getVariant(this.optionsFromProperties()) ?? this.referenceSymbol.getVariant([])
 		this.referencePosition = this.componentVariant.mid
 		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
 			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())

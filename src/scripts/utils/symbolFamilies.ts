@@ -133,6 +133,36 @@ export const symbolFamilies: SymbolFamily[] = [
 			],
 		},
 	},
+	{
+		label: "Flip-flop",
+		pickerTikz: "flipflop SR",
+		members: ["flipflop SR", "flipflop JK", "flipflop D"],
+		searchTerms: ["sr", "jk", "d", "ff", "flipflop"],
+		choice: {
+			label: "Type",
+			id: "family:flipflop-type",
+			options: [
+				{ key: "sr", name: "SR", tikzName: "flipflop SR" },
+				{ key: "jk", name: "JK", tikzName: "flipflop JK" },
+				{ key: "d", name: "D", tikzName: "flipflop D" },
+			],
+		},
+	},
+	{
+		label: "Latch",
+		pickerTikz: "latch SR",
+		members: ["latch SR", "latch JK", "latch"],
+		searchTerms: ["sr", "jk", "d", "latch"],
+		choice: {
+			label: "Type",
+			id: "family:latch-type",
+			options: [
+				{ key: "sr", name: "SR", tikzName: "latch SR" },
+				{ key: "jk", name: "JK", tikzName: "latch JK" },
+				{ key: "d", name: "D", tikzName: "latch" },
+			],
+		},
+	},
 ]
 
 export function familyForTikz(tikzName: string): SymbolFamily | undefined {

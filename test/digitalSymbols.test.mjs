@@ -1,0 +1,99 @@
+import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import { test } from "node:test"
+
+const names = [
+	"ieeestd and port",
+	"ieeestd or port",
+	"ieeestd nand port",
+	"ieeestd nor port",
+	"ieeestd xor port",
+	"ieeestd xnor port",
+	"ieeestd buffer port",
+	"ieeestd not port",
+	"flipflop SR",
+	"flipflop JK",
+	"flipflop D",
+	"latch",
+	"latch SR",
+	"latch JK",
+]
+
+const shapes = JSON.parse(
+	execFileSync(
+		"python3",
+		[
+			"-c",
+			`
+import json,xml.etree.ElementTree as E
+r=E.parse('src/data/symbols.svg').getroot(); ns={'s':r.tag.split('}')[0][1:]};ids={e.get('id'):e for e in r.iter()}
+want={${names.map((name) => JSON.stringify(name)).join(", ")}}
+result={}
+for c in r.findall('.//s:component',ns):
+ tikz=c.get('tikz')
+ if tikz not in want: continue
+ opts=c.find('s:options',ns); options=[o.get('name') for o in (list(opts) if opts is not None else []) if o.get('name')]
+ variants=[]
+ for v in c.findall('s:variant',ns):
+  s=ids[v.get('for')]
+  variants.append({
+   'for':v.get('for'),
+   'mid':[float(v.get('x')),float(v.get('y'))],
+   'option':[o.get('name') for o in v.findall('s:option',ns)],
+   'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],
+   'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')],
+   'schmitt':any(e.get('data-schmitt') for e in s.iter()),
+   'bin':[p.get('name') for p in v.findall('s:pin',ns) if (p.get('name') or '').startswith('bin') or p.get('name') in ('bout','up','down')],
+  })
+ result[tikz]={'options':options,'variants':variants}
+print(json.dumps(result))
+`,
+		],
+		{ encoding: "utf8" }
+	)
+)
+
+const step = 96 / 2.54 / 4
+const stroke = (0.4 * 96) / 72
+const onGrid = (value) => Math.abs(value / step - Math.round(value / step)) < 1e-6
+
+test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt strokes", () => {
+	assert.equal(Object.keys(shapes).length, names.length)
+	for (const name of names) {
+		const symbol = shapes[name]
+		assert.deepEqual(symbol.options, ["schmitt"], name)
+		assert.equal(symbol.variants.length, 2, name)
+		const [plain, marked] = symbol.variants
+		assert.deepEqual(plain.option, [])
+		assert.deepEqual(marked.option, ["schmitt"])
+		assert.equal(plain.schmitt, false, name)
+		assert.equal(marked.schmitt, true, name)
+		for (const variant of symbol.variants) {
+			assert.deepEqual(variant.mid, [0, 0], name)
+			assert.ok(
+				variant.widths.every((width) => Math.abs(width - stroke) < 1e-8),
+				name
+			)
+			assert.deepEqual(variant.bin, [], name)
+			for (const pin of variant.pins) {
+				assert.ok(onGrid(Number(pin.x || 0)) && onGrid(Number(pin.y || 0)), `${name} ${pin.name}`)
+			}
+		}
+	}
+})
+
+test("AND, NAND, buffer and sequential terminals use the shared ±3g leads", () => {
+	const pin = (name, id) => shapes[name].variants[0].pins.find((item) => item.name === id)
+	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
+	near(Number(pin("ieeestd and port", "in 1").x), -3 * step, "and in")
+	near(Number(pin("ieeestd and port", "in 1").y), -step, "and in y")
+	near(Number(pin("ieeestd and port", "out").x), 3 * step, "and out")
+	near(Number(pin("ieeestd nand port", "out").x), 3 * step, "nand out")
+	near(Number(pin("ieeestd buffer port", "in").x), -3 * step, "buffer in")
+	near(Number(pin("ieeestd not port", "out").x), 3 * step, "not out")
+	near(Number(pin("flipflop SR", "pin 1").y), -step, "sr s")
+	near(Number(pin("flipflop JK", "pin 2").x), -3 * step, "jk clk")
+	near(Number(pin("latch SR", "pin 6").x), 3 * step, "latch q")
+	assert.equal(pin("ieeestd and port", "bin 1"), undefined)
+	assert.equal(pin("ieeestd buffer port", "up"), undefined)
+})

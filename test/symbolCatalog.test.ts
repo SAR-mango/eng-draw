@@ -62,7 +62,7 @@ test("European and miscellaneous choices are removed without hiding unrelated sy
 	assert.equal(symbolInPicker(entry("fuse", "Miscellaneous", "misc")), false)
 	assert.ok(symbolInPicker(entry("empty diode", "Diodes", "diodes")))
 	assert.equal(symbolInPicker(entry("empty Schottky diode", "Diodes", "diodes")), false)
-	assert.ok(symbolInPicker(entry("american and port", "Logic gates")))
+	assert.equal(symbolInPicker(entry("american and port", "Logic gates")), false)
 })
 
 test("the picker keeps one diode icon and excludes mechanical and toolbar duplicates", () => {
@@ -113,6 +113,49 @@ test("standard electronics share the Components section and obsolete sections ar
 	assert.equal(pickerGroupName(entry("symbol", "RF components")), "RF components")
 	assert.equal(pickerGroupName(entry("gate", "Logic gates")), "Digital")
 	assert.equal(pickerGroupName(entry("flipflop", "Flipflops")), "Digital")
+})
+
+test("Digital keeps IEEE gates plus one flip-flop and one latch", () => {
+	for (const name of [
+		"ieeestd and port",
+		"ieeestd or port",
+		"ieeestd nand port",
+		"ieeestd nor port",
+		"ieeestd xor port",
+		"ieeestd xnor port",
+		"ieeestd buffer port",
+		"ieeestd not port",
+		"flipflop SR",
+		"latch SR",
+	])
+		assert.ok(
+			symbolInPicker(
+				entry(name, name.startsWith("flip") || name.startsWith("latch") ? "Flipflops" : "Logic gates")
+			)
+		)
+	assert.equal(pickerDisplayName(entry("ieeestd and port", "Logic gates", "", "AND gate (IEEE)")), "AND")
+	assert.equal(pickerDisplayName(entry("ieeestd buffer port", "Logic gates", "", "Buffer port (IEEE)")), "Buffer")
+	assert.equal(pickerDisplayName(entry("ieeestd not port", "Logic gates", "", "NOT gate (IEEE)")), "NOT")
+	assert.equal(pickerDisplayName(entry("flipflop SR", "Flipflops", "", "Flip-flop SR")), "Flip-flop")
+	assert.equal(pickerDisplayName(entry("latch SR", "Flipflops", "", "Latch SR")), "Latch")
+	for (const [group, name] of [
+		["Logic gates", "american and port"],
+		["Logic gates", "american nand port"],
+		["Logic gates", "ieee tgate"],
+		["Logic gates", "ieee double tgate"],
+		["Logic gates", "notcirc"],
+		["Logic gates", "schmitt symbol"],
+		["Logic gates", "schmitt"],
+		["Logic gates", "invschmitt"],
+		["Logic gates", "ieeestd schmitt port"],
+		["Logic gates", "ieeestd invschmitt port"],
+		["Flipflops", "flipflop T"],
+		["Flipflops", "flipflop D"],
+		["Flipflops", "flipflop JK"],
+		["Flipflops", "latch"],
+		["Flipflops", "latch JK"],
+	] as const)
+		assert.equal(symbolInPicker(entry(name, group)), false)
 })
 
 test("grounds and supplies are limited to three tailless grounds and three supply markers", () => {

@@ -13,6 +13,38 @@ const rfDisplayNames: Record<string, string> = {
 	tline: "T-line",
 	tlinestub: "Stub",
 }
+const digitalNames = new Set([
+	"ieeestd and port",
+	"ieeestd or port",
+	"ieeestd nand port",
+	"ieeestd nor port",
+	"ieeestd xor port",
+	"ieeestd xnor port",
+	"ieeestd buffer port",
+	"ieeestd not port",
+	"flipflop SR",
+	"latch SR",
+])
+const digitalDisplayNames: Record<string, string> = {
+	"ieeestd and port": "AND",
+	"ieeestd or port": "OR",
+	"ieeestd nand port": "NAND",
+	"ieeestd nor port": "NOR",
+	"ieeestd xor port": "XOR",
+	"ieeestd xnor port": "XNOR",
+	"ieeestd buffer port": "Buffer",
+	"ieeestd not port": "NOT",
+}
+const digitalSearchTerms: Record<string, string[]> = {
+	"ieeestd and port": ["and", "ieee", "gate"],
+	"ieeestd or port": ["or", "ieee", "gate"],
+	"ieeestd nand port": ["nand", "ieee", "gate"],
+	"ieeestd nor port": ["nor", "ieee", "gate"],
+	"ieeestd xor port": ["xor", "ieee", "gate", "exclusive"],
+	"ieeestd xnor port": ["xnor", "ieee", "gate", "exclusive"],
+	"ieeestd buffer port": ["buffer", "ieee", "gate"],
+	"ieeestd not port": ["not", "inverter", "ieee", "gate"],
+}
 const sourceNames = new Set([
 	"american voltage source",
 	"american current source",
@@ -41,19 +73,25 @@ export function symbolInPicker(symbol: CatalogSymbol): boolean {
 		return passiveNames.has(symbol.tikzName) || symbol.tikzName === "generic"
 	if (symbol.groupName === "Sources and generators") return sourceNames.has(symbol.tikzName)
 	if (symbol.groupName === "RF components") return rfNames.has(symbol.tikzName)
+	if (["Logic gates", "Flipflops"].includes(symbol.groupName)) return digitalNames.has(symbol.tikzName)
 	if (symbol.tikzName === "generic") return true
 	return true
 }
 
 export function pickerDisplayName(symbol: CatalogSymbol): string {
-	return familyForTikz(symbol.tikzName)?.label ?? rfDisplayNames[symbol.tikzName] ?? symbol.displayName
+	return (
+		familyForTikz(symbol.tikzName)?.label ??
+		digitalDisplayNames[symbol.tikzName] ??
+		rfDisplayNames[symbol.tikzName] ??
+		symbol.displayName
+	)
 }
 
 export function pickerSearchData(symbol: CatalogSymbol): string[] {
 	if (symbol.tikzName === "generic") return ["impedance", "z", "rf"]
 	if (symbol.tikzName === "summing junction") return ["summing", "adder", "plus", "junction"]
 	if (symbol.tikzName === "multiplying junction") return ["multiplying", "mixer", "times", "product", "junction"]
-	return familySearchTerms(symbol.tikzName)
+	return digitalSearchTerms[symbol.tikzName] ?? familySearchTerms(symbol.tikzName)
 }
 
 /** Keep everyday electronics together without changing their saved symbol identities. */

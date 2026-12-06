@@ -469,6 +469,20 @@ async function main() {
 			assert.equal(catalog[group], undefined)
 		assert.ok(!Object.keys(catalog).some((name) => /bipole/i.test(name)))
 		assert.deepEqual([...catalog["RF components"]].sort(), ["Antenna", "Impedance", "Stub", "T-line"])
+		assert.deepEqual([...catalog.Digital].sort(), [
+			"AND",
+			"Buffer",
+			"Flip-flop",
+			"Latch",
+			"NAND",
+			"NOR",
+			"NOT",
+			"OR",
+			"XNOR",
+			"XOR",
+		])
+		for (const title of ["AND gate (american)", "Transmission gate (IEEE)", "Schmitt symbol for input pins", "Flip-flop T"])
+			assert.ok(!Object.values(catalog).flat().includes(title), title)
 
 		for (const title of [
 			"Open",
@@ -673,11 +687,12 @@ async function main() {
 		await page.keyboard.press("ControlOrMeta+A")
 		await page.keyboard.press("Backspace")
 		await page.getByRole("button", { name: "Reset view", exact: true }).click()
-		const pick = async (title) => {
+		const pick = async (title, group) => {
 			await page.keyboard.press("a")
 			await page.locator("#leftOffcanvas.show").waitFor()
 			await page.locator("#componentFilterInput").fill(title)
-			await page.locator(`.libComponent[title="${title}"]`).click()
+			const root = group ? page.locator("#collapseGroup-" + group) : page
+			await root.locator(`.libComponent[title="${title}"]`).click()
 			await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
 		}
 		const snapCountWhileDragging = async (x, y) => {
@@ -764,7 +779,7 @@ async function main() {
 		await page.mouse.click(280, 430)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(280, 430)) >= 4)
-		await pick("Buffer")
+		await pick("Buffer", "Components")
 		await page.mouse.click(520, 430)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(520, 430)) >= 2)
