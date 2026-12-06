@@ -15481,7 +15481,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_generic" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-9.4488188976 -3.7795H9.4488188976V3.7795H-9.4488188976Z" class="fillable"/></g></symbol>
+		<symbol id="path_generic" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-7.0866141732 -3.7795H7.0866141732V3.7795H-7.0866141732Z" class="fillable"/></g></symbol>
 		<symbol id="path_xgeneric">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width=".4">
 				<g fill="none" stroke-width="1.06267" class="fillable">
@@ -15522,14 +15522,14 @@
 		</symbol>
 		<symbol id="path_american-resistor" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-9.449 0-7.8742-3.7795-4.7247 3.7795-1.5747-3.7795 1.5747 3.7795 4.7247-3.7795 7.8742 3.7795 9.449 0"/>
+				<path d="M-7.08661417 0-5.90551181-3.7795-3.54330709 3.7795-1.18110236-3.7795 1.18110236 3.7795 3.54330709-3.7795 5.90551181 3.7795 7.08661417 0"/>
 			</g>
 		</symbol>
 		<symbol id="path_variable-american-resistor" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-9.449 0-7.8742-3.7795-4.7247 3.7795-1.5747-3.7795 1.5747 3.7795 4.7247-3.7795 7.8742 3.7795 9.449 0"/>
-				<path d="M-8 8L6.3736544 -6.3736544"/>
-				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(8 -8) rotate(-45) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
+				<path d="M-7.08661417 0-5.90551181-3.7795-3.54330709 3.7795-1.18110236-3.7795 1.18110236 3.7795 3.54330709-3.7795 5.90551181 3.7795 7.08661417 0"/>
+				<path d="M-6 8L4.7802408 -6.3736544"/>
+				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(6 -8) rotate(-45) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
 			</g>
 		</symbol>
 		<symbol id="path_american-potentiometer">
@@ -15754,14 +15754,14 @@
 		</symbol>
 		<symbol id="path_american-inductor" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-9.449 0a2.36225 4.7245 0 0 1 4.7245 0a2.36225 4.7245 0 0 1 4.7245 0a2.36225 4.7245 0 0 1 4.7245 0a2.36225 4.7245 0 0 1 4.7245 0"/>
+				<path d="M-7.08661417 0a1.77165354 4.7245 0 0 1 3.54330709 0a1.77165354 4.7245 0 0 1 3.54330709 0a1.77165354 4.7245 0 0 1 3.54330709 0a1.77165354 4.7245 0 0 1 3.54330709 0"/>
 			</g>
 		</symbol>
 		<symbol id="path_variable-american-inductor" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-9.449 0a2.36225 4.7245 0 0 1 4.7245 0a2.36225 4.7245 0 0 1 4.7245 0a2.36225 4.7245 0 0 1 4.7245 0a2.36225 4.7245 0 0 1 4.7245 0"/>
-				<path d="M-8 6L6.3736544 -8.3736544"/>
-				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(8 -10) rotate(-45) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
+				<path d="M-7.08661417 0a1.77165354 4.7245 0 0 1 3.54330709 0a1.77165354 4.7245 0 0 1 3.54330709 0a1.77165354 4.7245 0 0 1 3.54330709 0a1.77165354 4.7245 0 0 1 3.54330709 0"/>
+				<path d="M-6 6L4.7802408 -8.3736544"/>
+				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(6 -10) rotate(-45) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
 			</g>
 		</symbol>
 		<symbol id="path_american-inductive-sensor">
@@ -16378,10 +16378,10 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_battery"><g data-artwork-scale="0.65" transform="translate(8.46839 16.40544) scale(0.65) translate(-8.46839 -16.40544)">
+		<symbol id="path_battery"><g data-artwork-scale="0.4464267645" transform="translate(8.46839 16.40544) scale(0.4464267645) translate(-8.46839 -16.40544)">
 			<g transform="translate(8.46839 16.40544) scale(1) translate(-8.46839 -16.40544)" stroke-linecap="round" stroke-linejoin="round">
-			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.8205128154">
-				<path stroke-width="0.8205128154" d="M.53135.53136v31.74816m5.29136-23.81111v15.87406m5.29135-23.81111v31.74816m5.29136-23.81111v15.87406"/>
+			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="1.1946715022">
+				<path stroke-width="1.1946715022" d="M.53135.53136v31.74816m5.29136-23.81111v15.87406m5.29135-23.81111v31.74816m5.29136-23.81111v15.87406"/>
 			</g>
 			</g>
 		</g></symbol>
@@ -16450,28 +16450,28 @@
 				</g>
 			</g>
 		</symbol>
-		<symbol id="path_american-voltage-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
-			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
+		<symbol id="path_american-voltage-source"><g data-artwork-scale="0.4464267645" transform="translate(16.40544 16.40544) scale(0.4464267645) translate(-16.40544 -16.40544)">
+			<g fill="none" stroke="#000" stroke-width="1.1946715022" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
 				<g data-polarity="plus" data-cx="10.40544" data-cy="16.40544" transform="translate(10.40544 16.40544)"><path data-latex-glyph="43" d="M56 237T56 250T70 270H369V420L370 570Q380 583 389 583Q402 583 409 568V270H707Q722 262 722 250T707 230H409V-68Q401 -82 391 -82H389H387Q375 -82 369 -68V230H70Q56 237 56 250Z" transform="scale(0.012 -0.012) translate(-389 -250)" fill="#000" stroke="none"/></g>
 				<g data-polarity="minus" data-cx="22.40544" data-cy="16.40544" transform="translate(22.40544 16.40544)"><path data-latex-glyph="8722" d="M84 237T84 250T98 270H679Q694 262 694 250T679 230H98Q84 237 84 250Z" transform="scale(0.012 -0.012) translate(-389 -250)" fill="#000" stroke="none"/></g>
 			</g>
 		</g></symbol>
-		<symbol id="path_american-current-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
-			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
+		<symbol id="path_american-current-source"><g data-artwork-scale="0.4464267645" transform="translate(16.40544 16.40544) scale(0.4464267645) translate(-16.40544 -16.40544)">
+			<g fill="none" stroke="#000" stroke-width="1.1946715022" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
 				<path d="M5.405439999999999 16.40544H25.105439999999998"/>
 				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(27.40544 16.40544) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
 			</g>
 		</g></symbol>
-		<symbol id="path_sinusoidal-voltage-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
-			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
+		<symbol id="path_sinusoidal-voltage-source"><g data-artwork-scale="0.4464267645" transform="translate(16.40544 16.40544) scale(0.4464267645) translate(-16.40544 -16.40544)">
+			<g fill="none" stroke="#000" stroke-width="1.1946715022" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
 				<path data-sine-wave="true" d="M8.40544 16.40544C10.40544 10.40544 14.40544 10.40544 16.40544 16.40544S22.40544 22.40544 24.40544 16.40544"/>
 			</g>
 		</g></symbol>
-		<symbol id="path_sinusoidal-current-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
-			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
+		<symbol id="path_sinusoidal-current-source"><g data-artwork-scale="0.4464267645" transform="translate(16.40544 16.40544) scale(0.4464267645) translate(-16.40544 -16.40544)">
+			<g fill="none" stroke="#000" stroke-width="1.1946715022" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
 				<path data-sine-wave="true" d="M8.40544 16.40544C10.40544 10.40544 14.40544 10.40544 16.40544 16.40544S22.40544 22.40544 24.40544 16.40544"/>
 			</g>
@@ -16504,15 +16504,15 @@
 				</g>
 			</g>
 		</symbol>
-		<symbol id="path_american-controlled-voltage-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
-			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
+		<symbol id="path_american-controlled-voltage-source"><g data-artwork-scale="0.3826564713" transform="translate(19.05087 19.05087) scale(0.3826564713) translate(-19.05087 -19.05087)">
+			<g fill="none" stroke="#000" stroke-width="1.393765357" stroke-linejoin="round">
 				<path d="M0.53135 19.05087 19.05087 0.53135 37.57039 19.05087 19.05087 37.57039Z" class="fillable"/>
 				<g data-polarity="plus" data-cx="13.05087" data-cy="19.05087" transform="translate(13.05087 19.05087)"><path data-latex-glyph="43" d="M56 237T56 250T70 270H369V420L370 570Q380 583 389 583Q402 583 409 568V270H707Q722 262 722 250T707 230H409V-68Q401 -82 391 -82H389H387Q375 -82 369 -68V230H70Q56 237 56 250Z" transform="scale(0.012 -0.012) translate(-389 -250)" fill="#000" stroke="none"/></g>
 				<g data-polarity="minus" data-cx="25.05087" data-cy="19.05087" transform="translate(25.05087 19.05087)"><path data-latex-glyph="8722" d="M84 237T84 250T98 270H679Q694 262 694 250T679 230H98Q84 237 84 250Z" transform="scale(0.012 -0.012) translate(-389 -250)" fill="#000" stroke="none"/></g>
 			</g>
 		</g></symbol>
-		<symbol id="path_american-controlled-current-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
-			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
+		<symbol id="path_american-controlled-current-source"><g data-artwork-scale="0.3826564713" transform="translate(19.05087 19.05087) scale(0.3826564713) translate(-19.05087 -19.05087)">
+			<g fill="none" stroke="#000" stroke-width="1.393765357" stroke-linejoin="round">
 				<path d="M0.53135 19.05087 19.05087 0.53135 37.57039 19.05087 19.05087 37.57039Z" class="fillable"/>
 				<path d="M8.05087 19.05087H27.75087"/>
 				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(30.05087 19.05087) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
@@ -16660,8 +16660,8 @@
 				<path d="M0 0 1 .5 0 1 .3 .5Z" transform="translate(25.68677 16.16441) scale(4.6) translate(-1 -.5)" fill="#000" stroke="none"/>
 			</g>
 		</symbol>
-		<symbol id="path_ammeter" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="10.318152" class="fillable"/><g data-upright-mark="true"><path d="M-3.5 4.5L0-4.5 3.5 4.5M-2.3 1.5H2.3"/></g></g></symbol>
-		<symbol id="path_voltmeter" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="10.318152" class="fillable"/><g data-upright-mark="true"><path d="M-3.5-4.5L0 4.5 3.5-4.5"/></g></g></symbol>
+		<symbol id="path_ammeter" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="7.0866141732" class="fillable"/><g data-upright-mark="true"><path d="M-2.4038 3.0906L0-3.0906 2.4038 3.0906M-1.5797 1.0302H1.5797"/></g></g></symbol>
+		<symbol id="path_voltmeter" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="7.0866141732" class="fillable"/><g data-upright-mark="true"><path d="M-2.4038-3.0906L0 3.0906 2.4038-3.0906"/></g></g></symbol>
 		<symbol xmlns:ns0="http://www.w3.org/1999/xlink" id="path_ohmmeter">
 			<g transform="translate(16.13977 16.13978) scale(1) translate(-16.13977 -16.13978)" stroke-linecap="round" stroke-linejoin="round">
 			<defs>
@@ -30616,7 +30616,7 @@
 				<pin name="down" y="18.81163127"/>
 			</variant>
 		</component>
-		<component type="path" display="Generic (symmetric) bipole" tikz="generic" group="Resistive bipoles" shape="genericshape" class="resistors" fillable="True"><variant x="0" y="0" viewBox="-9.8 -4.1 19.6 8.2" for="path_generic"><pin name="START" x="-9.4488188976"/><pin name="END" x="9.4488188976"/></variant>
+		<component type="path" display="Generic (symmetric) bipole" tikz="generic" group="Resistive bipoles" shape="genericshape" class="resistors" fillable="True"><variant x="0" y="0" viewBox="-7.4 -4.1 14.8 8.2" for="path_generic"><pin name="START" x="-7.0866141732"/><pin name="END" x="7.0866141732"/></variant>
 		</component>
 		<component type="path" display="Crossed generic (symmetric) bipole" tikz="xgeneric" group="Resistive bipoles" shape="xgenericshape" class="resistors" fillable="True">
 			<variant x="21.69667" y="8.46838" viewBox="0 0 43.3933 16.93673" for="path_xgeneric">
@@ -30649,16 +30649,16 @@
 			</variant>
 		</component>
 		<component type="path" display="Resistor" tikz="american resistor" group="Resistive bipoles" shape="resistorshape" class="resistors">
-			<variant x="0" y="0" viewBox="-9.8 -4.1 19.6 8.2" for="path_american-resistor">
-				<pin name="START" x="-9.449"/>
-				<pin name="END" x="9.449"/>
+			<variant x="0" y="0" viewBox="-7.4 -4.1 14.8 8.2" for="path_american-resistor">
+				<pin name="START" x="-7.08661417"/>
+				<pin name="END" x="7.08661417"/>
 			</variant>
 		</component>
 		<component type="path" display="Variable resistor" tikz="variable american resistor" group="Resistive bipoles" shape="vresistorshape" class="resistors">
-			<variant x="0" y="0" viewBox="-9.8 -8.5 19.6 17" for="path_variable-american-resistor">
-				<pin name="START" x="-9.449"/>
-				<pin name="END" x="9.449"/>
-				<pin name="wiper" x="-8" y="8"/>
+			<variant x="0" y="0" viewBox="-7.4 -8.5 14.8 17" for="path_variable-american-resistor">
+				<pin name="START" x="-7.08661417"/>
+				<pin name="END" x="7.08661417"/>
+				<pin name="wiper" x="-6" y="8"/>
 			</variant>
 		</component>
 		<component type="path" display="Potentiometer (american)" tikz="american potentiometer" group="Resistive bipoles" shape="potentiometershape" class="resistors">
@@ -30830,17 +30830,17 @@
 			</variant>
 		</component>
 		<component type="path" display="Inductor" tikz="american inductor" group="Inductors" shape="americaninductorshape" class="inductors">
-			<variant x="0" y="0" viewBox="-9.8 -5 19.6 5.3" for="path_american-inductor">
-				<pin name="START" x="-9.449"/>
-				<pin name="END" x="9.449"/>
+			<variant x="0" y="0" viewBox="-7.4 -5 14.8 5.3" for="path_american-inductor">
+				<pin name="START" x="-7.08661417"/>
+				<pin name="END" x="7.08661417"/>
 				<pin name="center" isDefault="true"/>
 			</variant>
 		</component>
 		<component type="path" display="Variable inductor" tikz="variable american inductor" group="Inductors" shape="vamericaninductorshape" class="inductors">
-			<variant x="0" y="0" viewBox="-9.8 -10.5 19.6 17" for="path_variable-american-inductor">
-				<pin name="START" x="-9.449"/>
-				<pin name="END" x="9.449"/>
-				<pin name="wiper" x="-8" y="6"/>
+			<variant x="0" y="0" viewBox="-7.4 -10.5 14.8 17" for="path_variable-american-inductor">
+				<pin name="START" x="-7.08661417"/>
+				<pin name="END" x="7.08661417"/>
+				<pin name="wiper" x="-6" y="6"/>
 			</variant>
 		</component>
 		<component type="path" display="Inductive sensor (american)" tikz="american inductive sensor" group="Inductors" shape="samericaninductorshape" class="inductors">
@@ -31204,9 +31204,9 @@
 			</variant>
 		</component>
 		<component type="path" display="Battery" tikz="battery" group="Sources and generators" shape="batteryshape" class="batteries" source="isVoltage">
-			<variant x="8.46839" y="16.40544" viewBox="2.9639365 5.741904 11.008874500000001 21.327046" for="path_battery">
-				<pin name="START" x="-5.159076"/>
-				<pin name="END" x="5.1590695"/>
+			<variant x="8.46839" y="16.40544" viewBox="4.6878740521 9.0816125012 7.5610095745 14.6476371405" for="path_battery">
+				<pin name="START" x="-3.5433070866"/>
+				<pin name="END" x="3.5433026223"/>
 			</variant>
 		</component>
 		<component type="path" display="Battery (single cell)" tikz="battery1" group="Sources and generators" shape="battery1shape" class="batteries" source="isVoltage">
@@ -31258,27 +31258,27 @@
 			</variant>
 		</component>
 		<component type="path" display="Voltage source" tikz="american voltage source" group="Sources and generators" shape="vsourceAMshape" class="sources" fillable="True" source="isVoltage">
-			<variant x="16.40544" y="16.40544" viewBox="5.741904 5.741904 21.327046 21.327046" for="path_american-voltage-source">
-				<pin name="START" x="-10.318152"/>
-				<pin name="END" x="10.318152"/>
+			<variant x="16.40544" y="16.40544" viewBox="9.0816125012 9.0816125012 14.6476371405 14.6476371405" for="path_american-voltage-source">
+				<pin name="START" x="-7.0866141732"/>
+				<pin name="END" x="7.0866141732"/>
 			</variant>
 		</component>
 		<component type="path" display="Current source" tikz="american current source" group="Sources and generators" shape="isourceAMshape" class="sources" fillable="True" source="isCurrent">
-			<variant x="16.40544" y="16.40544" viewBox="5.741904 5.741904 21.327046 21.327046" for="path_american-current-source">
-				<pin name="START" x="-10.318152"/>
-				<pin name="END" x="10.318152"/>
+			<variant x="16.40544" y="16.40544" viewBox="9.0816125012 9.0816125012 14.6476371405 14.6476371405" for="path_american-current-source">
+				<pin name="START" x="-7.0866141732"/>
+				<pin name="END" x="7.0866141732"/>
 			</variant>
 		</component>
 		<component type="path" display="Sinusoidal voltage source" tikz="sinusoidal voltage source" group="Sources and generators" shape="vsourcesinshape" class="sources" fillable="True" source="isVoltage">
-			<variant x="16.40544" y="16.40544" viewBox="5.741904 5.741904 21.327046 21.327046" for="path_sinusoidal-voltage-source">
-				<pin name="START" x="-10.318152"/>
-				<pin name="END" x="10.318152"/>
+			<variant x="16.40544" y="16.40544" viewBox="9.0816125012 9.0816125012 14.6476371405 14.6476371405" for="path_sinusoidal-voltage-source">
+				<pin name="START" x="-7.0866141732"/>
+				<pin name="END" x="7.0866141732"/>
 			</variant>
 		</component>
 		<component type="path" display="Sinusoidal current source" tikz="sinusoidal current source" group="Sources and generators" shape="isourcesinshape" class="sources" fillable="True" source="isCurrent">
-			<variant x="16.40544" y="16.40544" viewBox="5.741904 5.741904 21.327046 21.327046" for="path_sinusoidal-current-source">
-				<pin name="START" x="-10.318152"/>
-				<pin name="END" x="10.318152"/>
+			<variant x="16.40544" y="16.40544" viewBox="9.0816125012 9.0816125012 14.6476371405 14.6476371405" for="path_sinusoidal-current-source">
+				<pin name="START" x="-7.0866141732"/>
+				<pin name="END" x="7.0866141732"/>
 			</variant>
 		</component>
 		<component type="path" display="Controlled voltage source (european)" tikz="european controlled voltage source" group="Sources and generators" shape="cvsourceshape" class="csources" fillable="True" source="isVoltage">
@@ -31306,15 +31306,15 @@
 			</variant>
 		</component>
 		<component type="path" display="Controlled voltage source" tikz="american controlled voltage source" group="Sources and generators" shape="cvsourceAMshape" class="csources" fillable="True" source="isVoltage">
-			<variant x="19.05087" y="19.05087" viewBox="6.667804499999999 6.667804499999999 24.766111499999997 24.766111499999997" for="path_american-controlled-voltage-source">
-				<pin name="START" x="-12.037688000000001"/>
-				<pin name="END" x="12.0376945"/>
+			<variant x="19.05087" y="19.05087" viewBox="11.7609313108 11.7609313108 14.5798658988 14.5798658988" for="path_american-controlled-voltage-source">
+				<pin name="START" x="-7.0866141732"/>
+				<pin name="END" x="7.0866179998"/>
 			</variant>
 		</component>
 		<component type="path" display="Controlled current source" tikz="american controlled current source" group="Sources and generators" shape="cisourceAMshape" class="csources" fillable="True" source="isCurrent">
-			<variant x="19.05087" y="19.05087" viewBox="6.667804499999999 6.667804499999999 24.766111499999997 24.766111499999997" for="path_american-controlled-current-source">
-				<pin name="START" x="-12.037688000000001"/>
-				<pin name="END" x="12.0376945"/>
+			<variant x="19.05087" y="19.05087" viewBox="11.7609313108 11.7609313108 14.5798658988 14.5798658988" for="path_american-controlled-current-source">
+				<pin name="START" x="-7.0866141732"/>
+				<pin name="END" x="7.0866179998"/>
 			</variant>
 		</component>
 		<component type="path" display="Empty controlled source" tikz="empty controlled source" group="Sources and generators" shape="ecsourceshape" class="csources" fillable="True" source="isVoltage">
@@ -31429,8 +31429,8 @@
 				<pin name="END" x="15.87408"/>
 			</variant>
 		</component>
-		<component type="path" display="Ammeter" tikz="ammeter" group="Instruments" shape="ammetershape" class="instruments" fillable="True"><variant x="0" y="0" viewBox="-10.7 -10.7 21.4 21.4" for="path_ammeter"><pin name="START" x="-10.318152"/><pin name="END" x="10.318152"/></variant></component>
-		<component type="path" display="Voltmeter" tikz="voltmeter" group="Instruments" shape="voltmetershape" class="instruments" fillable="True"><variant x="0" y="0" viewBox="-10.7 -10.7 21.4 21.4" for="path_voltmeter"><pin name="START" x="-10.318152"/><pin name="END" x="10.318152"/></variant></component>
+		<component type="path" display="Ammeter" tikz="ammeter" group="Instruments" shape="ammetershape" class="instruments" fillable="True"><variant x="0" y="0" viewBox="-7.5 -7.5 15 15" for="path_ammeter"><pin name="START" x="-7.0866141732"/><pin name="END" x="7.0866141732"/></variant></component>
+		<component type="path" display="Voltmeter" tikz="voltmeter" group="Instruments" shape="voltmetershape" class="instruments" fillable="True"><variant x="0" y="0" viewBox="-7.5 -7.5 15 15" for="path_voltmeter"><pin name="START" x="-7.0866141732"/><pin name="END" x="7.0866141732"/></variant></component>
 		<component type="path" display="Ohm meter" tikz="ohmmeter" group="Instruments" shape="ohmmetershape" class="instruments" fillable="True">
 			<variant x="16.13977" y="16.13978" viewBox="0 0 32.27951 32.27951" for="path_ohmmeter">
 				<pin name="START" x="-15.87407"/>

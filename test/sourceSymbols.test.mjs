@@ -86,10 +86,14 @@ test("refined round sources retain their centers, radii and connection pins", ()
 			[[16.40544, 16.40544, 15.87408]],
 			id
 		)
-		assert.deepEqual(
-			symbol.pins.map((pin) => Number(pin.x)),
-			[-15.87408 * symbol.scale, 15.87408 * symbol.scale],
-			id
-		)
+		const pin = 15.87408 * symbol.scale
+		assert.ok(Math.abs(Number(symbol.pins[0].x) + pin) < 1e-6, id)
+		assert.ok(Math.abs(Number(symbol.pins[1].x) - pin) < 1e-6, id)
+		if (symbol.scale !== 1) {
+			assert.ok(
+				Math.abs(2 * pin - 1.5 * (96 / 2.54 / 4)) < 1e-6,
+				id + " body diameter is 1.5 grid units"
+			)
+		}
 	}
 })

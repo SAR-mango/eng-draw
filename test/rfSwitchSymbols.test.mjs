@@ -226,8 +226,8 @@ test("antenna is a tailless triangle with the feed at the tip", () => {
 test("impedance matches the compact resistor size", () => {
 	assert.ok(Math.abs(shapes.generic.widths[0] - (0.4 * 96) / 72) < 1e-8)
 	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
-	near(Number(shapes.generic.pins[0].x), -step, "start")
-	near(Number(shapes.generic.pins[1].x), step, "end")
-	assert.ok(shapes.generic.paths[0].startsWith("M-9.4488188976 -3.7795"))
-	assert.ok(shapes.generic.paths[0].includes("H9.4488188976V3.7795"))
+	near(Number(shapes.generic.pins[0].x), -0.75 * step, "start")
+	near(Number(shapes.generic.pins[1].x), 0.75 * step, "end")
+	assert.ok(shapes.generic.paths[0].startsWith("M-7.0866141732 -3.7795"))
+	assert.ok(shapes.generic.paths[0].includes("H7.0866141732V3.7795"))
 })

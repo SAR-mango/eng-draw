@@ -36,8 +36,8 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 	})
 
 	const g = 96 / 2.54 / 4
-	// Three minor-grid squares: halfway between the old 2-square and 4-square bodies.
-	const span = 1.5 * g
+	// Two minor-grid squares: gate/base at −g, collector/emitter or drain/source at (g, ±g).
+	const span = g
 	if (name === "npn" || name === "pnp") {
 		// A symmetric body with a centered base lead; the emitter arrow sets the polarity.
 		return {

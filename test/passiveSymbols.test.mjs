@@ -40,8 +40,12 @@ test("compact passive geometry is not clipped at the SVG origin and uses 0.4 pt 
 		for (const width of symbol.widths) assert.ok(Math.abs(width - (0.4 * 96) / 72) < 1e-8)
 		assert.ok(symbol.caps.every((cap) => cap === "round"))
 	}
-	assert.ok(symbols["american resistor"].box[2] < 21)
-	assert.ok(symbols["american inductor"].box[2] < 21)
+	const g = 96 / 2.54 / 4
+	for (const name of ["american resistor", "american inductor"]) {
+		assert.ok(symbols[name].box[2] < 16)
+		assert.ok(Math.abs(Math.abs(Number(symbols[name].pins[0].x)) - 0.75 * g) < 1e-6, name)
+		assert.ok(Math.abs(Math.abs(Number(symbols[name].pins[1].x)) - 0.75 * g) < 1e-6, name)
+	}
 })
 
 test("variable passives share the fixed body and add the same clean arrow", () => {
@@ -53,5 +57,7 @@ test("variable passives share the fixed body and add the same clean arrow", () =
 		assert.deepEqual(variable.pins.slice(0, 2), fixed.pins.slice(0, 2))
 	}
 	assert.ok(symbols.capacitor.paths.some((path) => path.d.includes("7.08661417")))
-	assert.ok(symbols.capacitor.box[3] < symbols["american resistor"].box[2])
+	const g = 96 / 2.54 / 4
+	assert.ok(Math.abs(Math.abs(Number(symbols.capacitor.pins[0].x)) - 0.25 * g) < 1e-6)
+	assert.equal(symbols.capacitor.box[3], 14.8)
 })

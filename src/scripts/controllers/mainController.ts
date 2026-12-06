@@ -1079,7 +1079,7 @@ export class MainController {
 		} else {
 			const g = 96 / 2.54 / 4
 			const pad = 2
-			const half = 1.5 * g
+			const half = g
 			const size = 2 * half + 2 * pad
 			svgIcon.viewbox(-half - pad, -half - pad, size, size).size(size, size)
 		}

@@ -22,7 +22,7 @@ print(json.dumps(result))
 test("meters match compact source diameter and stroke; wiring terminals align with quarter-centimeter grid", () => {
 	for (const s of Object.values(shapes)) for (const w of s.widths) assert.ok(Math.abs(w - (0.4 * 96) / 72) < 1e-8)
 	for (const name of ["ammeter", "voltmeter"]) {
-		assert.equal(Number(shapes[name].circles[0].r), 10.318152)
+		assert.ok(Math.abs(Number(shapes[name].circles[0].r) - 0.75 * (96 / 2.54 / 4)) < 1e-8)
 		assert.equal(shapes[name].marks, 1)
 		assert.equal(shapes[name].paths.length, 1)
 	}
