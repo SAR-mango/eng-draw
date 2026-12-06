@@ -8,7 +8,11 @@ import {
 	CircuitComponent,
 	ColorProperty,
 	ComponentSymbol,
+	CornerSignsProperty,
 	defaultStroke,
+	emptyJunctionCorners,
+	isJunctionSymbol,
+	JunctionCornerSigns,
 	themeInkColor,
 	resolvedInk,
 	applyCurrentColor,
@@ -40,6 +44,7 @@ export type NodeSymbolSaveObject = NodeSaveObject & {
 	id: string
 	options?: string[]
 	color?: string
+	corners?: Partial<JunctionCornerSigns>
 }
 
 /**
@@ -63,6 +68,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected fillColorProperty: ColorProperty | null = null
 	protected colorProperty: ColorProperty | null = null
 	private polarityMarks: SVG.Element[] = []
+	private cornerSigns: CornerSignsProperty | null = null
 
 	constructor(symbol: ComponentSymbol) {
 		super()
@@ -153,14 +159,30 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
 
 		this.componentVisualization = CanvasController.instance.canvas.use(this.componentVariant.symbol)
-		if (symbol.tikzName === "op amp") {
+		if (symbol.tikzName === "op amp" || isJunctionSymbol(symbol.tikzName)) {
 			this.componentVisualization.remove()
 			const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", symbol.tikzName)
 			drawing.svg(this.componentVariant.symbol.node.innerHTML)
-			this.polarityMarks = Array.from(drawing.node.querySelectorAll("[data-polarity]")).map(
-				(node) => SVG.adopt(node as HTMLElement) as SVG.Element
-			)
+			this.polarityMarks = Array.from(
+				drawing.node.querySelectorAll("[data-polarity], [data-junction-corner]")
+			).map((node) => SVG.adopt(node as HTMLElement) as SVG.Element)
 			this.componentVisualization = drawing
+		}
+		if (isJunctionSymbol(symbol.tikzName)) {
+			this.cornerSigns = new CornerSignsProperty(
+				emptyJunctionCorners(),
+				symbol.tikzName === "multiplying junction" ? "times" : "plus"
+			)
+			this.cornerSigns.addChangeListener(() => {
+				this.syncJunctionCorners()
+				this.update()
+			})
+			this.properties.add(
+				PropertyCategories.options,
+				new SectionHeaderProperty("Signs", undefined, "options:junction-corners-header")
+			)
+			this.properties.add(PropertyCategories.options, this.cornerSigns)
+			this.syncJunctionCorners()
 		}
 		this.componentVisualization.fill("none")
 		this.componentVisualization.stroke(defaultStroke)
@@ -343,6 +365,23 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 	}
 
+	private syncJunctionCorners() {
+		if (!this.cornerSigns) {
+			return
+		}
+		const signs = this.cornerSigns.value
+		for (const group of this.componentVisualization.node.querySelectorAll("[data-junction-corner]")) {
+			const corner = group.getAttribute("data-junction-corner") as keyof JunctionCornerSigns
+			const sign = signs[corner] ?? ""
+			if (sign) group.removeAttribute("display")
+			else group.setAttribute("display", "none")
+			for (const path of group.querySelectorAll("[data-corner-sign]")) {
+				if (path.getAttribute("data-corner-sign") === sign) path.removeAttribute("display")
+				else path.setAttribute("display", "none")
+			}
+		}
+	}
+
 	public toSVG(defs: Map<string, SVG.Element>): SVG.Element {
 		const copiedSVG = super.toSVG(defs)
 		if (this.referenceSymbol.tikzName === "circ") {
@@ -366,7 +405,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
 		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
-		this._bbox = this.componentVariant.viewBox.transform(m)
+		this._bbox = this.junctionViewBox().transform(m)
 
 		this.updatePositionedLabel()
 
@@ -387,7 +426,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected recalculateSelectionVisuals(): void {
 		if (this.selectionElement) {
 			// use the saved position instead of the bounding box (bbox position fails in safari)
-			let bbox = this.componentVariant.viewBox
+			let bbox = this.junctionViewBox()
 			let maxStroke = this.componentVariant.maxStroke
 
 			this.selectionElement.size(bbox.w + maxStroke, bbox.h + maxStroke).transform(
@@ -416,8 +455,22 @@ export class NodeSymbolComponent extends NodeComponent {
 		} else if (this.colorProperty?.value) {
 			data.color = this.colorProperty.value.toRgb()
 		}
+		if (this.cornerSigns && Object.values(this.cornerSigns.value).some(Boolean)) {
+			data.corners = { ...this.cornerSigns.value }
+		}
 
 		return data
+	}
+
+	/** Include overflowing corner signs in the selection box when any of them is shown. */
+	private junctionViewBox(): SVG.Box {
+		const box = this.componentVariant.viewBox
+		if (!this.cornerSigns || !Object.values(this.cornerSigns.value).some(Boolean)) {
+			return box
+		}
+		const step = 96 / 2.54 / 4
+		const pad = 1.25 * step + 6
+		return new SVG.Box(-pad, -pad, pad * 2, pad * 2)
 	}
 
 	public toTikzString(): string {
@@ -447,6 +500,10 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.fillColorProperty.value = new SVG.Color(saveObject.color)
 		} else if (saveObject.color && this.colorProperty) {
 			this.colorProperty.value = new SVG.Color(saveObject.color)
+		}
+		if (this.cornerSigns) {
+			this.cornerSigns.value = { ...emptyJunctionCorners(), ...saveObject.corners }
+			this.syncJunctionCorners()
 		}
 		this.update()
 		this.updateTheme()

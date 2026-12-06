@@ -23,6 +23,7 @@ export * from "./properties/sliderProperty"
 export * from "./properties/sectionHeaderProperty"
 export * from "./properties/colorProperty"
 export * from "./properties/radioButtonProperty"
+export * from "./properties/cornerSignsProperty"
 //mixins
 export * from "./mixins/fillable"
 export * from "./mixins/strokable"

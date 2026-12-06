@@ -114,8 +114,9 @@ Manual rotation/reflection remains available after placement. Source bodies are 
 0.4 pt strokes. Property switches have white rows and distinct off/on/mixed states.
 
 Components includes only the voltmeter and ammeter from the former instrument library, only the
-open-circle node and jump-over junction from wiring, and only a buffer and a standard op amp from
-amplifiers. Meters match source sizing and keep A/V marks upright; junction terminals and the buffer
+open-circle node, jump-over junction, and summing and multiplying junctions from wiring, and only a
+buffer and a standard op amp from amplifiers. Summing and multiplying junctions are 0.5 cm circles
+with a Computer Modern plus or times; a Signs pad places plus or minus at each of the four corners. Meters match source sizing and keep A/V marks upright; junction terminals and the buffer
 and op amp connection points sit on the default quarter-centimeter grid. RF is limited to antenna,
 impedance, a stretchable t-line barrel matching the stub width, and stub. Antenna is a triangle with
 optional sending or receiving waves.

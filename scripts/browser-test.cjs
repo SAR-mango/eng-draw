@@ -438,6 +438,7 @@ async function main() {
 			"Diode",
 			"Inductor",
 			"Jump-over junction",
+			"Multiplying junction",
 			"NMOS",
 			"NPN",
 			"Operational amplifier",
@@ -447,6 +448,7 @@ async function main() {
 			"SPDT",
 			"SPST",
 			"Sinusoidal voltage source",
+			"Summing junction",
 			"Unconnected terminal",
 			"Voltage source",
 			"Voltmeter",
@@ -634,6 +636,23 @@ async function main() {
 		await page.mouse.click(280, 280)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(280, 280)) >= 4)
+		await pick("Summing junction")
+		await page.mouse.click(760, 280)
+		await page.keyboard.press("Escape")
+		if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
+		await page.mouse.click(760, 280)
+		const signs = page.locator("#properties").getByRole("group", { name: "Corner signs" })
+		assert.ok(await signs.isVisible())
+		await signs.getByRole("button", { name: "Upper left plus" }).click()
+		assert.equal(await signs.getByRole("button", { name: "Upper left plus" }).getAttribute("aria-pressed"), "true")
+		assert.ok((await snapCountWhileDragging(760, 280)) >= 4)
+		await pick("Multiplying junction")
+		await page.mouse.click(760, 430)
+		await page.keyboard.press("Escape")
+		await page.mouse.click(760, 430)
+		assert.ok(await page.locator("#properties").getByRole("group", { name: "Corner signs" }).isVisible())
+		await page.screenshot({ path: path.join(output, "junction-corners.png") })
+		assert.ok((await snapCountWhileDragging(760, 430)) >= 4)
 		await pick("NPN")
 		await page.mouse.click(520, 280)
 		await page.keyboard.press("Escape")
@@ -676,7 +695,9 @@ async function main() {
 		assert.ok(await properties.getByText("Waves", { exact: true }).isVisible())
 		assert.equal(await properties.locator("select").first().inputValue(), "none")
 		await page.screenshot({ path: path.join(output, "snap-terminals.png") })
-		console.log("PASS: Grid terminal highlights, SPDT leads, switch/antenna properties and stretched t-line.")
+		console.log(
+			"PASS: Grid terminal highlights, SPDT leads, switch/antenna properties, junctions and stretched t-line."
+		)
 
 		await page.locator("#exportPNGButton").click()
 		await exportDialogReady()

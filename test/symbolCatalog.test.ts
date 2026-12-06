@@ -125,7 +125,7 @@ test("grounds and supplies are limited to three tailless grounds and three suppl
 test("meter and wiring choices merge into Components", () => {
 	for (const [group, names] of [
 		["Instruments", ["ammeter", "voltmeter"]],
-		["Wiring", ["ocirc", "jump crossing"]],
+		["Wiring", ["ocirc", "jump crossing", "summing junction", "multiplying junction"]],
 	] as const)
 		for (const name of names) {
 			assert.ok(symbolInPicker(entry(name, group)))
