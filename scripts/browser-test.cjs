@@ -770,26 +770,29 @@ async function main() {
 		assert.ok((await snapCountWhileDragging(520, 430)) >= 2)
 		const selectionSize = async (x, y) => {
 			await page.mouse.click(x, y)
-			return page.evaluate(({ x, y }) => {
-				const boxes = [...document.querySelectorAll("#canvas rect.selectionElement")]
-					.filter((el) => getComputedStyle(el).display !== "none")
-					.map((el) => {
-						const r = el.getBoundingClientRect()
-						return {
-							w: Number(el.getAttribute("width")),
-							h: Number(el.getAttribute("height")),
-							left: r.left,
-							right: r.right,
-							top: r.top,
-							bottom: r.bottom,
-						}
-					})
-				return (
-					boxes.find((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) ||
-					boxes.at(-1) ||
-					null
-				)
-			}, { x, y })
+			return page.evaluate(
+				({ x, y }) => {
+					const boxes = [...document.querySelectorAll("#canvas rect.selectionElement")]
+						.filter((el) => getComputedStyle(el).display !== "none")
+						.map((el) => {
+							const r = el.getBoundingClientRect()
+							return {
+								w: Number(el.getAttribute("width")),
+								h: Number(el.getAttribute("height")),
+								left: r.left,
+								right: r.right,
+								top: r.top,
+								bottom: r.bottom,
+							}
+						})
+					return (
+						boxes.find((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) ||
+						boxes.at(-1) ||
+						null
+					)
+				},
+				{ x, y }
+			)
 		}
 		const bufferBox = await selectionSize(520, 430)
 		await page.screenshot({ path: path.join(output, "buffer-bbox.png") })
@@ -826,7 +829,24 @@ async function main() {
 		await pick("Antenna")
 		await page.mouse.click(700, 430)
 		await page.keyboard.press("Escape")
-		await page.mouse.click(700, 400)
+		const antennaHit = await page.evaluate(() => {
+			const use = [...document.querySelectorAll("#canvas use")].find((node) =>
+				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_bareantenna")
+			)
+			const box = use.getBoundingClientRect()
+			const paths = [...document.querySelector("#node_bareantenna").querySelectorAll("path")].map(
+				(path) => path.getAttribute("d") || ""
+			)
+			const resistor = document.querySelector("#path_american-resistor path")?.getAttribute("d") || ""
+			const impedance = document.querySelector("#path_generic path")?.getAttribute("d") || ""
+			return { x: box.x + box.width / 2, y: box.y + box.height / 2, paths, resistor, impedance }
+		})
+		assert.equal(antennaHit.paths.length, 1)
+		assert.ok(antennaHit.paths[0].includes("L0 0"), antennaHit.paths[0])
+		assert.ok(!antennaHit.paths.some((d) => /^M0 0V/.test(d)), "antenna still has a mast")
+		assert.ok(antennaHit.impedance.includes("H9.4488188976V3.7795"))
+		assert.ok(antennaHit.resistor.includes("9.449"))
+		await page.mouse.click(antennaHit.x, antennaHit.y)
 		assert.ok(await properties.getByText("Waves", { exact: true }).isVisible())
 		assert.equal(await properties.locator("select").first().inputValue(), "none")
 		await page.screenshot({ path: path.join(output, "snap-terminals.png") })

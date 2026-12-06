@@ -112,17 +112,28 @@ test("t-line and stub share the narrower barrel and 0.4 pt strokes", () => {
 	near(Number(shapes.tline.pins[1].x), 2 * step, "tline end")
 })
 
-test("antenna is a triangle with optional sending or receiving waves", () => {
+test("antenna is a tailless triangle with the feed at the tip", () => {
 	assert.equal(shapes.bareantenna.waves, 0)
 	assert.equal(shapes.bareTXantenna.waves, 3)
 	assert.equal(shapes.bareRXantenna.waves, 3)
-	assert.ok(shapes.bareantenna.paths[1].includes("L0 "))
-	assert.ok(onGrid(shapes.bareantenna.pins.find((pin) => pin.name === "top").y))
+	for (const name of ["bareantenna", "bareTXantenna", "bareRXantenna"]) {
+		assert.ok(Math.abs(shapes[name].widths[0] - (0.4 * 96) / 72) < 1e-8, name)
+		assert.deepEqual(shapes[name].mid, ["0", "0"])
+		assert.equal(shapes[name].pins.length, 1)
+		assert.equal(shapes[name].pins[0].name, "center")
+		assert.ok(!shapes[name].paths.some((d) => /^M0 0V/.test(d)), `${name} has a mast`)
+		assert.ok(shapes[name].paths[0].includes("L0 0"), `${name} tip is not at the origin`)
+		for (const pin of shapes[name].pins) {
+			assert.ok(onGrid(pin.x) && onGrid(pin.y), `${name} ${pin.name}`)
+		}
+	}
 })
 
-test("impedance is a 0.4 pt rectangle on the grid", () => {
+test("impedance matches the compact resistor size", () => {
 	assert.ok(Math.abs(shapes.generic.widths[0] - (0.4 * 96) / 72) < 1e-8)
-	const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6)
-	near(Number(shapes.generic.pins[0].x), -2 * step)
-	near(Number(shapes.generic.pins[1].x), 2 * step)
+	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
+	near(Number(shapes.generic.pins[0].x), -step, "start")
+	near(Number(shapes.generic.pins[1].x), step, "end")
+	assert.ok(shapes.generic.paths[0].startsWith("M-9.4488188976 -3.7795"))
+	assert.ok(shapes.generic.paths[0].includes("H9.4488188976V3.7795"))
 })

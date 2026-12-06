@@ -1099,6 +1099,16 @@ export class MainController {
 				bottom = Math.max(box.y2, center.y + tail)
 			box = new SVG.Box(box.x, top, box.width, bottom - top)
 		}
+		if (["bareantenna", "bareTXantenna", "bareRXantenna"].includes(symbol.tikzName)) {
+			const step = 96 / 2.54 / 4
+			const center = variant.mid
+			art.line(center.x, center.y, center.x, center.y + step)
+				.stroke({ color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" })
+				.attr("data-preview-tail", true)
+			const top = Math.min(box.y, center.y),
+				bottom = Math.max(box.y2, center.y + step)
+			box = new SVG.Box(box.x, top, box.width, bottom - top)
+		}
 
 		if (!symbol.isNodeSymbol && symbol.groupName !== "Sources and generators") {
 			const start = variant.pins.find((pin) => pin.name === "START")?.point.add(variant.mid)
