@@ -43,6 +43,7 @@ for c in r.findall('.//s:component',ns):
    'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],
    'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')],
    'schmitt':any(e.get('data-schmitt') for e in s.iter()),
+   'bubble':next((float(e.get('r')) for e in s.iter() if e.tag.endswith('circle') and e.get('r')), None),
    'bin':[p.get('name') for p in v.findall('s:pin',ns) if (p.get('name') or '').startswith('bin') or p.get('name') in ('bout','up','down')],
   })
  result[tikz]={'options':options,'variants':variants}
@@ -56,6 +57,7 @@ print(json.dumps(result))
 const step = 96 / 2.54 / 4
 const stroke = (0.4 * 96) / 72
 const onGrid = (value) => Math.abs(value / step - Math.round(value / step)) < 1e-6
+const onHalfGrid = (value) => Math.abs(value / (step / 2) - Math.round(value / (step / 2))) < 1e-6
 
 test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt strokes", () => {
 	assert.equal(Object.keys(shapes).length, names.length)
@@ -76,24 +78,36 @@ test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt stroke
 			)
 			assert.deepEqual(variant.bin, [], name)
 			for (const pin of variant.pins) {
-				assert.ok(onGrid(Number(pin.x || 0)) && onGrid(Number(pin.y || 0)), `${name} ${pin.name}`)
+				const x = Number(pin.x || 0)
+				const y = Number(pin.y || 0)
+				assert.ok(onGrid(x), `${name} ${pin.name} x`)
+				if (name.startsWith("ieeestd ") && name.includes("port") && pin.name.startsWith("in ")) {
+					assert.ok(onHalfGrid(y), `${name} ${pin.name} y`)
+				} else {
+					assert.ok(onGrid(y), `${name} ${pin.name} y`)
+				}
 			}
 		}
 	}
 })
 
-test("AND, NAND, buffer and sequential terminals use the shared ±3g leads", () => {
+test("IEEE 2-input pins use CircuiTikZ spacing; sequential terminals stay at ±3g", () => {
 	const pin = (name, id) => shapes[name].variants[0].pins.find((item) => item.name === id)
 	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
-	near(Number(pin("ieeestd and port", "in 1").x), -3 * step, "and in")
-	near(Number(pin("ieeestd and port", "in 1").y), -step, "and in y")
-	near(Number(pin("ieeestd and port", "out").x), 3 * step, "and out")
-	near(Number(pin("ieeestd nand port", "out").x), 3 * step, "nand out")
-	near(Number(pin("ieeestd buffer port", "in").x), -3 * step, "buffer in")
-	near(Number(pin("ieeestd not port", "out").x), 3 * step, "not out")
+	near(Number(pin("ieeestd and port", "in 1").x), -2 * step, "and in")
+	near(Number(pin("ieeestd and port", "in 1").y), -step / 2, "and in y")
+	near(Number(pin("ieeestd and port", "in 2").y) - Number(pin("ieeestd and port", "in 1").y), step, "and spacing")
+	near(Number(pin("ieeestd and port", "out").x), 2 * step, "and out")
+	near(Number(pin("ieeestd nand port", "out").x), 2 * step, "nand out")
+	near(Number(pin("ieeestd buffer port", "in").x), -2 * step, "buffer in")
+	near(Number(pin("ieeestd not port", "out").x), 2 * step, "not out")
 	near(Number(pin("flipflop SR", "pin 1").y), -step, "sr s")
 	near(Number(pin("flipflop JK", "pin 2").x), -3 * step, "jk clk")
 	near(Number(pin("latch SR", "pin 6").x), 3 * step, "latch q")
 	assert.equal(pin("ieeestd and port", "bin 1"), undefined)
 	assert.equal(pin("ieeestd buffer port", "up"), undefined)
+	near(shapes["ieeestd nand port"].variants[0].bubble, 0.2 * step, "nand bubble")
+	near(shapes["ieeestd not port"].variants[0].bubble, 0.2 * step, "not bubble")
+	assert.equal(shapes["ieeestd and port"].variants[0].bubble, null)
+	assert.equal(shapes["ieeestd buffer port"].variants[0].bubble, null)
 })

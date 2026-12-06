@@ -3,15 +3,20 @@ import { test } from "node:test"
 import { gridStep } from "../src/scripts/utils/rfGeometry.ts"
 import {
 	clampIeeeGateInputs,
+	ieeeBufferNotLayout,
+	ieeeGateBubbleR,
+	ieeeGateHalfHeight,
 	ieeeGateInputMax,
 	ieeeGateInputMin,
 	ieeeGateInputYs,
 	ieeeGateKind,
 	ieeeGateLayout,
+	ieeeGatePinX,
 	isMultiInputIeeeGate,
 } from "../src/scripts/utils/ieeeGateGeometry.ts"
 
 const onGrid = (value: number) => Math.abs(value / gridStep - Math.round(value / gridStep)) < 1e-6
+const onHalfGrid = (value: number) => Math.abs(value / (gridStep / 2) - Math.round(value / (gridStep / 2))) < 1e-6
 
 test("only AND/OR/NAND/NOR/XOR/XNOR grow with input count", () => {
 	assert.equal(isMultiInputIeeeGate("ieeestd and port"), true)
@@ -30,49 +35,63 @@ test("input count defaults to 2 and clamps to 8", () => {
 	assert.equal(clampIeeeGateInputs(Number.NaN), 2)
 })
 
-test("two-input AND matches the authored IEEE body, pins and viewBox", () => {
+test("two-input AND matches CircuiTikZ IEEE size: 1g pin spacing and ±2g leads", () => {
 	const layout = ieeeGateLayout("ieeestd and port", 2)
 	assert.ok(layout)
 	assert.equal(layout.inputs, 2)
-	assert.equal(layout.halfHeight, 2 * gridStep)
-	assert.match(
-		layout.svg,
-		new RegExp(
-			`M-18\\.8976377953 -18\\.8976377953H0A18\\.8976377953 18\\.8976377953 0 0 1 0 18\\.8976377953H-18\\.8976377953Z`
-		)
-	)
+	assert.equal(layout.halfHeight, gridStep)
+	assert.equal(layout.pins[1].y - layout.pins[0].y, gridStep)
 	assert.deepEqual(
 		layout.pins.map((pin) => [pin.name, pin.x, pin.y]),
 		[
-			["in 1", -3 * gridStep, -gridStep],
-			["in 2", -3 * gridStep, gridStep],
-			["out", 3 * gridStep, 0],
+			["in 1", -ieeeGatePinX, -gridStep / 2],
+			["in 2", -ieeeGatePinX, gridStep / 2],
+			["out", ieeeGatePinX, 0],
 		]
 	)
-	assert.ok(Math.abs(layout.viewBox.x - (-3 * gridStep - 0.3)) < 1e-9)
-	assert.ok(Math.abs(layout.viewBox.y - (-2 * gridStep - 0.3)) < 1e-9)
+	assert.match(layout.svg, /M-11\.8110236220 -9\.4488188976H2\.3622047244A9\.4488188976 9\.4488188976/)
 	assert.ok(!layout.svg.includes("data-schmitt"))
 })
 
-test("two-input OR and XOR input leads meet the authored curves", () => {
+test("two-input OR uses the shallower CircuiTikZ IEEE shield, not the ±3g rebuild cubics", () => {
 	const orGate = ieeeGateLayout("ieeestd or port", 2)
 	const xorGate = ieeeGateLayout("ieeestd xor port", 2)
 	assert.ok(orGate && xorGate)
-	assert.match(orGate.svg, /H-11\.8209666121/)
-	assert.match(xorGate.svg, /H-16\.5453760609/)
+	assert.ok(!orGate.svg.includes("C1.8897637795"))
+	assert.ok(!orGate.svg.includes("M-18.8976377953 -18.8976377953"))
+	assert.match(orGate.svg, /C-10\.8729448819/)
+	assert.match(xorGate.svg, /M-15\.4397480315/)
 })
 
-test("NAND keeps a 0.5g inversion bubble at the output pin", () => {
+test("NAND inversion bubble stays the CircuiTikZ IEEE radius, not 0.5g", () => {
 	const layout = ieeeGateLayout("ieeestd nand port", 5)
 	assert.ok(layout)
 	assert.match(layout.svg, /<circle class="fillable"/)
-	assert.match(layout.svg, new RegExp(`cx="23\\.6220472441"`))
-	assert.match(layout.svg, new RegExp(`r="4\\.7244094488"`))
+	assert.match(layout.svg, new RegExp(`r="${ieeeGateBubbleR.toFixed(10)}"`))
+	assert.ok(ieeeGateBubbleR < 0.25 * gridStep)
 	assert.equal(layout.pins.at(-1)?.name, "out")
-	assert.equal(layout.pins.at(-1)?.x, 3 * gridStep)
+	assert.equal(layout.pins.at(-1)?.x, ieeeGatePinX)
 })
 
-test("input pins stay on the quarter-centimeter grid from 2 through 8", () => {
+test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle", () => {
+	const buffer = ieeeBufferNotLayout(false)
+	const notGate = ieeeBufferNotLayout(true)
+	assert.equal(buffer.halfHeight, 1.25 * gridStep)
+	assert.ok(buffer.halfHeight < 2 * gridStep)
+	assert.match(buffer.svg, /M-10\.3937007874 -11\.8110236220L10\.3937007874 0 -10\.3937007874 11\.8110236220Z/)
+	assert.deepEqual(
+		buffer.pins.map((pin) => [pin.name, pin.x, pin.y]),
+		[
+			["in", -ieeeGatePinX, 0],
+			["out", ieeeGatePinX, 0],
+		]
+	)
+	assert.match(notGate.svg, /<circle class="fillable"/)
+	assert.match(notGate.svg, new RegExp(`r="${ieeeGateBubbleR.toFixed(10)}"`))
+	assert.ok(!buffer.svg.includes("<circle"))
+})
+
+test("input pins follow 1g IEEE spacing from 2 through 8", () => {
 	for (const name of [
 		"ieeestd and port",
 		"ieeestd or port",
@@ -89,16 +108,22 @@ test("input pins stay on the quarter-centimeter grid from 2 through 8", () => {
 				layout.pins.slice(0, n).map((pin) => pin.y),
 				ieeeGateInputYs(n)
 			)
-			assert.equal(layout.halfHeight, n * gridStep)
+			assert.equal(layout.halfHeight, ieeeGateHalfHeight(n))
 			for (const pin of layout.pins) {
-				assert.ok(onGrid(pin.x) && onGrid(pin.y), `${name} ${n} ${pin.name}`)
+				assert.ok(onGrid(pin.x), `${name} ${n} ${pin.name} x`)
+				assert.ok(onHalfGrid(pin.y), `${name} ${n} ${pin.name} y`)
+				if (n % 2 === 1) assert.ok(onGrid(pin.y), `${name} ${n} ${pin.name} odd y`)
 			}
 			if (n === 3) assert.match(layout.svg, /data-schmitt="true"/)
 			else assert.ok(!layout.svg.includes("data-schmitt"))
 		}
 	}
 	assert.deepEqual(
+		ieeeGateInputYs(2),
+		[-0.5, 0.5].map((step) => step * gridStep)
+	)
+	assert.deepEqual(
 		ieeeGateInputYs(8),
-		[-7, -5, -3, -1, 1, 3, 5, 7].map((step) => step * gridStep)
+		[-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5].map((step) => step * gridStep)
 	)
 })
