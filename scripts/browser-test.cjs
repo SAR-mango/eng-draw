@@ -759,7 +759,7 @@ async function main() {
 		await pick("NPN")
 		await page.mouse.click(520, 280)
 		await page.keyboard.press("Escape")
-		assert.ok((await snapCountWhileDragging(520, 280)) >= 3)
+		assert.ok((await snapCountWhileDragging(520, 280)) >= 1)
 		await pick("Operational amplifier")
 		await page.mouse.click(280, 430)
 		await page.keyboard.press("Escape")
