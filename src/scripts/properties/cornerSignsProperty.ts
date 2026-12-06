@@ -74,7 +74,10 @@ export class CornerSignsProperty extends EditableProperty<JunctionCornerSigns> {
 			const button = document.createElement("button")
 			button.type = "button"
 			button.classList.add("corner-signs-btn")
-			button.textContent = sign === "+" ? "+" : "−"
+			button.innerHTML =
+				sign === "+" ?
+					`<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-4.2v8.4M-4.2 0h8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
+				:	`<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M-4.2 0h8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
 			button.setAttribute("aria-label", `${label} ${sign === "+" ? "plus" : "minus"}`)
 			button.setAttribute("aria-pressed", "false")
 			button.addEventListener("click", () => {
