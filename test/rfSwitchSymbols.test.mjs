@@ -10,13 +10,14 @@ const shapes = JSON.parse(
 			`
 import json,xml.etree.ElementTree as E
 r=E.parse('src/data/symbols.svg').getroot(); ns={'s':r.tag.split('}')[0][1:]};ids={e.get('id'):e for e in r.iter()};result={}
-wanted=['spdt','cute spdt down','cute spdt up arrow','bareantenna','bareTXantenna','bareRXantenna','tline','tlinestub','generic']
+wanted=['spdt','cute spdt down','cute spdt up arrow','cute spdt down arrow','normal open switch','normal closed switch','closing switch','bareantenna','bareTXantenna','bareRXantenna','tline','tlinestub','generic']
 for c in r.findall('.//s:component',ns):
  if c.get('tikz') not in wanted: continue
  v=c.find('s:variant',ns);s=ids[v.get('for')]
  result[c.get('tikz')]={
   'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],
   'paths':[e.get('d') for e in s.findall('.//s:path',ns)],
+  'circles':[dict(e.attrib) for e in s.findall('.//s:circle',ns)],
   'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width') and e.get('data-latex-glyph') is None],
   'waves':len(s.findall('.//*[@data-antenna-waves]')),
   'barrel':[e.get('d') for e in s.findall('.//*[@data-tline-barrel]')],
@@ -39,13 +40,64 @@ test("SPDT leads land on the quarter-centimeter grid", () => {
 		for (const pin of shapes[name].pins) {
 			assert.ok(onGrid(pin.x) && onGrid(pin.y), `${name} ${pin.name}`)
 		}
-		const near = (actual, expected, label) =>
-			assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
+		const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
 		near(Number(shapes[name].pins.find((pin) => pin.name === "in").x), -2 * step, `${name} in`)
 		near(Number(shapes[name].pins.find((pin) => pin.name === "out 1").y), -step, `${name} out 1`)
 		near(Number(shapes[name].pins.find((pin) => pin.name === "out 2").y), step, `${name} out 2`)
 	}
-	assert.ok(shapes["cute spdt up arrow"].paths.some((d) => d.includes("C")))
+	const arrow = shapes["cute spdt up arrow"]
+	assert.ok(
+		arrow.paths.some((d) => d.includes("A")),
+		"SPDT arrow is an arc"
+	)
+	assert.ok(!arrow.paths.some((d) => /\bC\b/.test(d)), "SPDT arrow is not the old cubic")
+	const arcRight = Math.max(
+		...arrow.paths.filter((d) => d.includes("A")).flatMap((d) => (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number))
+	)
+	assert.ok(arcRight < 2 * step, `SPDT arrow stays left of the throw pins: ${arcRight}`)
+})
+
+const ocirc = (96 / 2.54) * 0.05
+const nearDot = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-5, `${label}: ${actual}`)
+
+test("SPDT has open contact dots at the pivot and both throws", () => {
+	for (const name of ["spdt", "cute spdt down", "cute spdt up arrow", "cute spdt down arrow"]) {
+		const dots = shapes[name].circles.filter((c) => c["data-contact-dot"] === "true")
+		assert.equal(dots.length, 3, name)
+		for (const dot of dots) {
+			nearDot(Number(dot.r), ocirc, `${name} r`)
+			assert.equal(dot.fill, "#fff", name)
+		}
+		const at = (x, y) => dots.some((d) => Math.abs(Number(d.cx) - x) < 1e-6 && Math.abs(Number(d.cy) - y) < 1e-6)
+		assert.ok(at(0, 0), `${name} pivot`)
+		assert.ok(at(step, -step), `${name} upper throw`)
+		assert.ok(at(step, step), `${name} lower throw`)
+	}
+})
+
+test("SPST has open contact dots at both terminals", () => {
+	for (const name of ["normal open switch", "normal closed switch", "closing switch"]) {
+		const dots = shapes[name].circles.filter((c) => c["data-contact-dot"] === "true")
+		assert.equal(dots.length, 2, name)
+		const midX = Number(shapes[name].mid[0])
+		const midY = Number(shapes[name].mid[1])
+		const start = shapes[name].pins.find((pin) => pin.name === "START")
+		const end = shapes[name].pins.find((pin) => pin.name === "END")
+		const expected = [
+			[midX + Number(start.x || 0), midY + Number(start.y || 0)],
+			[midX + Number(end.x || 0), midY + Number(end.y || 0)],
+		]
+		for (const [x, y] of expected) {
+			assert.ok(
+				dots.some((d) => Math.abs(Number(d.cx) - x) < 1e-4 && Math.abs(Number(d.cy) - y) < 1e-4),
+				`${name} missing dot at ${x},${y}`
+			)
+		}
+		for (const dot of dots) {
+			nearDot(Number(dot.r), ocirc, `${name} r`)
+			assert.equal(dot.fill, "#fff", name)
+		}
+	}
 })
 
 test("t-line and stub share the narrower barrel and 0.4 pt strokes", () => {

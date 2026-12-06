@@ -14426,13 +14426,13 @@
 			</g>
 		</symbol>
 		<symbol id="node_buffer" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 0H-18.8976377953M18.8976377953 0H28.3464566929"/></g></symbol>
-		<symbol id="node_spdt" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/></g></symbol>
-		<symbol id="node_cute-spdt-up" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/></g></symbol>
-		<symbol id="node_cute-spdt-mid" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/></g></symbol>
-		<symbol id="node_cute-spdt-down" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 9.4488188976"/></g></symbol>
-		<symbol id="node_cute-spdt-up-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><path d="M2.2 7.4C 10 2 10 -2 2.2 -7.4" data-switch-arrow="true"/><path d="M0.5 -6.2L2.2 -7.4L3.9 -6.2Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
-		<symbol id="node_cute-spdt-mid-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><path d="M2.2 7.4C 10 2 10 -2 2.2 -7.4" data-switch-arrow="true"/><path d="M0.5 -6.2L2.2 -7.4L3.9 -6.2Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
-		<symbol id="node_cute-spdt-down-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 9.4488188976"/><path d="M2.2 -7.4C 10 -2 10 2 2.2 7.4" data-switch-arrow="true"/><path d="M0.5 6.2L2.2 7.4L3.9 6.2Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
+		<symbol id="node_spdt" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/></g></symbol>
+		<symbol id="node_cute-spdt-up" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/></g></symbol>
+		<symbol id="node_cute-spdt-mid" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/></g></symbol>
+		<symbol id="node_cute-spdt-down" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/></g></symbol>
+		<symbol id="node_cute-spdt-up-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><path d="M13.5 5.5A6 6 0 0 0 13.5 -5.5" data-switch-arrow="true"/><path d="M13.5 -5.5L16.1596 -5.595L15.2404 -3.4867Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
+		<symbol id="node_cute-spdt-mid-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><path d="M13.5 5.5A6 6 0 0 0 13.5 -5.5" data-switch-arrow="true"/><path d="M13.5 -5.5L16.1596 -5.595L15.2404 -3.4867Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
+		<symbol id="node_cute-spdt-down-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 9.4488188976"/><circle cx="0" cy="0" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="-9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><circle cx="9.4488188976" cy="9.4488188976" r="1.88976378" fill="#fff" data-contact-dot="true"/><path d="M13.5 -5.5A6 6 0 0 1 13.5 5.5" data-switch-arrow="true"/><path d="M13.5 5.5L15.2404 3.4867L16.1596 5.595Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
 		<symbol id="node_proximeter">
 			<g transform="translate(16.40544 16.40544) scale(1) translate(-16.40544 -16.40544)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -17562,7 +17562,7 @@
 			</g>
 		</symbol>
 		<symbol id="path_tline" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-16.0366435797 -5.7219884311H16.0366435797A2.8609942156 5.7219884311 0 0 1 16.0366435797 5.7219884311H-16.0366435797A2.8609942156 5.7219884311 0 0 1 -16.0366435797 -5.7219884311ZM16.0366435797 -5.7219884311A2.8609942156 5.7219884311 0 0 0 16.0366435797 5.7219884311" data-tline-barrel="true" class="fillable"/></g></symbol>
-		<symbol id="path_switch">
+		<symbol id="path_switch" overflow="visible">
 			<g transform="translate(9.7913 11.64328) scale(1) translate(-9.7913 -11.64328)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17572,10 +17572,13 @@
 						<path d="M10.97317 15.44383c.41059-1.7124 1.21865-4.79213 2.85018-6.8038-1.96353 1.65347-3.34395 1.60109-5.1765-.19646 1.47436 2.12956 2.04669 5.26166 2.32631 7.00026" stroke="none"/>
 					</g>
 				</g>
+			
+				<circle cx="0.53136" cy="11.64328" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="11.64328" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_closing-switch">
+		<symbol id="path_closing-switch" overflow="visible">
 			<g transform="translate(9.7913 11.64328) scale(1) translate(-9.7913 -11.64328)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17585,10 +17588,13 @@
 						<path d="M10.97317 15.44383c.41059-1.7124 1.21865-4.79213 2.85018-6.8038-1.96353 1.65347-3.34395 1.60109-5.1765-.19646 1.47436 2.12956 2.04669 5.26166 2.32631 7.00026" stroke="none"/>
 					</g>
 				</g>
+			
+				<circle cx="0.53136" cy="11.64328" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="11.64328" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_opening-switch">
+		<symbol id="path_opening-switch" overflow="visible">
 			<g transform="translate(9.7913 11.64327) scale(1) translate(-9.7913 -11.64327)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17598,27 +17604,36 @@
 						<path d="M.53134.53134c1.53841.8569 4.28644 2.46508 5.784 4.57843-1.06314-2.33653-.64065-3.65177 1.5843-4.9321-2.44814.84593-5.61865.55296-7.3683.35368" stroke="none"/>
 					</g>
 				</g>
+			
+				<circle cx="0.53136" cy="11.64327" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="11.64327" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_normal-open-switch">
+		<symbol id="path_normal-open-switch" overflow="visible">
 			<g transform="translate(9.7913 8.4684) scale(1) translate(-9.7913 -8.4684)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<path stroke-width="0.53333333" d="m.53135 8.4684 17.59385-7.93705"/>
+			
+				<circle cx="0.53136" cy="8.46840" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="8.46840" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_normal-closed-switch">
+		<symbol id="path_normal-closed-switch" overflow="visible">
 			<g transform="translate(9.7913 9.79131) scale(1) translate(-9.7913 -9.79131)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
 					<path stroke-width="0.53333333" d="m.53135 9.79131 17.59385-9.25995"/>
 					<path stroke-width="0.53333333" d="M19.05126 9.79131h-7.408v-9.25995"/>
 				</g>
+			
+				<circle cx="0.53136" cy="9.79131" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="9.79131" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_opening-normal-closed-switch">
+		<symbol id="path_opening-normal-closed-switch" overflow="visible">
 			<g transform="translate(10.51767 9.7913) scale(1) translate(-10.51767 -9.7913)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17631,10 +17646,13 @@
 						</g>
 					</g>
 				</g>
+			
+				<circle cx="1.25770" cy="9.79130" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.77762" cy="9.79130" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_closing-normal-closed-switch">
+		<symbol id="path_closing-normal-closed-switch" overflow="visible">
 			<g transform="translate(9.7913 9.79131) scale(1) translate(-9.7913 -9.79131)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17647,10 +17665,13 @@
 						</g>
 					</g>
 				</g>
+			
+				<circle cx="0.53136" cy="9.79131" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="9.79131" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_opening-normal-open-switch">
+		<symbol id="path_opening-normal-open-switch" overflow="visible">
 			<g transform="translate(10.51767 9.7913) scale(1) translate(-10.51767 -9.7913)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17663,10 +17684,13 @@
 						</g>
 					</g>
 				</g>
+			
+				<circle cx="1.25770" cy="9.79130" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.77762" cy="9.79130" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_closing-normal-open-switch">
+		<symbol id="path_closing-normal-open-switch" overflow="visible">
 			<g transform="translate(9.7913 9.79131) scale(1) translate(-9.7913 -9.79131)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
 				<g stroke-width="0.53333333">
@@ -17679,6 +17703,9 @@
 						</g>
 					</g>
 				</g>
+			
+				<circle cx="0.53136" cy="9.79131" r="1.88976378" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="9.79131" r="1.88976378" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
@@ -30099,7 +30126,7 @@
 			</variant>
 		</component>
 		<component type="node" display="Buffer" tikz="buffer" group="Amplifiers" class="amplifiers" fillable="True"><variant x="0" y="0" viewBox="-28.6464566929 -19.1976377953 57.2929133858 38.3952755906" for="node_buffer"><pin name="in" x="-28.3464566929" y="0"/><pin name="out" x="28.3464566929" y="0"/></variant></component>
-		<component type="node" display="SPDT" tikz="spdt" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -10.4488188976 39.7952755906 20.8976377953" for="node_spdt"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
+		<component type="node" display="SPDT" tikz="spdt" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -12.4488188976 39.7952755906 24.8976377953" for="node_spdt"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
 		<component type="node" display="Cute SPDT up" tikz="cute spdt up" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-up"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
@@ -32046,7 +32073,7 @@
 		<component type="path" display="Transmission line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True"><variant x="0" y="0" viewBox="-19.8976377953 -6.7219884311 39.7952755906 13.4439768623" for="path_tline"><pin name="START" x="-18.8976377953"/><pin name="END" x="18.8976377953"/></variant>
 		</component>
 		<component type="path" display="Switch" tikz="switch" group="Switches, buttons and jumpers" shape="cspstshape" class="switches">
-			<variant x="9.7913" y="11.64328" viewBox="0 0 19.31689 15.97513" for="path_switch">
+			<variant x="9.7913" y="11.64328" viewBox="-2.5 -2.5 24.31689 20.97513" for="path_switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
@@ -32054,7 +32081,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Closing switch" tikz="closing switch" group="Switches, buttons and jumpers" shape="cspstshape" class="switches">
-			<variant x="9.7913" y="11.64328" viewBox="0 0 19.31689 15.97513" for="path_closing-switch">
+			<variant x="9.7913" y="11.64328" viewBox="-2.5 -2.5 24.31689 20.97513" for="path_closing-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
@@ -32062,7 +32089,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Opening switch" tikz="opening switch" group="Switches, buttons and jumpers" shape="ospstshape" class="switches">
-			<variant x="9.7913" y="11.64327" viewBox="0 0 19.31689 14.1041" for="path_opening-switch">
+			<variant x="9.7913" y="11.64327" viewBox="-2.5 -2.5 24.31689 19.1041" for="path_opening-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
@@ -32070,7 +32097,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Normally open switch" tikz="normal open switch" group="Switches, buttons and jumpers" shape="nosshape" class="switches">
-			<variant x="9.7913" y="8.4684" viewBox="0 0 19.31689 8.9997" for="path_normal-open-switch">
+			<variant x="9.7913" y="8.4684" viewBox="-2.5 -2.5 24.31689 13.9997" for="path_normal-open-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
@@ -32078,7 +32105,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Normally closed switch" tikz="normal closed switch" group="Switches, buttons and jumpers" shape="ncsshape" class="switches">
-			<variant x="9.7913" y="9.79131" viewBox="0 0 19.31689 10.32262" for="path_normal-closed-switch">
+			<variant x="9.7913" y="9.79131" viewBox="-2.5 -2.5 24.31689 15.32262" for="path_normal-closed-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
@@ -32086,7 +32113,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Opening normally closed switch" tikz="opening normal closed switch" group="Switches, buttons and jumpers" shape="oncsshape" class="switches">
-			<variant x="10.51767" y="9.7913" viewBox="0 0 20.04326 11.76974" for="path_opening-normal-closed-switch">
+			<variant x="10.51767" y="9.7913" viewBox="-2.5 -2.5 25.04326 16.76974" for="path_opening-normal-closed-switch">
 				<pin name="START" x="-9.25997"/>
 				<pin name="END" x="9.25995"/>
 				<pin name="left" x="-9.25997"/>
@@ -32094,7 +32121,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Closing normally closed switch" tikz="closing normal closed switch" group="Switches, buttons and jumpers" shape="cncsshape" class="switches">
-			<variant x="9.7913" y="9.79131" viewBox="0 0 19.31689 15.10275" for="path_closing-normal-closed-switch">
+			<variant x="9.7913" y="9.79131" viewBox="-2.5 -2.5 24.31689 20.10275" for="path_closing-normal-closed-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
@@ -32102,7 +32129,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Opening normally open switch" tikz="opening normal open switch" group="Switches, buttons and jumpers" shape="onosshape" class="switches">
-			<variant x="10.51767" y="9.7913" viewBox="0 0 20.04326 11.76974" for="path_opening-normal-open-switch">
+			<variant x="10.51767" y="9.7913" viewBox="-2.5 -2.5 25.04326 16.76974" for="path_opening-normal-open-switch">
 				<pin name="START" x="-9.25997"/>
 				<pin name="END" x="9.25995"/>
 				<pin name="left" x="-9.25997"/>
@@ -32110,7 +32137,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Closing normally open switch" tikz="closing normal open switch" group="Switches, buttons and jumpers" shape="cnosshape" class="switches">
-			<variant x="9.7913" y="9.79131" viewBox="0 0 19.31689 15.10275" for="path_closing-normal-open-switch">
+			<variant x="9.7913" y="9.79131" viewBox="-2.5 -2.5 24.31689 20.10275" for="path_closing-normal-open-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>
