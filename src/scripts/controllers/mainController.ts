@@ -1127,6 +1127,15 @@ export class MainController {
 				box = new SVG.Box(left, box.y, right - left, box.height)
 			}
 		}
+		// Capacitor plates are tall and close; match resistor/inductor preview width so the icon does not fill the cell.
+		if (symbol.tikzName === "capacitor" || symbol.tikzName === "variable capacitor") {
+			const step = 96 / 2.54 / 4
+			const half = 0.75 * step + 6
+			const midX = box.x + box.width / 2
+			if (box.width < 2 * half) {
+				box = new SVG.Box(midX - half, box.y, 2 * half, box.height)
+			}
+		}
 
 		if (symbol.groupName === "Sources and generators") {
 			const center = variant.mid
