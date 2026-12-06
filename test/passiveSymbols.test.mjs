@@ -61,3 +61,11 @@ test("variable passives share the fixed body and add the same clean arrow", () =
 	assert.ok(Math.abs(Math.abs(Number(symbols.capacitor.pins[0].x)) - 0.25 * g) < 1e-6)
 	assert.equal(symbols.capacitor.box[3], 14.8)
 })
+
+test("american inductor coils are looping curls rather than semicircle humps", () => {
+	const d = symbols["american inductor"].paths[0].d
+	assert.match(d, /^M-7\.08661417 0c/)
+	assert.doesNotMatch(d, /\ba[\d.]/)
+	assert.ok((d.match(/c/g) || []).length >= 8, "each coil has an outer bump and an inner reverse curl")
+	assert.match(d, /2\.0798/, "inner curls dip below the lead")
+})
