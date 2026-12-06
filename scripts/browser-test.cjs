@@ -768,6 +768,38 @@ async function main() {
 		await page.mouse.click(520, 430)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(520, 430)) >= 2)
+		const selectionSize = async (x, y) => {
+			await page.mouse.click(x, y)
+			return page.evaluate(({ x, y }) => {
+				const boxes = [...document.querySelectorAll("#canvas rect.selectionElement")]
+					.filter((el) => getComputedStyle(el).display !== "none")
+					.map((el) => {
+						const r = el.getBoundingClientRect()
+						return {
+							w: Number(el.getAttribute("width")),
+							h: Number(el.getAttribute("height")),
+							left: r.left,
+							right: r.right,
+							top: r.top,
+							bottom: r.bottom,
+						}
+					})
+				return (
+					boxes.find((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) ||
+					boxes.at(-1) ||
+					null
+				)
+			}, { x, y })
+		}
+		const bufferBox = await selectionSize(520, 430)
+		await page.screenshot({ path: path.join(output, "buffer-bbox.png") })
+		const opampBox = await selectionSize(280, 430)
+		await page.screenshot({ path: path.join(output, "opamp-bbox.png") })
+		assert.ok(bufferBox && opampBox, "buffer and op amp selection boxes are visible")
+		assert.ok(
+			Math.abs(bufferBox.w - opampBox.w) < 1 && Math.abs(bufferBox.h - opampBox.h) < 1,
+			"op amp selection matches buffer: " + JSON.stringify({ bufferBox, opampBox })
+		)
 		await pick("SPDT")
 		await page.mouse.click(280, 580)
 		await page.keyboard.press("Escape")

@@ -138,12 +138,30 @@ export class ComponentSymbol extends SVG.Symbol {
 					maxStroke = strokeWidth > maxStroke ? strokeWidth : maxStroke
 				})
 
-				// udpate the bbox for a tighter fit
+				// tighter fit from the rendered symbol, ignoring LaTeX glyphs whose font-space
+				// stroke-width would otherwise blow the box out (op amp vs buffer).
+				const glyphs = Array.from(symbol.node.querySelectorAll("[data-latex-glyph]"))
+				const glyphDisplay = glyphs.map((item) => item.getAttribute("display"))
+				for (const item of glyphs) item.setAttribute("display", "none")
 				let use = CanvasController.instance.canvas.use(symbol.node.id)
 				let usenode = use.node as SVGGraphicsElement
 				const domrect = usenode.getBBox({ stroke: true, markers: true })
+				glyphs.forEach((item, index) => {
+					if (glyphDisplay[index] == null) item.removeAttribute("display")
+					else item.setAttribute("display", glyphDisplay[index])
+				})
 
 				let box = new SVG.Box(domrect.x, domrect.y, domrect.width, domrect.height)
+				const authored = variant.getAttribute("viewBox")
+				if (authored) {
+					const original = new SVG.Box(authored)
+					const inflated =
+						box.x < original.x - 1 ||
+						box.y < original.y - 1 ||
+						box.x + box.w > original.x + original.w + 1 ||
+						box.y + box.h > original.y + original.h + 1
+					if (inflated) box = original
+				}
 
 				variant.setAttribute("viewBox", box.toString())
 				use.remove()
