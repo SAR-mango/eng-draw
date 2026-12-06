@@ -43,6 +43,7 @@ for c in r.findall('.//s:component',ns):
    'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],
    'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')],
    'schmitt':any(e.get('data-schmitt') for e in s.iter()),
+   'clock':sum(1 for e in s.iter() if e.get('data-clock')),
    'bubble':next((float(e.get('r')) for e in s.iter() if e.tag.endswith('circle') and e.get('r')), None),
    'bin':[p.get('name') for p in v.findall('s:pin',ns) if (p.get('name') or '').startswith('bin') or p.get('name') in ('bout','up','down')],
    'stick':[e.get('data-label') for e in s.iter() if e.get('data-label')],
@@ -110,6 +111,7 @@ test("IEEE 2-input pins use CircuiTikZ spacing; sequential terminals stay at ±3
 	near(Number(pin("ieeestd not port", "out").x), 2 * step, "not out")
 	near(Number(pin("flipflop SR", "pin 1").y), -2 * step, "sr s")
 	near(Number(pin("flipflop SR", "pin 3").y), 2 * step, "sr r")
+	near(Number(pin("flipflop SR", "pin 2").y), 0, "sr clock")
 	near(Number(pin("flipflop JK", "pin 2").x), -3 * step, "jk clk")
 	near(Number(pin("flipflop JK", "pin 2").y), 0, "jk clk y")
 	near(Number(pin("latch SR", "pin 6").x), 3 * step, "latch q")
@@ -124,12 +126,27 @@ test("IEEE 2-input pins use CircuiTikZ spacing; sequential terminals stay at ±3
 
 test("flip-flop and latch pin names use LaTeX Computer Modern glyphs", () => {
 	const glyphs = (name) => shapes[name].variants[0].glyphs
-	assert.ok(glyphs("latch").includes("68") && glyphs("latch").includes("CLK"))
+	assert.ok(glyphs("latch").includes("68") && glyphs("latch").includes("69") && !glyphs("latch").includes("CLK"))
 	assert.ok(glyphs("latch SR").includes("83") && glyphs("latch SR").includes("82"))
 	assert.ok(glyphs("latch JK").includes("74") && glyphs("latch JK").includes("69"))
 	assert.ok(glyphs("flipflop SR").includes("83") && glyphs("flipflop SR").includes("82"))
 	assert.ok(glyphs("flipflop D").includes("68") && !glyphs("flipflop D").includes("CLK"))
 	assert.ok(glyphs("flipflop JK").includes("74") && glyphs("flipflop JK").includes("75"))
+})
+
+test("flip-flops have clock triangles and latches have no clock markings", () => {
+	for (const name of ["flipflop SR", "flipflop JK", "flipflop D"]) {
+		for (const variant of shapes[name].variants) {
+			assert.equal(variant.clock, 1, name)
+			assert.ok(!variant.glyphs.includes("CLK"), name)
+		}
+	}
+	for (const name of ["latch", "latch SR", "latch JK"]) {
+		for (const variant of shapes[name].variants) {
+			assert.equal(variant.clock, 0, name)
+			assert.ok(!variant.glyphs.includes("CLK"), name)
+		}
+	}
 })
 
 test("flip-flop and latch rectangles use the CircuiTikZ 2:3 aspect ratio", () => {

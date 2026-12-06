@@ -49,13 +49,15 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 The light-only engineering editor preserves editable SVG compatibility and legacy symbol definitions. Its library is a toolbar transistor dropdown with Passive, Active, Digital, Sources/wiring/switches, and RF flyouts; Junction is a separate toolbar tool. Digital gates use IEEE styling and adjustable input counts; flip-flop and latch types and Schmitt options are available. NPN/PNP use compact CircuiTikZ styling. Detailed symbol dimensions, visual decisions, shortcuts, and earlier changes are recorded in the continuity log and implementation.
 
-The latest recorded validation passed production build, typecheck, 123 unit tests, picker review (42 uncropped previews), and Chromium drawing/export checks. Finished milestones were committed and pushed.
+The latest validation passed production build, typecheck, 122 unit tests, picker review (42 uncropped previews), and Chromium drawing/export checks. The editor is served locally for review.
 
 ## Remaining work and next step
 
-User review is pending for OR-family shields (`.cache/browser-tests/gate-or-2.png`, `gate-or-8.png`, `.cache/picker-review/Digital.png`). Use `--picker` to inspect flyouts and rectangle/ellipse defaults, and `npm run test:browser` for drawing and export checks. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
+User review is pending for the updated gate shapes and sequential symbols. Use `--picker` to inspect flyouts and rectangle/ellipse defaults, and `npm run test:browser` for drawing and export checks. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-06: Matched the toolbar BJT icon to the NPN wire template; put multi-input gate pins on the default grid and curved and widened OR-family bodies as they grow. Added the SR flip-flop clock triangle and relabeled D-latch enable to E. Validation: build, typecheck, 122 tests, picker review (42 previews), general Chromium drawing/save/load/export checks, and an eight-input OR placement passed. Remaining: user visual review; existing saved gate geometry changes on reload, so attached wires may need adjustment. Next: review in the running local editor.
 
 - 2026-12-06: Consolidated the current status and continuity guidance, retaining the existing history. Documentation-only change; validation: checked the diff and whitespace. Remaining: the existing visual review and offline assets work. Next: user review; commit and push this milestone.
 

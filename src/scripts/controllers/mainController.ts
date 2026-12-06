@@ -39,6 +39,7 @@ import {
 	PropertyEditorController,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
+import { ieeeGateLayout } from "../utils/ieeeGateGeometry"
 import {
 	pickerDisplayName,
 	pickerGroupId,
@@ -1081,6 +1082,14 @@ export class MainController {
 
 	/** Draw previews in the symbol's actual coordinates, including upright source terminals. */
 	private renderLibraryIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol) {
+		const gate = ieeeGateLayout(symbol.tikzName, 2)
+		if (gate) {
+			svgIcon.node.innerHTML = gate.svg.replaceAll("currentFill", defaultFill)
+			svgIcon.node.style.color = defaultStroke
+			svgIcon.viewbox(gate.viewBox.x, gate.viewBox.y, gate.viewBox.w, gate.viewBox.h)
+			svgIcon.size(gate.viewBox.w * uiScale, gate.viewBox.h * uiScale)
+			return
+		}
 		const variant = symbol._mapping.values().next().value
 		let box = new SVG.Box(variant.viewBox)
 		const art = svgIcon.group()
@@ -1321,6 +1330,13 @@ export class MainController {
 
 				const svgIcon = SVG.SVG().addTo(addButton)
 				if (this.renderTemplateIcon(svgIcon, symbol)) {
+					if (symbol.tikzName === "npn") {
+						const toolbarIcon = document.querySelector("#addComponentButton svg")
+						if (toolbarIcon) {
+							toolbarIcon.setAttribute("viewBox", svgIcon.node.getAttribute("viewBox"))
+							toolbarIcon.innerHTML = svgIcon.node.innerHTML
+						}
+					}
 					svgIcon.size(Number(svgIcon.width()) * uiScale, Number(svgIcon.height()) * uiScale)
 					continue
 				}

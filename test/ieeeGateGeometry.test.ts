@@ -16,7 +16,6 @@ import {
 } from "../src/scripts/utils/ieeeGateGeometry.ts"
 
 const onGrid = (value: number) => Math.abs(value / gridStep - Math.round(value / gridStep)) < 1e-6
-const onHalfGrid = (value: number) => Math.abs(value / (gridStep / 2) - Math.round(value / (gridStep / 2))) < 1e-6
 
 test("only AND/OR/NAND/NOR/XOR/XNOR grow with input count", () => {
 	assert.equal(isMultiInputIeeeGate("ieeestd and port"), true)
@@ -35,89 +34,48 @@ test("input count defaults to 2 and clamps to 8", () => {
 	assert.equal(clampIeeeGateInputs(Number.NaN), 2)
 })
 
-test("two-input AND matches CircuiTikZ IEEE size: 1g pin spacing and ±2g leads", () => {
+test("two-input AND has symmetric grid-aligned pins and ±2g leads", () => {
 	const layout = ieeeGateLayout("ieeestd and port", 2)
 	assert.ok(layout)
 	assert.equal(layout.inputs, 2)
-	assert.equal(layout.halfHeight, gridStep)
-	assert.equal(layout.pins[1].y - layout.pins[0].y, gridStep)
+	assert.equal(layout.halfHeight, 1.5 * gridStep)
+	assert.equal(layout.pins[1].y - layout.pins[0].y, 2 * gridStep)
 	assert.deepEqual(
 		layout.pins.map((pin) => [pin.name, pin.x, pin.y]),
 		[
-			["in 1", -ieeeGatePinX, -gridStep / 2],
-			["in 2", -ieeeGatePinX, gridStep / 2],
+			["in 1", -ieeeGatePinX, -gridStep],
+			["in 2", -ieeeGatePinX, gridStep],
 			["out", ieeeGatePinX, 0],
 		]
 	)
-	assert.match(layout.svg, /M-11\.8110236220 -9\.4488188976H2\.3622047244A9\.4488188976 9\.4488188976/)
+	assert.match(layout.svg, /M-11\.8110236220 -14\.1732283465H2\.3622047244A9\.4488188976 14\.1732283465/)
 	assert.match(layout.svg, new RegExp(`stroke-width="${strokePx.toFixed(10)}"`))
 	assert.ok(!layout.svg.includes("data-schmitt"))
 })
 
-test("two-input OR uses the shallower CircuiTikZ IEEE shield, not the ±3g rebuild cubics", () => {
-	const orGate = ieeeGateLayout("ieeestd or port", 2)
-	const xorGate = ieeeGateLayout("ieeestd xor port", 2)
-	assert.ok(orGate && xorGate)
-	assert.ok(!orGate.svg.includes("C1.8897637795"))
-	assert.ok(!orGate.svg.includes("M-18.8976377953 -18.8976377953"))
-	assert.match(orGate.svg, /M-5\.2720629921 -9\.4488188976C1\.6686614173 -6\.8031496063/)
-	assert.ok(!orGate.svg.includes("L-13.6255748031"), "no straight top/bottom on the OR shield")
-	assert.ok(!orGate.svg.includes("-9.6437480315"), "no CircuiTikZ near-horizontal shelf control")
-	assert.match(xorGate.svg, /M-7\.0862362205 9\.4488188976C-4\.3336062992/)
-})
-
-test("OR-family left edge stays a curve at every input count", () => {
-	for (const n of [2, 5, 8]) {
-		const orGate = ieeeGateLayout("ieeestd or port", n)
-		assert.ok(orGate)
-		assert.ok(!orGate.svg.includes("L-"), `${n}-input OR has a straight L`)
-		const left = [...orGate.svg.matchAll(/C(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/g)]
-		assert.ok(left.length >= 3, `${n}-input cubics`)
-		const close = left[2]
-		const join = Number(close[5])
-		const control = Number(close[1])
-		assert.ok(control > join, `${n}-input indent ${control} vs join ${join}`)
-		if (n > 2) {
-			const two = ieeeGateLayout("ieeestd or port", 2)
-			const twoClose = [
-				...(two?.svg ?? "").matchAll(/C(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/g),
-			][2]
-			assert.ok(control > Number(twoClose[1]), `${n}-input indent should grow`)
+test("OR-family shields remain curved and inputs reach the outer edge", () => {
+	for (const name of ["or", "nor", "xor", "xnor"]) {
+		for (let n = 2; n <= 8; n++) {
+			const gate = ieeeGateLayout(`ieeestd ${name} port`, n)
+			assert.ok(gate)
+			const d = gate.svg.match(/class="fillable"[^>]*d="([^"]+)"/)?.[1]
+			assert.ok(d)
+			const values = [...d.matchAll(/-?[\d.]+/g)].map(Number)
+			const [x0, y0, x1, y1, x2, y2, x3, y3] = values
+			// A quarter-ellipse has nonzero curvature throughout, even for tall gates.
+			for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+				const dx = 3 * ((1 - t) ** 2 * (x1 - x0) + 2 * (1 - t) * t * (x2 - x1) + t * t * (x3 - x2))
+				const dy = 3 * ((1 - t) ** 2 * (y1 - y0) + 2 * (1 - t) * t * (y2 - y1) + t * t * (y3 - y2))
+				const ddx = 6 * ((1 - t) * (x2 - 2 * x1 + x0) + t * (x3 - 2 * x2 + x1))
+				const ddy = 6 * ((1 - t) * (y2 - 2 * y1 + y0) + t * (y3 - 2 * y2 + y1))
+				assert.ok(Math.abs(dx * ddy - dy * ddx) > 1, `${name} ${n} at ${t}`)
+			}
+			const inputPath = [...gate.svg.matchAll(/M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)/g)].filter(
+				(match) => Math.abs(Number(match[1]) + gate.pins.at(-1)!.x) < 1e-6
+			)
+			assert.equal(inputPath.length, n)
+			for (const match of inputPath) assert.ok(Number(match[3]) > -gate.pins.at(-1)!.x, `${name} ${n} lead`)
 		}
-	}
-})
-
-test("OR-family top and bottom curve off the corners instead of a shelf", () => {
-	const cubicPoint = (
-		t: number,
-		p0x: number,
-		p0y: number,
-		p1x: number,
-		p1y: number,
-		p2x: number,
-		p2y: number,
-		p3x: number,
-		p3y: number
-	) => {
-		const u = 1 - t
-		const a = u * u * u
-		const b = 3 * u * u * t
-		const c = 3 * u * t * t
-		const d = t * t * t
-		return { x: a * p0x + b * p1x + c * p2x + d * p3x, y: a * p0y + b * p1y + c * p2y + d * p3y }
-	}
-	for (const n of [2, 8]) {
-		const orGate = ieeeGateLayout("ieeestd or port", n)
-		assert.ok(orGate)
-		const d = orGate.svg.match(/class="fillable"[^>]*d="([^"]+)"/)?.[1]
-		assert.ok(d, `${n}-input body`)
-		const nums = [...d.matchAll(/-?[\d.]+/g)].map(Number)
-		const point = cubicPoint(0.15, nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], nums[6], nums[7])
-		const half = ieeeGateHalfHeight(n)
-		assert.ok(
-			point.y - nums[1] > 0.08 * half,
-			`${n}-input still has a top shelf at t=0.15: ${point.y} vs ${nums[1]}`
-		)
 	}
 })
 
@@ -174,7 +132,7 @@ test("inverted-gate output leads stop at the bubble rims", () => {
 	assert.match(ieeeGateLayout("ieeestd and port", 2)?.svg ?? "", /M11\.8110236220 0H18\.8976377953/)
 })
 
-test("input pins follow 1g IEEE spacing from 2 through 8", () => {
+test("all gate pins stay on the grid from 2 through 8 inputs", () => {
 	for (const name of [
 		"ieeestd and port",
 		"ieeestd or port",
@@ -187,6 +145,7 @@ test("input pins follow 1g IEEE spacing from 2 through 8", () => {
 			const layout = ieeeGateLayout(name, n, n === 3)
 			assert.ok(layout, name)
 			assert.equal(layout.pins.length, n + 1, `${name} ${n}`)
+			assert.ok(layout.svg.includes(`H${layout.pins.at(-1)!.x.toFixed(10)}`), `${name} ${n} output lead`)
 			assert.deepEqual(
 				layout.pins.slice(0, n).map((pin) => pin.y),
 				ieeeGateInputYs(n)
@@ -194,8 +153,7 @@ test("input pins follow 1g IEEE spacing from 2 through 8", () => {
 			assert.equal(layout.halfHeight, ieeeGateHalfHeight(n))
 			for (const pin of layout.pins) {
 				assert.ok(onGrid(pin.x), `${name} ${n} ${pin.name} x`)
-				assert.ok(onHalfGrid(pin.y), `${name} ${n} ${pin.name} y`)
-				if (n % 2 === 1) assert.ok(onGrid(pin.y), `${name} ${n} ${pin.name} odd y`)
+				assert.ok(onGrid(pin.y), `${name} ${n} ${pin.name} y`)
 			}
 			if (n === 3) assert.match(layout.svg, /data-schmitt="true"/)
 			else assert.ok(!layout.svg.includes("data-schmitt"))
@@ -203,10 +161,10 @@ test("input pins follow 1g IEEE spacing from 2 through 8", () => {
 	}
 	assert.deepEqual(
 		ieeeGateInputYs(2),
-		[-0.5, 0.5].map((step) => step * gridStep)
+		[-1, 1].map((step) => step * gridStep)
 	)
 	assert.deepEqual(
 		ieeeGateInputYs(8),
-		[-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5].map((step) => step * gridStep)
+		[-4, -3, -2, -1, 1, 2, 3, 4].map((step) => step * gridStep)
 	)
 })

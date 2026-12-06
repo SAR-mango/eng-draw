@@ -606,21 +606,16 @@ async function main() {
 				.some((title) => /european/i.test(title))
 		)
 		const menuIcon = await page.locator("#addComponentButton svg").evaluate((svg) => ({
-			d: [...svg.querySelectorAll("path")].map((path) => path.getAttribute("d")),
-			thickBar: [...svg.querySelectorAll('[stroke-width="2"]')].length,
-			stealth: Boolean(svg.querySelector("use[href='#stealth'], use[href=\"#stealth\"]")),
+			viewBox: svg.getAttribute("viewBox"),
+			art: svg.innerHTML,
 		}))
-		assert.deepEqual(menuIcon.d, [
-			"M10 6v12",
-			"M4 12h6",
-			"M10 8 19 4",
-			"M10 16 16.2 19.2",
-			"M13.6 17.4 16.2 19.2 13.4 20.6",
-		])
-		assert.equal(menuIcon.thickBar, 0)
-		assert.equal(menuIcon.stealth, false)
 		await page.locator('.component-menu-item[data-component-group="Active"]').hover()
 		assert.ok(await page.locator('#submenu-Active .libComponent[title="NPN"]').isVisible())
+		const npnIcon = await page.locator('#submenu-Active .libComponent[title="NPN"] svg').evaluate((svg) => ({
+			viewBox: svg.getAttribute("viewBox"),
+			art: svg.innerHTML,
+		}))
+		assert.deepEqual(menuIcon, npnIcon, "toolbar NPN uses the placed-symbol preview geometry")
 		await page.screenshot({ path: path.join(output, "component-menu.png") })
 		await closeComponentMenu()
 		await page.mouse.click(300, 750)

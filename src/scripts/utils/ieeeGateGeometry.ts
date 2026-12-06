@@ -26,7 +26,7 @@ export const ieeeGateInputChoices: { key: string; name: string }[] = Array.from(
 
 /**
  * CircuiTikZ IEEE AND/OR 2-input size, before the ±3g rebuild.
- * Pins at ±2g; 2-input spacing is one minor grid step; inversion bubbles ~0.2g.
+ * Pins lie on minor grid intersections; inversion bubbles are ~0.2g.
  */
 export const ieeeGatePinX = 2 * gridStep
 export const ieeeGateBubbleR = 0.2 * gridStep
@@ -39,16 +39,11 @@ const bufTip = 1.1 * gridStep
 const bufHalf = 1.25 * gridStep
 
 /**
- * IEEE OR, normalized so 2-input half-height is 1. X is in grid steps.
- * Tip and left concavity follow CircuiTikZ IEEE; c1y is pulled off the top so the
- * shield curves from the corners instead of starting with a near-horizontal shelf.
+ * IEEE OR proportions in grid steps. The outside follows a quarter ellipse;
+ * the left indent is capped so input leads do not reverse on tall gates.
  */
 const orUnit = {
 	topJoin: -0.55796,
-	c1x: 0.1766,
-	c1y: -0.72,
-	c2x: 0.86355,
-	c2y: -0.63663,
 	tip: 1.23068,
 	far: -1.44204,
 	cBackX: -1.15072,
@@ -102,14 +97,17 @@ export function clampIeeeGateInputs(count: number): number {
 	return Math.min(ieeeGateInputMax, Math.max(ieeeGateInputMin, Math.round(count)))
 }
 
-/** Pin y values, top to bottom. Two-input gates sit one minor grid step apart, matching CircuiTikZ IEEE. */
+/** Keep inputs symmetric and on-grid, leaving the center free for even input counts. */
 export function ieeeGateInputYs(inputs: number): number[] {
 	const n = clampIeeeGateInputs(inputs)
-	return Array.from({ length: n }, (_, index) => (2 * index - (n - 1)) * (gridStep / 2))
+	return Array.from({ length: n }, (_, index) => {
+		const offset = index - Math.floor(n / 2)
+		return (n % 2 === 0 && offset >= 0 ? offset + 1 : offset) * gridStep
+	})
 }
 
 export function ieeeGateHalfHeight(inputs: number): number {
-	return (clampIeeeGateInputs(inputs) * gridStep) / 2
+	return Math.max(...ieeeGateInputYs(inputs).map(Math.abs)) + gridStep / 2
 }
 
 function fmt(value: number): string {
@@ -170,7 +168,7 @@ function orX(unit: number): number {
 
 /** Depth of the IEEE OR left indent, scaled with height so tall gates stay curved. */
 function orLeftIndent(halfHeight: number): number {
-	return (orX(orUnit.cBackX) - orX(orUnit.far)) * (halfHeight / gridStep)
+	return Math.min((orX(orUnit.cBackX) - orX(orUnit.far)) * (halfHeight / gridStep), 0.6 * gridStep)
 }
 
 function orLeftJoinX(): number {
@@ -189,24 +187,24 @@ function xorBarControlX(halfHeight: number): number {
 	return xorBarX() + orLeftIndent(halfHeight)
 }
 
-function orBodyPath(halfHeight: number): string {
+function orBodyPath(halfHeight: number, scaleX: number): string {
 	const H = halfHeight
-	const join = orLeftJoinX()
-	const tip = orX(orUnit.tip)
-	const leftCx = orLeftControlX(H)
+	const join = orLeftJoinX() * scaleX
+	const tip = orX(orUnit.tip) * scaleX
+	const leftCx = orLeftControlX(H) * scaleX
 	return [
 		`M${fmt(join)} ${fmt(-H)}`,
-		`C${fmt(orX(orUnit.c1x))} ${fmt(orUnit.c1y * H)} ${fmt(orX(orUnit.c2x))} ${fmt(orUnit.c2y * H)} ${fmt(tip)} 0`,
-		`C${fmt(orX(orUnit.c2x))} ${fmt(-orUnit.c2y * H)} ${fmt(orX(orUnit.c1x))} ${fmt(-orUnit.c1y * H)} ${fmt(join)} ${fmt(H)}`,
+		`C${fmt(join + 0.552285 * (tip - join))} ${fmt(-H)} ${fmt(tip)} ${fmt(-0.552285 * H)} ${fmt(tip)} 0`,
+		`C${fmt(tip)} ${fmt(0.552285 * H)} ${fmt(join + 0.552285 * (tip - join))} ${fmt(H)} ${fmt(join)} ${fmt(H)}`,
 		`C${fmt(leftCx)} ${fmt(orUnit.cBackY * H)} ${fmt(leftCx)} ${fmt(-orUnit.cBackY * H)} ${fmt(join)} ${fmt(-H)}`,
 		"Z",
 	].join("")
 }
 
-function xorBarPath(halfHeight: number): string {
+function xorBarPath(halfHeight: number, scaleX: number): string {
 	const H = halfHeight
-	const x = xorBarX()
-	const cx = xorBarControlX(H)
+	const x = xorBarX() * scaleX
+	const cx = xorBarControlX(H) * scaleX
 	return [
 		`M${fmt(x)} ${fmt(H)}`,
 		`C${fmt(cx)} ${fmt(orUnit.cBackY * H)} ${fmt(cx)} ${fmt(-orUnit.cBackY * H)} ${fmt(x)} ${fmt(-H)}`,
@@ -241,15 +239,15 @@ function bubbleCx(bodyRight: number): number {
 	return bodyRight + 2 * ieeeGateBubbleR
 }
 
-function outputParts(bodyRight: number, inverted: boolean): string[] {
+function outputParts(bodyRight: number, inverted: boolean, pinX = ieeeGatePinX): string[] {
 	if (!inverted) {
-		return [`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(ieeeGatePinX)}"/>`]
+		return [`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(pinX)}"/>`]
 	}
 	const cx = bubbleCx(bodyRight)
 	const left = cx - ieeeGateBubbleR
 	const right = cx + ieeeGateBubbleR
 	return [
-		`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(left)}M${fmt(right)} 0H${fmt(ieeeGatePinX)}"/>`,
+		`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(left)}M${fmt(right)} 0H${fmt(pinX)}"/>`,
 		`<circle class="fillable" fill="currentFill" cx="${fmt(cx)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`,
 	]
 }
@@ -263,11 +261,11 @@ function wrapGateStroke(parts: string[]): string {
 	return `<g fill="none" stroke="currentColor" stroke-width="${fmt(strokePx)}" stroke-linecap="round" stroke-linejoin="round">${parts.join("")}</g>`
 }
 
-function boxFor(halfHeight: number): IeeeGateLayout["viewBox"] {
+function boxFor(halfHeight: number, pinX = ieeeGatePinX): IeeeGateLayout["viewBox"] {
 	return {
-		x: -ieeeGatePinX - viewBoxPad,
+		x: -pinX - viewBoxPad,
 		y: -halfHeight - viewBoxPad,
-		w: 2 * ieeeGatePinX + 2 * viewBoxPad,
+		w: 2 * pinX + 2 * viewBoxPad,
 		h: 2 * halfHeight + 2 * viewBoxPad,
 	}
 }
@@ -281,38 +279,38 @@ export function ieeeGateLayout(tikzName: string, inputs: number, schmitt = false
 	const inverted = kind === "nand" || kind === "nor" || kind === "xnor"
 	const orLike = kind === "or" || kind === "nor" || kind === "xor" || kind === "xnor"
 	const xorLike = kind === "xor" || kind === "xnor"
-	const bodyRight = orLike ? orX(orUnit.tip) : andRight
+	const scaleX = orLike ? Math.sqrt(halfHeight / (1.5 * gridStep)) : 1
+	const bodyRight = orLike ? orX(orUnit.tip) * scaleX : andRight
+	const pinX = orLike ? Math.ceil((bodyRight + 3 * ieeeGateBubbleR) / gridStep) * gridStep : ieeeGatePinX
 	const attachX = (y: number) =>
-		xorLike ? xorLeftX(halfHeight, y)
-		: orLike ? orLeftX(halfHeight, y)
+		xorLike ? xorLeftX(halfHeight, y) * scaleX
+		: orLike ? orLeftX(halfHeight, y) * scaleX
 		: andLeft
 
 	const parts: string[] = []
 	if (orLike) {
-		parts.push(`<path class="fillable" fill="currentFill" d="${orBodyPath(halfHeight)}"/>`)
+		parts.push(`<path class="fillable" fill="currentFill" d="${orBodyPath(halfHeight, scaleX)}"/>`)
 	} else {
 		parts.push(`<path class="fillable" fill="currentFill" d="${andBodyPath(halfHeight)}"/>`)
 	}
 	if (xorLike) {
-		parts.push(`<path fill="none" d="${xorBarPath(halfHeight)}"/>`)
+		parts.push(`<path fill="none" d="${xorBarPath(halfHeight, scaleX)}"/>`)
 	}
-	parts.push(
-		`<path fill="none" d="${ys.map((y) => `M${fmt(-ieeeGatePinX)} ${fmt(y)}H${fmt(attachX(y))}`).join("")}"/>`
-	)
-	parts.push(...outputParts(bodyRight, inverted))
+	parts.push(`<path fill="none" d="${ys.map((y) => `M${fmt(-pinX)} ${fmt(y)}H${fmt(attachX(y))}`).join("")}"/>`)
+	parts.push(...outputParts(bodyRight, inverted, pinX))
 	if (schmitt) {
 		parts.push(`<path data-schmitt="true" fill="none" d="${schmittPath}"/>`)
 	}
 
-	const viewBox = boxFor(halfHeight)
+	const viewBox = boxFor(halfHeight, pinX)
 	parts.push(hitRect(viewBox))
 
 	const pins: IeeeGatePin[] = ys.map((y, index) => ({
 		name: `in ${index + 1}`,
-		x: -ieeeGatePinX,
+		x: -pinX,
 		y,
 	}))
-	pins.push({ name: "out", x: ieeeGatePinX, y: 0 })
+	pins.push({ name: "out", x: pinX, y: 0 })
 
 	return {
 		kind,
