@@ -394,11 +394,6 @@ export class PropertyController {
 		const subdivisions = nearestGridSubdivision(majorSubdivisions)
 		CanvasController.instance.changeGrid(1, subdivisions)
 		this.showSubdivisionToggle(subdivisions)
-
-		const gridInfo = document.getElementById("gridInfo")
-		if (gridInfo) {
-			gridInfo.textContent = (1 / subdivisions).toLocaleString(undefined, { maximumFractionDigits: 2 }) + "cm"
-		}
 	}
 
 	private clearForm() {
