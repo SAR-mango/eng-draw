@@ -36,25 +36,27 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 	})
 
 	const g = 96 / 2.54 / 4
+	const g2 = 2 * g
 	if (name === "npn" || name === "pnp") {
-		// Half-size of the previous body so collector/emitter leads match the 1-subdivision base.
+		// A symmetric body with a centered base lead; the emitter arrow sets the polarity.
+		// Lead ends sit on the quarter-centimeter grid so each terminal highlights while moving.
 		return {
 			type: "group",
 			components: [
-				makeWire([makePoint(-g, 0), makePoint(0, 0)], [WireDirection.Straight]),
-				makeWire([makePoint(0, -g / 2), makePoint(0, g / 2)], [WireDirection.Straight]),
+				makeWire([makePoint(-g2, 0), makePoint(0, 0)], [WireDirection.Straight]),
+				makeWire([makePoint(0, -g), makePoint(0, g)], [WireDirection.Straight]),
 				makeWire(
-					[makePoint(0, g / 4), makePoint(g, 0.75 * g)],
+					[makePoint(0, g / 2), makePoint(g2, 1.5 * g)],
 					[WireDirection.Straight],
 					name === "npn" ? { endArrow: "stealth" } : {}
 				),
 				makeWire(
-					[makePoint(0, -g / 4), makePoint(g, -0.75 * g)],
+					[makePoint(0, -g / 2), makePoint(g2, -1.5 * g)],
 					[WireDirection.Straight],
 					name === "pnp" ? { startArrow: "stealth" } : {}
 				),
-				makeWire([makePoint(g, -0.75 * g), makePoint(g, -g)], [WireDirection.Straight]),
-				makeWire([makePoint(g, 0.75 * g), makePoint(g, g)], [WireDirection.Straight]),
+				makeWire([makePoint(g2, -1.5 * g), makePoint(g2, -g2)], [WireDirection.Straight]),
+				makeWire([makePoint(g2, 1.5 * g), makePoint(g2, g2)], [WireDirection.Straight]),
 			],
 		}
 	}
@@ -88,27 +90,27 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 				],
 			}
 		:	(() => {
-				const gateBarX = -0.05 * g
-				const channelX = 0.15 * g
-				const armY = 0.4 * g
+				const gateBarX = -0.05 * g2
+				const channelX = 0.15 * g2
+				const armY = 0.4 * g2
 				return {
 					type: "group",
 					components: [
-						makeWire([makePoint(-g, 0), makePoint(gateBarX, 0)], [WireDirection.Straight]),
+						makeWire([makePoint(-g2, 0), makePoint(gateBarX, 0)], [WireDirection.Straight]),
 						makeWire([makePoint(gateBarX, -armY), makePoint(gateBarX, armY)], [WireDirection.Straight]),
 						makeWire([makePoint(channelX, -armY), makePoint(channelX, armY)], [WireDirection.Straight]),
 						makeWire(
-							[makePoint(channelX, -armY), makePoint(g, -armY)],
+							[makePoint(channelX, -armY), makePoint(g2, -armY)],
 							[WireDirection.Straight],
 							name === "pmos" ? { startArrow: "stealth" } : {}
 						),
-						makeWire([makePoint(g, -armY), makePoint(g, -g)], [WireDirection.Straight]),
+						makeWire([makePoint(g2, -armY), makePoint(g2, -g2)], [WireDirection.Straight]),
 						makeWire(
-							[makePoint(channelX, armY), makePoint(g, armY)],
+							[makePoint(channelX, armY), makePoint(g2, armY)],
 							[WireDirection.Straight],
 							name === "nmos" ? { endArrow: "stealth" } : {}
 						),
-						makeWire([makePoint(g, armY), makePoint(g, g)], [WireDirection.Straight]),
+						makeWire([makePoint(g2, armY), makePoint(g2, g2)], [WireDirection.Straight]),
 					],
 				}
 			})()
