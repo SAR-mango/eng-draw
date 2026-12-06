@@ -45,6 +45,8 @@ for c in r.findall('.//s:component',ns):
    'schmitt':any(e.get('data-schmitt') for e in s.iter()),
    'bubble':next((float(e.get('r')) for e in s.iter() if e.tag.endswith('circle') and e.get('r')), None),
    'bin':[p.get('name') for p in v.findall('s:pin',ns) if (p.get('name') or '').startswith('bin') or p.get('name') in ('bout','up','down')],
+   'stick':[e.get('data-label') for e in s.iter() if e.get('data-label')],
+   'glyphs':[e.get('data-latex-glyph') for e in s.iter() if e.get('data-latex-glyph')],
   })
  result[tikz]={'options':options,'variants':variants}
 print(json.dumps(result))
@@ -76,6 +78,11 @@ test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt stroke
 				variant.widths.every((width) => Math.abs(width - stroke) < 1e-8),
 				name
 			)
+			assert.deepEqual(variant.stick, [], name)
+			if (name.startsWith("flipflop") || name.startsWith("latch")) {
+				assert.ok(variant.glyphs.includes("81"), `${name} Q`)
+				assert.ok(variant.glyphs.includes("overline"), `${name} Qn`)
+			}
 			assert.deepEqual(variant.bin, [], name)
 			for (const pin of variant.pins) {
 				const x = Number(pin.x || 0)
@@ -110,6 +117,16 @@ test("IEEE 2-input pins use CircuiTikZ spacing; sequential terminals stay at ±3
 	near(shapes["ieeestd not port"].variants[0].bubble, 0.2 * step, "not bubble")
 	assert.equal(shapes["ieeestd and port"].variants[0].bubble, null)
 	assert.equal(shapes["ieeestd buffer port"].variants[0].bubble, null)
+})
+
+test("flip-flop and latch pin names use LaTeX Computer Modern glyphs", () => {
+	const glyphs = (name) => shapes[name].variants[0].glyphs
+	assert.ok(glyphs("latch").includes("68") && glyphs("latch").includes("CLK"))
+	assert.ok(glyphs("latch SR").includes("83") && glyphs("latch SR").includes("82"))
+	assert.ok(glyphs("latch JK").includes("74") && glyphs("latch JK").includes("69"))
+	assert.ok(glyphs("flipflop SR").includes("83") && glyphs("flipflop SR").includes("82"))
+	assert.ok(glyphs("flipflop D").includes("68") && !glyphs("flipflop D").includes("CLK"))
+	assert.ok(glyphs("flipflop JK").includes("74") && glyphs("flipflop JK").includes("75"))
 })
 
 test("IEEE inversion-bubble output leads stop at the circle rims", () => {
