@@ -59,3 +59,43 @@ test("summing and multiplying junctions are 0.5 cm circles with grid terminals a
 	assert.ok(shapes["summing junction"].glyphs.includes("43"))
 	assert.ok(shapes["multiplying junction"].glyphs.includes("215"))
 })
+
+test("junction plus, minus and times use the default 10pt MathJax TeX outlines", () => {
+	const glyphs = JSON.parse(
+		execFileSync(
+			"python3",
+			[
+				"-c",
+				`
+import json,xml.etree.ElementTree as E
+r=E.parse('src/data/symbols.svg').getroot()
+ns={'s':r.tag.split('}')[0][1:]}
+out=[]
+for e in r.findall('.//s:path',ns):
+ g=e.get('data-latex-glyph')
+ if g: out.append({'glyph':g,'d':e.get('d'),'stroke':e.get('stroke')})
+print(json.dumps(out))
+`,
+			],
+			{ encoding: "utf8" }
+		)
+	)
+	const plus = glyphs.filter((g) => g.glyph === "43")
+	const minus = glyphs.filter((g) => g.glyph === "8722")
+	const times = glyphs.filter((g) => g.glyph === "215")
+	assert.ok(plus.length > 0)
+	assert.ok(minus.length > 0)
+	assert.ok(times.length > 0)
+	for (const g of plus) {
+		assert.match(g.d, /^M56 237T56 250/)
+		assert.equal(g.stroke, "none")
+	}
+	for (const g of minus) {
+		assert.match(g.d, /^M84 237T84 250/)
+		assert.equal(g.stroke, "none")
+	}
+	for (const g of times) {
+		assert.match(g.d, /^M630 29Q630 9/)
+		assert.equal(g.stroke, "none")
+	}
+})

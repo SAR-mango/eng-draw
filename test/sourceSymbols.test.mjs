@@ -60,6 +60,8 @@ test("American sources have clean polarity marks and unoutlined current arrows",
 		assert.match(minus.transform, /scale\(/)
 		assert.equal(plus.stroke, "none")
 		assert.equal(minus.stroke, "none")
+		assert.match(plus.d, /^M56 237T56 250/, "plus must use the default 10pt MathJax TeX outline")
+		assert.match(minus.d, /^M84 237T84 250/, "minus must use the default 10pt MathJax TeX outline")
 		const current = symbols.find((symbol) => symbol.id === prefix + "current-source")
 		const arrow = current.paths.find((path) => path.transform?.includes("scale(4.6)"))
 		assert.equal(arrow.stroke, "none", "a filled arrowhead must not grow a second outlined edge")
