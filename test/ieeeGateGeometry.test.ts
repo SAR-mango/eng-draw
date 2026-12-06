@@ -60,8 +60,9 @@ test("two-input OR uses the shallower CircuiTikZ IEEE shield, not the ±3g rebui
 	assert.ok(orGate && xorGate)
 	assert.ok(!orGate.svg.includes("C1.8897637795"))
 	assert.ok(!orGate.svg.includes("M-18.8976377953 -18.8976377953"))
-	assert.match(orGate.svg, /M-5\.2720629921 -9\.4488188976C1\.6686614173/)
+	assert.match(orGate.svg, /M-5\.2720629921 -9\.4488188976C1\.6686614173 -6\.8031496063/)
 	assert.ok(!orGate.svg.includes("L-13.6255748031"), "no straight top/bottom on the OR shield")
+	assert.ok(!orGate.svg.includes("-9.6437480315"), "no CircuiTikZ near-horizontal shelf control")
 	assert.match(xorGate.svg, /M-7\.0862362205 9\.4488188976C-4\.3336062992/)
 })
 
@@ -83,6 +84,40 @@ test("OR-family left edge stays a curve at every input count", () => {
 			][2]
 			assert.ok(control > Number(twoClose[1]), `${n}-input indent should grow`)
 		}
+	}
+})
+
+test("OR-family top and bottom curve off the corners instead of a shelf", () => {
+	const cubicPoint = (
+		t: number,
+		p0x: number,
+		p0y: number,
+		p1x: number,
+		p1y: number,
+		p2x: number,
+		p2y: number,
+		p3x: number,
+		p3y: number
+	) => {
+		const u = 1 - t
+		const a = u * u * u
+		const b = 3 * u * u * t
+		const c = 3 * u * t * t
+		const d = t * t * t
+		return { x: a * p0x + b * p1x + c * p2x + d * p3x, y: a * p0y + b * p1y + c * p2y + d * p3y }
+	}
+	for (const n of [2, 8]) {
+		const orGate = ieeeGateLayout("ieeestd or port", n)
+		assert.ok(orGate)
+		const d = orGate.svg.match(/class="fillable"[^>]*d="([^"]+)"/)?.[1]
+		assert.ok(d, `${n}-input body`)
+		const nums = [...d.matchAll(/-?[\d.]+/g)].map(Number)
+		const point = cubicPoint(0.15, nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], nums[6], nums[7])
+		const half = ieeeGateHalfHeight(n)
+		assert.ok(
+			point.y - nums[1] > 0.08 * half,
+			`${n}-input still has a top shelf at t=0.15: ${point.y} vs ${nums[1]}`
+		)
 	}
 })
 

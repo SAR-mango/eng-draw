@@ -39,13 +39,14 @@ const bufTip = 1.1 * gridStep
 const bufHalf = 1.25 * gridStep
 
 /**
- * CircuiTikZ IEEE OR, normalized so 2-input half-height is 1. X is in grid steps.
- * Shallower than the ±3g rebuild (tip ~1.23g, left concavity ~0.29g).
+ * IEEE OR, normalized so 2-input half-height is 1. X is in grid steps.
+ * Tip and left concavity follow CircuiTikZ IEEE; c1y is pulled off the top so the
+ * shield curves from the corners instead of starting with a near-horizontal shelf.
  */
 const orUnit = {
 	topJoin: -0.55796,
 	c1x: 0.1766,
-	c1y: -1.02063,
+	c1y: -0.72,
 	c2x: 0.86355,
 	c2y: -0.63663,
 	tip: 1.23068,
