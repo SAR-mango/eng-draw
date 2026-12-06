@@ -87,6 +87,8 @@ test("the picker keeps one diode icon and excludes mechanical and toolbar duplic
 	assert.equal(symbolInPicker(entry("spring", "Mechanical", "mechanicals")), false)
 	assert.equal(symbolInPicker(entry("circ", "Connections")), false)
 	assert.ok(symbolInPicker(entry("ocirc", "Connections")))
+	assert.equal(symbolInPicker(entry("summing junction", "Wiring")), false)
+	assert.equal(symbolInPicker(entry("multiplying junction", "Wiring")), false)
 })
 
 test("only SPST and SPDT remain from the switches section", () => {
@@ -94,8 +96,8 @@ test("only SPST and SPDT remain from the switches section", () => {
 	assert.ok(symbolInPicker(entry("normal open switch", group, "switches")))
 	assert.ok(symbolInPicker(entry("spdt", group, "switches")))
 	assert.equal(pickerDisplayName(entry("normal open switch", group, "switches", "Normally open switch")), "SPST")
-	assert.equal(pickerGroupName(entry("normal open switch", group, "switches")), "Switches")
-	assert.equal(pickerGroupName(entry("spdt", group, "switches")), "Switches")
+	assert.equal(pickerGroupName(entry("normal open switch", group, "switches")), "Sources, wiring, and switches")
+	assert.equal(pickerGroupName(entry("spdt", group, "switches")), "Sources, wiring, and switches")
 	for (const name of [
 		"switch",
 		"closing switch",
@@ -110,18 +112,24 @@ test("only SPST and SPDT remain from the switches section", () => {
 		assert.equal(symbolInPicker(entry(name, group, "switches")), false)
 })
 
-test("the toolbar menu splits Passive, Active, Digital, Sources & wiring, RF and Switches", () => {
-	assert.deepEqual([...pickerGroupOrder], ["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"])
-	assert.equal(pickerGroupId("Sources & wiring"), "Sources-wiring")
+test("the toolbar menu splits Passive, Active, Digital, Sources, wiring, and switches, and RF", () => {
+	assert.deepEqual([...pickerGroupOrder], ["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"])
+	assert.equal(pickerGroupId("Sources, wiring, and switches"), "Sources-wiring-and-switches")
 	assert.equal(pickerGroupName(entry("american resistor", "", "resistors")), "Passive")
 	assert.equal(pickerGroupName(entry("npn", "Transistors")), "Active")
 	assert.equal(pickerGroupName(entry("empty diode", "Diodes", "diodes")), "Active")
 	assert.equal(pickerGroupName(entry("op amp", "Amplifiers")), "Active")
 	assert.equal(pickerGroupName(entry("buffer", "Amplifiers")), "Active")
-	assert.equal(pickerGroupName(entry("american voltage source", "Sources and generators")), "Sources & wiring")
-	assert.equal(pickerGroupName(entry("sground", "Grounds and supply voltages")), "Sources & wiring")
-	assert.equal(pickerGroupName(entry("ocirc", "Wiring")), "Sources & wiring")
-	assert.equal(pickerGroupName(entry("normal open switch", "Switches, buttons and jumpers", "switches")), "Switches")
+	assert.equal(
+		pickerGroupName(entry("american voltage source", "Sources and generators")),
+		"Sources, wiring, and switches"
+	)
+	assert.equal(pickerGroupName(entry("sground", "Grounds and supply voltages")), "Sources, wiring, and switches")
+	assert.equal(pickerGroupName(entry("ocirc", "Wiring")), "Sources, wiring, and switches")
+	assert.equal(
+		pickerGroupName(entry("normal open switch", "Switches, buttons and jumpers", "switches")),
+		"Sources, wiring, and switches"
+	)
 	for (const group of ["Block diagram", "Tubes"]) assert.equal(symbolInPicker(entry("symbol", group)), false)
 	assert.equal(pickerGroupName(entry("generic", "RF components")), "RF")
 	assert.equal(pickerGroupName(entry("gate", "Logic gates")), "Digital")
@@ -178,16 +186,18 @@ test("grounds and supplies are limited to three tailless grounds and three suppl
 		assert.equal(symbolInPicker(entry(name, "Grounds and supply voltages")), false)
 })
 
-test("meter and wiring choices merge into Sources & wiring", () => {
+test("meter, wiring and switch choices merge into Sources, wiring, and switches", () => {
 	for (const [group, names] of [
 		["Instruments", ["ammeter", "voltmeter"]],
-		["Wiring", ["ocirc", "jump crossing", "summing junction"]],
+		["Wiring", ["ocirc", "jump crossing"]],
+		["Switches, buttons and jumpers", ["normal open switch", "spdt"]],
 	] as const)
 		for (const name of names) {
 			assert.ok(symbolInPicker(entry(name, group)))
-			assert.equal(pickerGroupName(entry(name, group)), "Sources & wiring")
+			assert.equal(pickerGroupName(entry(name, group)), "Sources, wiring, and switches")
 		}
 	assert.equal(pickerDisplayName(entry("summing junction", "Wiring", "", "Summing junction")), "Junction")
+	assert.equal(symbolInPicker(entry("summing junction", "Wiring")), false)
 	for (const name of ["ohmmeter", "oscope", "rmeter"]) assert.equal(symbolInPicker(entry(name, "Instruments")), false)
 	for (const name of ["plain crossing", "circ", "currarrow", "multiwire", "bnc", "multiplying junction"])
 		assert.equal(symbolInPicker(entry(name, "Wiring")), false)

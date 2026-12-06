@@ -1136,6 +1136,15 @@ export class MainController {
 				box = new SVG.Box(midX - half, box.y, 2 * half, box.height)
 			}
 		}
+		// Open terminal is a 0.03 cm ring; pad to one grid step so the picker stroke stays 0.4 pt, not a filled blob.
+		if (symbol.tikzName === "ocirc") {
+			const step = 96 / 2.54 / 4
+			const cx = box.x + box.width / 2
+			const cy = box.y + box.height / 2
+			if (box.width < 2 * step || box.height < 2 * step) {
+				box = new SVG.Box(cx - step, cy - step, 2 * step, 2 * step)
+			}
+		}
 
 		if (symbol.groupName === "Sources and generators") {
 			const center = variant.mid

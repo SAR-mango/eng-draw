@@ -125,48 +125,47 @@ async function main() {
 		await settled()
 	}
 	const componentGroups = {
-		Resistor: "Passive",
-		Inductor: "Passive",
-		Capacitor: "Passive",
-		NPN: "Active",
-		PNP: "Active",
-		NMOS: "Active",
-		PMOS: "Active",
-		Diode: "Active",
-		Buffer: "Active",
+		"Resistor": "Passive",
+		"Inductor": "Passive",
+		"Capacitor": "Passive",
+		"NPN": "Active",
+		"PNP": "Active",
+		"NMOS": "Active",
+		"PMOS": "Active",
+		"Diode": "Active",
+		"Buffer": "Active",
 		"Operational amplifier": "Active",
-		AND: "Digital",
-		OR: "Digital",
-		NAND: "Digital",
-		NOR: "Digital",
-		XOR: "Digital",
-		XNOR: "Digital",
-		NOT: "Digital",
+		"AND": "Digital",
+		"OR": "Digital",
+		"NAND": "Digital",
+		"NOR": "Digital",
+		"XOR": "Digital",
+		"XNOR": "Digital",
+		"NOT": "Digital",
 		"Flip-flop": "Digital",
-		Latch: "Digital",
-		"Voltage source": "Sources & wiring",
-		"Current source": "Sources & wiring",
-		"Controlled voltage source": "Sources & wiring",
-		"Controlled current source": "Sources & wiring",
-		"Sinusoidal voltage source": "Sources & wiring",
-		Battery: "Sources & wiring",
-		"Signal ground": "Sources & wiring",
-		"Earth ground": "Sources & wiring",
-		"Chassis ground": "Sources & wiring",
-		"VCC/VDD": "Sources & wiring",
-		"VEE/VSS": "Sources & wiring",
-		"Supply (bar)": "Sources & wiring",
-		Ammeter: "Sources & wiring",
-		Voltmeter: "Sources & wiring",
-		"Unconnected terminal": "Sources & wiring",
-		"Jump-over junction": "Sources & wiring",
-		Junction: "Sources & wiring",
-		Antenna: "RF",
-		Impedance: "RF",
+		"Latch": "Digital",
+		"Voltage source": "Sources, wiring, and switches",
+		"Current source": "Sources, wiring, and switches",
+		"Controlled voltage source": "Sources, wiring, and switches",
+		"Controlled current source": "Sources, wiring, and switches",
+		"Sinusoidal voltage source": "Sources, wiring, and switches",
+		"Battery": "Sources, wiring, and switches",
+		"Signal ground": "Sources, wiring, and switches",
+		"Earth ground": "Sources, wiring, and switches",
+		"Chassis ground": "Sources, wiring, and switches",
+		"VCC/VDD": "Sources, wiring, and switches",
+		"VEE/VSS": "Sources, wiring, and switches",
+		"Supply (bar)": "Sources, wiring, and switches",
+		"Ammeter": "Sources, wiring, and switches",
+		"Voltmeter": "Sources, wiring, and switches",
+		"Unconnected terminal": "Sources, wiring, and switches",
+		"Jump-over junction": "Sources, wiring, and switches",
+		"Antenna": "RF",
+		"Impedance": "RF",
 		"T-line": "RF",
-		Stub: "RF",
-		SPST: "Switches",
-		SPDT: "Switches",
+		"Stub": "RF",
+		"SPST": "Sources, wiring, and switches",
+		"SPDT": "Sources, wiring, and switches",
 	}
 	async function openComponentMenu() {
 		const menu = page.locator("#componentMenuList")
@@ -245,6 +244,11 @@ async function main() {
 						`${b.name}: geometry cropped: ${JSON.stringify(b)}`
 					)
 					assert.ok(b.unclipped, `${b.name}: nested symbol viewport clips geometry`)
+					if (b.name === "Unconnected terminal") {
+						const step = 96 / 2.54 / 4
+						assert.ok(b.vw >= 2 * step - 0.2, `ocirc picker viewBox too tight: ${JSON.stringify(b)}`)
+						assert.ok(b.width < b.vw * 0.4, `ocirc fills the picker cell: ${JSON.stringify(b)}`)
+					}
 					if (b.source) {
 						assert.equal(b.source, "vertical", b.name)
 						assert.equal(b.terminals.length, 2)
@@ -474,15 +478,17 @@ async function main() {
 		assert.equal(await page.locator("#componentFilterInput").count(), 0)
 		await page.keyboard.press("a")
 		await page.locator("#componentMenuList.show").waitFor()
-		const catalog = await page.locator("#componentMenuList > .component-menu-item").evaluateAll((items) =>
-			Object.fromEntries(
-				items.map((item) => [
-					item.getAttribute("data-component-group"),
-					[...item.querySelectorAll(".libComponent")].map((entry) => entry.title),
-				])
+		const catalog = await page
+			.locator("#componentMenuList > .component-menu-item")
+			.evaluateAll((items) =>
+				Object.fromEntries(
+					items.map((item) => [
+						item.getAttribute("data-component-group"),
+						[...item.querySelectorAll(".libComponent")].map((entry) => entry.title),
+					])
+				)
 			)
-		)
-		assert.deepEqual(Object.keys(catalog), ["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"])
+		assert.deepEqual(Object.keys(catalog), ["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"])
 		assert.equal(catalog.Miscellaneous, undefined)
 		assert.equal(catalog.Mechanical, undefined)
 		assert.equal(catalog.Instruments, undefined)
@@ -501,7 +507,7 @@ async function main() {
 			"PMOS",
 			"PNP",
 		])
-		assert.deepEqual([...catalog["Sources & wiring"]].sort(), [
+		assert.deepEqual([...catalog["Sources, wiring, and switches"]].sort(), [
 			"Ammeter",
 			"Battery",
 			"Chassis ground",
@@ -510,7 +516,8 @@ async function main() {
 			"Current source",
 			"Earth ground",
 			"Jump-over junction",
-			"Junction",
+			"SPDT",
+			"SPST",
 			"Signal ground",
 			"Sinusoidal voltage source",
 			"Supply (bar)",
@@ -545,7 +552,8 @@ async function main() {
 			"XNOR",
 			"XOR",
 		])
-		assert.deepEqual([...catalog.Switches].sort(), ["SPDT", "SPST"])
+		assert.equal(catalog.Switches, undefined)
+		assert.ok(!Object.values(catalog).flat().includes("Junction"))
 		for (const title of [
 			"AND gate (american)",
 			"Transmission gate (IEEE)",
@@ -581,14 +589,16 @@ async function main() {
 		await page.keyboard.press("a")
 		await page.locator("#componentMenuList.show").waitFor()
 		assert.deepEqual(
-			await page.locator("#componentMenuList > .component-menu-item").evaluateAll((items) =>
-				items.map((item) => item.getAttribute("data-component-group"))
-			),
-			["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"]
+			await page
+				.locator("#componentMenuList > .component-menu-item")
+				.evaluateAll((items) => items.map((item) => item.getAttribute("data-component-group"))),
+			["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"]
 		)
 		await closeComponentMenu()
 		await page.mouse.click(300, 750)
-		console.log("PASS: Toolbar transistor menu lists Passive, Active, Digital, Sources & wiring, RF and Switches.")
+		console.log(
+			"PASS: Toolbar transistor menu lists Passive, Active, Digital, Sources, wiring, and switches, and RF."
+		)
 
 		for (const [index, title] of ["NPN", "PNP", "NMOS", "PMOS", "Signal ground"].entries()) {
 			await pick(title)
@@ -777,7 +787,7 @@ async function main() {
 		await page.mouse.click(280, 280)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(280, 280)) >= 4)
-		await pick("Junction")
+		await page.locator("#modeJunction").click()
 		await page.mouse.click(760, 280)
 		await page.keyboard.press("Escape")
 		if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()

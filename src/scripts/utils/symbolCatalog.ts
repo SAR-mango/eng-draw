@@ -54,9 +54,9 @@ const sourceNames = new Set([
 	"battery",
 ])
 const supplyNames = new Set(["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"])
-const wiringNames = new Set(["ocirc", "jump crossing", "summing junction", "ammeter", "voltmeter"])
+const wiringNames = new Set(["ocirc", "jump crossing", "ammeter", "voltmeter"])
 
-export const pickerGroupOrder = ["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"] as const
+export const pickerGroupOrder = ["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"] as const
 export type PickerGroupName = (typeof pickerGroupOrder)[number]
 
 const tikzOrder = [
@@ -96,25 +96,25 @@ const tikzOrder = [
 	"voltmeter",
 	"ocirc",
 	"jump crossing",
-	"summing junction",
+	"normal open switch",
+	"spdt",
 	"bareantenna",
 	"generic",
 	"tline",
 	"tlinestub",
-	"normal open switch",
-	"spdt",
 ]
 
 export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	if (symbol.groupName === "Amplifiers") return ["op amp", "buffer"].includes(symbol.tikzName)
 	if (symbol.groupName === "Instruments") return ["ammeter", "voltmeter"].includes(symbol.tikzName)
-	if (symbol.groupName === "Wiring") return ["ocirc", "jump crossing", "summing junction"].includes(symbol.tikzName)
+	if (symbol.groupName === "Wiring") return ["ocirc", "jump crossing"].includes(symbol.tikzName)
 	if (symbol.groupName === "Grounds and supply voltages") return supplyNames.has(symbol.tikzName)
 	if (/european/i.test(`${symbol.tikzName} ${symbol.displayName}`)) return false
 	if (symbol.groupName === "Miscellaneous" || symbol.componentClass === "misc") return false
 	if (symbol.groupName === "Mechanical" || symbol.componentClass === "mechanicals") return false
 	if (["Block diagram", "Tubes"].includes(symbol.groupName)) return false
 	if (symbol.tikzName === "circ") return false // Connected terminal is already in the toolbar.
+	if (symbol.tikzName === "summing junction" || symbol.tikzName === "multiplying junction") return false // Junction is already in the toolbar.
 	if (symbol.groupName === "Switches, buttons and jumpers") return switchNames.has(symbol.tikzName)
 	if (symbol.groupName === "Diodes") return diodeNames.has(symbol.tikzName)
 	if (symbol.groupName === "Transistors") return transistorNames.has(symbol.tikzName)
@@ -147,7 +147,6 @@ export function pickerGroupId(name: string): string {
 
 /** Toolbar menu sections. Saved CircuiTikZ identities stay unchanged. */
 export function pickerGroupName(symbol: CatalogSymbol): PickerGroupName | string {
-	if (switchNames.has(symbol.tikzName) || symbol.groupName === "Switches, buttons and jumpers") return "Switches"
 	if (digitalNames.has(symbol.tikzName) || ["Logic gates", "Flipflops"].includes(symbol.groupName)) return "Digital"
 	if (symbol.tikzName === "generic" || rfNames.has(symbol.tikzName) || symbol.groupName === "RF components")
 		return "RF"
@@ -165,10 +164,17 @@ export function pickerGroupName(symbol: CatalogSymbol): PickerGroupName | string
 		sourceNames.has(symbol.tikzName) ||
 		supplyNames.has(symbol.tikzName) ||
 		wiringNames.has(symbol.tikzName) ||
-		["Instruments", "Wiring", "Grounds and supply voltages", "Sources and generators"].includes(symbol.groupName)
+		switchNames.has(symbol.tikzName) ||
+		[
+			"Instruments",
+			"Wiring",
+			"Grounds and supply voltages",
+			"Sources and generators",
+			"Switches, buttons and jumpers",
+		].includes(symbol.groupName)
 	)
-		return "Sources & wiring"
-	return "Sources & wiring"
+		return "Sources, wiring, and switches"
+	return "Sources, wiring, and switches"
 }
 
 export function pickerSymbolOrder(tikzName: string): number {
