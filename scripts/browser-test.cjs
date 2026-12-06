@@ -854,6 +854,88 @@ async function main() {
 			"PASS: Grid terminal highlights, SPDT leads, switch/antenna properties, junctions and stretched t-line."
 		)
 
+		await page.mouse.click(300, 750)
+		await page.keyboard.press("ControlOrMeta+A")
+		await page.keyboard.press("Backspace")
+		await page.getByRole("button", { name: "Reset view", exact: true }).click()
+		const step = 96 / 2.54 / 4
+		const worldClick = async (gx, gy) => {
+			const pos = await page.evaluate(
+				({ gx, gy, step }) => {
+					const p = new DOMPoint(gx * step, gy * step).matrixTransform(
+						document.querySelector("#canvas").getScreenCTM()
+					)
+					return { x: p.x, y: p.y }
+				},
+				{ gx, gy, step }
+			)
+			await page.mouse.click(pos.x, pos.y)
+		}
+		await page.locator("#modeConnectedTerminal").click()
+		await worldClick(8, -12)
+		await page.keyboard.press("Escape")
+		await pick("Unconnected terminal")
+		await worldClick(14, -12)
+		await page.keyboard.press("Escape")
+		await pick("SPST")
+		await worldClick(20, -12)
+		await worldClick(28, -12)
+		await page.keyboard.press("Escape")
+		await pick("SPDT")
+		await worldClick(36, -12)
+		await page.keyboard.press("Escape")
+		const terminalR = (96 / 2.54) * 0.03
+		const terminals = await page.evaluate(() => {
+			const rOf = (sel) => Number(document.querySelector(sel)?.getAttribute("r"))
+			const dots = [...document.querySelectorAll("[data-contact-dot]")].map((el) => Number(el.getAttribute("r")))
+			const useOf = (id) =>
+				[...document.querySelectorAll("#canvas use")].find((el) =>
+					(el.getAttribute("href") || el.getAttribute("xlink:href") || "").includes(id)
+				)
+			const boxOf = (id) => {
+				const r = useOf(id)?.getBoundingClientRect()
+				return r && { w: r.width, h: r.height, x: r.x, y: r.y }
+			}
+			return {
+				circ: rOf("#node_circ circle"),
+				ocirc: rOf("#node_ocirc circle"),
+				dots,
+				hrefs: [...document.querySelectorAll("#canvas use")].map(
+					(el) => el.getAttribute("href") || el.getAttribute("xlink:href")
+				),
+				circBox: boxOf("node_circ"),
+				ocircBox: boxOf("node_ocirc"),
+			}
+		})
+		assert.ok(Math.abs(terminals.circ - terminalR) < 1e-6, "circ r " + terminals.circ)
+		assert.ok(Math.abs(terminals.ocirc - terminalR) < 1e-6, "ocirc r " + terminals.ocirc)
+		assert.ok(terminals.dots.length >= 5, "switch contact dots " + terminals.dots.length)
+		assert.ok(
+			terminals.dots.every((r) => Math.abs(r - terminalR) < 1e-6),
+			"switch dots match terminals: " + terminals.dots.join(",")
+		)
+		assert.ok(
+			terminals.hrefs.some((href) => href.includes("node_circ")) &&
+				terminals.hrefs.some((href) => href.includes("node_ocirc")),
+			"placed terminals: " + JSON.stringify(terminals)
+		)
+		assert.ok(terminals.circBox?.w > 1 && terminals.ocircBox?.w > 1, JSON.stringify(terminals))
+		assert.ok(
+			Math.abs(terminals.circBox.w - terminals.ocircBox.w) / terminals.ocircBox.w < 0.5,
+			"circ and ocirc similar size: " + JSON.stringify(terminals)
+		)
+		await page.screenshot({
+			path: path.join(output, "terminal-radii-close.png"),
+			clip: {
+				x: Math.max(0, terminals.circBox.x - 40),
+				y: Math.max(0, terminals.circBox.y - 40),
+				width: Math.min(520, terminals.ocircBox.x - terminals.circBox.x + terminals.ocircBox.w + 200),
+				height: 120,
+			},
+		})
+		await page.screenshot({ path: path.join(output, "terminal-radii.png") })
+		console.log("PASS: Connected and open terminals share the 0.03 cm radius; switch dots match.")
+
 		await page.locator("#exportPNGButton").click()
 		await exportDialogReady()
 		assert.equal(await page.locator("#exportModalCopy").isVisible(), true)

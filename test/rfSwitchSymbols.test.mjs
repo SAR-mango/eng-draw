@@ -61,7 +61,7 @@ test("SPDT leads land on the quarter-centimeter grid", () => {
 	assert.ok(arcRight < 2 * step, `SPDT arrow stays left of the throw pins: ${arcRight}`)
 })
 
-const ocirc = (96 / 2.54) * 0.05
+const ocirc = (96 / 2.54) * 0.03
 const nearDot = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-5, `${label}: ${actual}`)
 
 test("SPDT has open contact dots at the pivot and both throws", () => {

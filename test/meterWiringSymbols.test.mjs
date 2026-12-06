@@ -10,7 +10,7 @@ const shapes = JSON.parse(
 import json,xml.etree.ElementTree as E
 r=E.parse('src/data/symbols.svg').getroot(); ns={'s':r.tag.split('}')[0][1:]};ids={e.get('id'):e for e in r.iter()};result={}
 for c in r.findall('.//s:component',ns):
- if c.get('tikz') not in ['ammeter','voltmeter','ocirc','jump crossing','cground','vcc','vee','supply-up-flat','supply-down-flat']:continue
+ if c.get('tikz') not in ['ammeter','voltmeter','circ','ocirc','jump crossing','cground','vcc','vee','supply-up-flat','supply-down-flat']:continue
  v=c.find('s:variant',ns);s=ids[v.get('for')]
  result[c.get('tikz')]={'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],'circles':[dict(e.attrib) for e in s.findall('.//s:circle',ns)],'paths':[e.get('d') for e in s.findall('.//s:path',ns)],'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')],'marks':len(s.findall('.//s:g[@data-upright-mark]',ns))}
 print(json.dumps(result))
@@ -32,6 +32,17 @@ test("meters match compact source diameter and stroke; wiring terminals align wi
 	}
 	assert.equal(Number(shapes.ocirc.circles[0].cx), 0)
 	assert.equal(Number(shapes.ocirc.circles[0].cy), 0)
+})
+
+test("connected and open terminals share the 0.03 cm radius at the origin", () => {
+	const r = (96 / 2.54) * 0.03
+	for (const name of ["circ", "ocirc"]) {
+		assert.equal(Number(shapes[name].circles[0].cx), 0, name)
+		assert.equal(Number(shapes[name].circles[0].cy), 0, name)
+		assert.ok(Math.abs(Number(shapes[name].circles[0].r) - r) < 1e-8, `${name} r: ${shapes[name].circles[0].r}`)
+	}
+	assert.equal(shapes.circ.circles[0].fill, "#000")
+	assert.equal(shapes.ocirc.circles[0].fill, "#fff")
 })
 
 test("supply artwork is tailless and horizontal bars span one standard grid subdivision", () => {
