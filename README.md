@@ -35,7 +35,7 @@ Older SVG drawings saved in dark mode are normalized for the light canvas when l
 Math rendering (MathJax) and toolbar icons (Google Material Symbols) currently need an internet connection;
 the drawing fonts are bundled locally.
 
-- Drawing tools in the top bar: line, wire, rectangle, text box, arrow, ellipse, and connected terminal. Component drawer on the left.
+- Drawing tools in the top bar: line, wire, rectangle, text box, arrow, ellipse, connected terminal, and junction. Component drawer on the left.
 - NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors. Press G for signal ground.
 - The picker keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit in Components with a State property; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, t-line and stub.
 - The first picker section, Components, combines those standard electronics, transistors, and the two switch symbols. New rectangles and ellipses default to 0.4 pt strokes.
@@ -117,9 +117,9 @@ Manual rotation/reflection remains available after placement. Source bodies are 
 0.4 pt strokes. Property switches have white rows and distinct off/on/mixed states.
 
 Components includes only the voltmeter and ammeter from the former instrument library, only the
-open-circle node, jump-over junction, and summing and multiplying junctions from wiring, and only a
-buffer and a standard op amp from amplifiers. Summing and multiplying junctions are 0.5 cm circles
-with a Computer Modern plus or times; a Signs pad places plus or minus at each of the four corners. Meters match source sizing and keep A/V marks upright; junction terminals and the buffer
+open-circle node, jump-over junction, and one Junction from wiring, and only a
+buffer and a standard op amp from amplifiers. Junction is a 0.5 cm circle whose Type is Sum or
+Multiplication (a Computer Modern plus or times); a Signs pad places plus or minus at each of the four corners. Meters match source sizing and keep A/V marks upright; junction terminals and the buffer
 and op amp connection points sit on the default quarter-centimeter grid. RF is limited to antenna,
 impedance, a stretchable t-line barrel matching the stub width, and stub. Antenna is a triangle with
 optional sending or receiving waves.

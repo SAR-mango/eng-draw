@@ -441,7 +441,7 @@ async function main() {
 			"Diode",
 			"Inductor",
 			"Jump-over junction",
-			"Multiplying junction",
+			"Junction",
 			"NMOS",
 			"NPN",
 			"Operational amplifier",
@@ -451,7 +451,6 @@ async function main() {
 			"SPDT",
 			"SPST",
 			"Sinusoidal voltage source",
-			"Summing junction",
 			"Unconnected terminal",
 			"Voltage source",
 			"Voltmeter",
@@ -481,7 +480,12 @@ async function main() {
 			"XNOR",
 			"XOR",
 		])
-		for (const title of ["AND gate (american)", "Transmission gate (IEEE)", "Schmitt symbol for input pins", "Flip-flop T"])
+		for (const title of [
+			"AND gate (american)",
+			"Transmission gate (IEEE)",
+			"Schmitt symbol for input pins",
+			"Flip-flop T",
+		])
 			assert.ok(!Object.values(catalog).flat().includes(title), title)
 
 		for (const title of [
@@ -707,11 +711,16 @@ async function main() {
 		await page.mouse.click(280, 280)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(280, 280)) >= 4)
-		await pick("Summing junction")
+		await pick("Junction")
 		await page.mouse.click(760, 280)
 		await page.keyboard.press("Escape")
 		if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
 		await page.mouse.click(760, 280)
+		const junctionType = page
+			.locator("#properties")
+			.locator("select")
+			.filter({ has: page.locator('option[value="sum"]') })
+		assert.equal(await junctionType.inputValue(), "sum")
 		const signs = page.locator("#properties").getByRole("group", { name: "Corner signs" })
 		assert.ok(await signs.isVisible())
 		await signs.getByRole("button", { name: "Upper left plus" }).click()
@@ -763,14 +772,20 @@ async function main() {
 		assert.ok(plus.cx < summingLook.circle.cx && plus.cy < summingLook.circle.cy, "plus is upper left")
 		assert.ok(minus.cx > summingLook.circle.cx && minus.cy > summingLook.circle.cy, "minus is lower right")
 		await page.screenshot({ path: path.join(output, "junction-plus.png") })
-		assert.ok((await snapCountWhileDragging(760, 280)) >= 4)
-		await pick("Multiplying junction")
-		await page.mouse.click(760, 430)
-		await page.keyboard.press("Escape")
-		await page.mouse.click(760, 430)
+		await junctionType.selectOption("multiplication")
+		assert.equal(
+			await page.evaluate(
+				() => document.querySelector('#canvas [data-symbol-id="multiplying junction"]')?.tagName
+			),
+			"g"
+		)
+		assert.equal(
+			await page.evaluate(() => document.querySelector('#canvas [data-symbol-id="summing junction"]')),
+			null
+		)
 		assert.ok(await page.locator("#properties").getByRole("group", { name: "Corner signs" }).isVisible())
 		await page.screenshot({ path: path.join(output, "junction-corners.png") })
-		assert.ok((await snapCountWhileDragging(760, 430)) >= 4)
+		assert.ok((await snapCountWhileDragging(760, 280)) >= 4)
 		await pick("NPN")
 		await page.mouse.click(520, 280)
 		await page.keyboard.press("Escape")
@@ -906,6 +921,30 @@ async function main() {
 		await page.locator("#modeConnectedTerminal").click()
 		await worldClick(8, -12)
 		await page.keyboard.press("Escape")
+		await page.locator("#modeJunction").click()
+		await worldClick(8, -18)
+		await page.keyboard.press("Escape")
+		await page.mouse.click(
+			...(await page.evaluate(
+				({ step }) => {
+					const p = new DOMPoint(8 * step, -18 * step).matrixTransform(
+						document.querySelector("#canvas").getScreenCTM()
+					)
+					return [p.x, p.y]
+				},
+				{ step }
+			))
+		)
+		assert.ok(await page.locator("#canvas [data-symbol-id='summing junction']").count())
+		assert.equal(
+			await page
+				.locator("#properties")
+				.locator("select")
+				.filter({ has: page.locator('option[value="sum"]') })
+				.inputValue(),
+			"sum"
+		)
+		await page.screenshot({ path: path.join(output, "toolbar-junction.png") })
 		await pick("Unconnected terminal")
 		await worldClick(14, -12)
 		await page.keyboard.press("Escape")

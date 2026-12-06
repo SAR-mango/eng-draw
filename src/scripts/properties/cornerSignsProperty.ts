@@ -27,6 +27,7 @@ const corners: { id: JunctionCorner; label: string }[] = [
  */
 export class CornerSignsProperty extends EditableProperty<JunctionCornerSigns> {
 	private buttons = new Map<string, HTMLButtonElement>()
+	private preview: HTMLDivElement | null = null
 	private centerKind: "plus" | "times"
 
 	public constructor(
@@ -91,14 +92,25 @@ export class CornerSignsProperty extends EditableProperty<JunctionCornerSigns> {
 		return cell
 	}
 
+	public setCenterKind(kind: "plus" | "times") {
+		if (this.centerKind === kind) return
+		this.centerKind = kind
+		this.renderPreview()
+	}
+
 	private makePreview(): HTMLDivElement {
-		const preview = document.createElement("div")
-		preview.classList.add("corner-signs-preview")
-		preview.innerHTML =
+		this.preview = document.createElement("div")
+		this.preview.classList.add("corner-signs-preview")
+		this.renderPreview()
+		return this.preview
+	}
+
+	private renderPreview() {
+		if (!this.preview) return
+		this.preview.innerHTML =
 			this.centerKind === "times" ?
 				`<svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M-3.5-3.5 3.5 3.5M3.5-3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`
 			:	`<svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M0-4v8M-4 0h8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`
-		return preview
 	}
 
 	public updateHTML(): void {

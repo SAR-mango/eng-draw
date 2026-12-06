@@ -57,8 +57,7 @@ const sourceNames = new Set([
 export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	if (symbol.groupName === "Amplifiers") return ["op amp", "buffer"].includes(symbol.tikzName)
 	if (symbol.groupName === "Instruments") return ["ammeter", "voltmeter"].includes(symbol.tikzName)
-	if (symbol.groupName === "Wiring")
-		return ["ocirc", "jump crossing", "summing junction", "multiplying junction"].includes(symbol.tikzName)
+	if (symbol.groupName === "Wiring") return ["ocirc", "jump crossing", "summing junction"].includes(symbol.tikzName)
 	if (symbol.groupName === "Grounds and supply voltages")
 		return ["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"].includes(symbol.tikzName)
 	if (/european/i.test(`${symbol.tikzName} ${symbol.displayName}`)) return false
@@ -89,8 +88,6 @@ export function pickerDisplayName(symbol: CatalogSymbol): string {
 
 export function pickerSearchData(symbol: CatalogSymbol): string[] {
 	if (symbol.tikzName === "generic") return ["impedance", "z", "rf"]
-	if (symbol.tikzName === "summing junction") return ["summing", "adder", "plus", "junction"]
-	if (symbol.tikzName === "multiplying junction") return ["multiplying", "mixer", "times", "product", "junction"]
 	return digitalSearchTerms[symbol.tikzName] ?? familySearchTerms(symbol.tikzName)
 }
 

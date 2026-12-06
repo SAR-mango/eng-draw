@@ -74,3 +74,13 @@ test("one flip-flop and one latch expose SR, JK and D types", () => {
 	assert.equal(familyChoiceForTikz(latch, "latch JK")?.key, "jk")
 	assert.equal(familyChoiceForTikz(latch, "latch")?.name, "D")
 })
+
+test("one junction icon selects sum or multiplication", () => {
+	const family = familyForTikz("summing junction")
+	assert.equal(family, familyForTikz("multiplying junction"))
+	assert.equal(family?.label, "Junction")
+	assert.equal(family?.pickerTikz, "summing junction")
+	assert.equal(familyChoiceForTikz(family, "summing junction")?.name, "Sum")
+	assert.equal(familyChoiceForTikz(family, "multiplying junction")?.key, "multiplication")
+	assert.equal(familyChoiceForTikz(family, "multiplying junction")?.tikzName, "multiplying junction")
+})

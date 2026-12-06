@@ -105,6 +105,7 @@ export class MainController {
 		modeStraightArrow: null as HTMLElement,
 		modeEllipse: null as HTMLElement,
 		modeConnectedTerminal: null as HTMLElement,
+		modeJunction: null as HTMLElement,
 		modeEraser: null as HTMLElement,
 	}
 
@@ -1008,6 +1009,10 @@ export class MainController {
 			() => this.beginConnectedTerminalTool(),
 			{ passive: false }
 		)
+		this.modeSwitchButtons.modeJunction = document.getElementById("modeJunction")
+		this.modeSwitchButtons.modeJunction.addEventListener("click", () => this.beginJunctionTool(), {
+			passive: false,
+		})
 	}
 
 	/** The Connected terminal tool places the circ node from the symbol library (the same symbol as in the drawer). */
@@ -1021,6 +1026,15 @@ export class MainController {
 			this.modeSwitchButtons.modeConnectedTerminal,
 			() => new NodeSymbolComponent(symbol)
 		)
+	}
+
+	/** The Junction tool places a summing junction; Type in properties switches it to multiplication. */
+	private beginJunctionTool() {
+		const symbol = this.symbols?.find((item) => item.isNodeSymbol && item.tikzName == "summing junction")
+		if (!symbol) {
+			return
+		}
+		this.beginPlacementTool("junction", this.modeSwitchButtons.modeJunction, () => new NodeSymbolComponent(symbol))
 	}
 
 	private createTemplateComponent(symbol: ComponentSymbol): CircuitComponent | null {

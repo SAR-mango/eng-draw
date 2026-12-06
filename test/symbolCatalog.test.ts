@@ -168,14 +168,15 @@ test("grounds and supplies are limited to three tailless grounds and three suppl
 test("meter and wiring choices merge into Components", () => {
 	for (const [group, names] of [
 		["Instruments", ["ammeter", "voltmeter"]],
-		["Wiring", ["ocirc", "jump crossing", "summing junction", "multiplying junction"]],
+		["Wiring", ["ocirc", "jump crossing", "summing junction"]],
 	] as const)
 		for (const name of names) {
 			assert.ok(symbolInPicker(entry(name, group)))
 			assert.equal(pickerGroupName(entry(name, group)), "Components")
 		}
+	assert.equal(pickerDisplayName(entry("summing junction", "Wiring", "", "Summing junction")), "Junction")
 	for (const name of ["ohmmeter", "oscope", "rmeter"]) assert.equal(symbolInPicker(entry(name, "Instruments")), false)
-	for (const name of ["plain crossing", "circ", "currarrow", "multiwire", "bnc"])
+	for (const name of ["plain crossing", "circ", "currarrow", "multiwire", "bnc", "multiplying junction"])
 		assert.equal(symbolInPicker(entry(name, "Wiring")), false)
 })
 

@@ -163,6 +163,20 @@ export const symbolFamilies: SymbolFamily[] = [
 			],
 		},
 	},
+	{
+		label: "Junction",
+		pickerTikz: "summing junction",
+		members: ["summing junction", "multiplying junction"],
+		searchTerms: ["summing", "adder", "plus", "times", "mixer", "multiplying", "product"],
+		choice: {
+			label: "Type",
+			id: "family:junction-type",
+			options: [
+				{ key: "sum", name: "Sum", tikzName: "summing junction" },
+				{ key: "multiplication", name: "Multiplication", tikzName: "multiplying junction" },
+			],
+		},
+	},
 ]
 
 export function familyForTikz(tikzName: string): SymbolFamily | undefined {

@@ -159,12 +159,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.componentVisualization = CanvasController.instance.canvas.use(this.componentVariant.symbol)
 		if (symbol.tikzName === "op amp" || isJunctionSymbol(symbol.tikzName)) {
 			this.componentVisualization.remove()
-			const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", symbol.tikzName)
-			drawing.svg(this.componentVariant.symbol.node.innerHTML)
-			this.polarityMarks = Array.from(
-				drawing.node.querySelectorAll("[data-polarity], [data-junction-corner]")
-			).map((node) => SVG.adopt(node as HTMLElement) as SVG.Element)
-			this.componentVisualization = drawing
+			this.componentVisualization = this.cloneInlineSymbol(symbol.tikzName)
 		}
 		if (isJunctionSymbol(symbol.tikzName)) {
 			this.cornerSigns = new CornerSignsProperty(
@@ -229,6 +224,15 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 	}
 
+	private cloneInlineSymbol(tikzName: string): SVG.G {
+		const drawing = CanvasController.instance.canvas.group().attr("data-symbol-id", tikzName)
+		drawing.svg(this.componentVariant.symbol.node.innerHTML)
+		this.polarityMarks = Array.from(drawing.node.querySelectorAll("[data-polarity], [data-junction-corner]")).map(
+			(node) => SVG.adopt(node as HTMLElement) as SVG.Element
+		)
+		return drawing
+	}
+
 	private applyFamilySymbol(tikzName: string) {
 		if (this.referenceSymbol.tikzName === tikzName) return
 		const next = MainController.instance.symbols.find((symbol) => symbol.tikzName == tikzName)
@@ -239,6 +243,22 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.referencePosition = this.componentVariant.mid
 		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
 			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+		} else {
+			const previous = this.componentVisualization
+			const wasDraggable = this.visualization.node.classList.contains("draggable")
+			if (wasDraggable) this.draggable(false)
+			this.componentVisualization = this.cloneInlineSymbol(tikzName)
+			this.componentVisualization.fill("none")
+			this.componentVisualization.stroke(defaultStroke)
+			this.componentVisualization.node.style.color = defaultStroke
+			this.visualization.add(this.componentVisualization)
+			previous.remove()
+			this.dragElement = this.componentVisualization
+			if (wasDraggable) this.draggable(true)
+			if (this.cornerSigns) {
+				this.cornerSigns.setCenterKind(tikzName === "multiplying junction" ? "times" : "plus")
+				this.syncJunctionCorners()
+			}
 		}
 		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
 		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
