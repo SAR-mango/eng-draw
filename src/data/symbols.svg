@@ -14056,16 +14056,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_bareantenna">
-			<g transform="translate(13.75964 26.98793) scale(1) translate(-13.75964 -26.98793)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<g fill="none" class="fillable">
-					<path stroke-linejoin="round" stroke-width="0.53333333" d="m13.75964 26.98793-13.22828-26.45657h26.45656Z"/>
-					<path fill="none" stroke-width="0.53333333" d="M13.75964 26.98793v-26.45657"/>
-				</g>
-			</g>
-			</g>
-		</symbol>
+		<symbol id="node_bareantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0V-18.8976377953"/><path d="M-9.4488188976 -18.8976377953L0 -37.7952755906L9.4488188976 -18.8976377953Z" class="fillable"/></g></symbol>
 		<symbol id="node_dinantenna">
 			<g transform="translate(11.11382 32.27954) scale(1) translate(-11.11382 -32.27954)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -14073,42 +14064,8 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_bareTXantenna">
-			<g transform="translate(13.75964 39.68488) scale(0.54315608) translate(-13.75964 -39.68488)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.98191542">
-				<g fill="none" class="fillable">
-					<path stroke-linejoin="round" stroke-width="0.98191542" d="m13.75964 39.68488-13.22828-26.45658h26.45656Z"/>
-					<g transform="matrix(1.32835 0 0 -1.32835 13.75964 39.68488)">
-						<path fill="none" d="M0 0v19.91684"/>
-						<clipPath id="node_bareTXantenna_a">
-							<path d="m0 9.95842 41.82533 19.91684v-39.83368Z"/>
-						</clipPath>
-						<g clip-path="url(#node_bareTXantenna_a)">
-							<path fill="none" d="M39.83362 9.95842c0 21.99977-17.83385 39.83362-39.83362 39.83362s-39.83362-17.83385-39.83362-39.83362 17.83385-39.83362 39.83362-39.83362 39.83362 17.83385 39.83362 39.83362Zm-4.9792 0c0 19.2498-15.60462 34.85442-34.85442 34.85442s-34.85442-15.60462-34.85442-34.85442 15.60462-34.85442 34.85442-34.85442 34.85442 15.60462 34.85442 34.85442Zm-4.97921 0c0 16.49983-13.37538 29.87521-29.87521 29.87521s-29.87521-13.37538-29.87521-29.87521 13.37538-29.87522 29.87521-29.87522 29.87521 13.37539 29.87521 29.87522Zm-4.9792 0c0 13.74986-11.14615 24.89601-24.89601 24.89601s-24.89601-11.14615-24.89601-24.89601 11.14615-24.89601 24.89601-24.89601 24.89601 11.14615 24.89601 24.89601Zm-4.9792 0c0 10.99988-8.91693 19.91681-19.91681 19.91681s-19.91681-8.91693-19.91681-19.91681 8.91693-19.91681 19.91681-19.91681 19.91681 8.91693 19.91681 19.91681Zm-4.97921 0c0 8.24991-6.68769 14.93761-14.9376 14.93761s-14.9376-6.6877-14.9376-14.93761 6.68769-14.93761 14.9376-14.93761 14.9376 6.6877 14.9376 14.93761Zm-14.9376 0"/>
-						</g>
-					</g>
-				</g>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_bareRXantenna">
-			<g transform="translate(68.78706 39.68488) scale(0.45786215) translate(-68.78706 -39.68488)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="1.16483387">
-				<g fill="none" class="fillable">
-					<path stroke-linejoin="round" stroke-width="1.16483387" d="m68.78706 39.68488-13.22829-26.45658h26.45657Z"/>
-					<g transform="matrix(1.32835 0 0 -1.32835 68.78706 39.68488)">
-						<path fill="none" d="M0 0v19.91684"/>
-						<clipPath id="node_bareRXantenna_a">
-							<path d="m-51.78375 9.95842 41.82533 19.91684v-39.83368Z"/>
-						</clipPath>
-						<g clip-path="url(#node_bareRXantenna_a)">
-							<path fill="none" d="M-11.95013 9.95842c0 21.99977-17.83385 39.83362-39.83362 39.83362s-39.83362-17.83385-39.83362-39.83362 17.83385-39.83362 39.83362-39.83362 39.83362 17.83385 39.83362 39.83362Zm-4.97921 0c0 19.2498-15.60461 34.85442-34.85441 34.85442s-34.85442-15.60462-34.85442-34.85442 15.60462-34.85442 34.85442-34.85442 34.85441 15.60462 34.85441 34.85442Zm-4.9792 0c0 16.49983-13.37538 29.87521-29.87521 29.87521s-29.87522-13.37538-29.87522-29.87521 13.37539-29.87522 29.87522-29.87522 29.87521 13.37539 29.87521 29.87522Zm-4.9792 0c0 13.74986-11.14615 24.89601-24.89601 24.89601s-24.89601-11.14615-24.89601-24.89601 11.14614-24.89601 24.89601-24.89601 24.89601 11.14615 24.89601 24.89601Zm-4.9792 0c0 10.99988-8.91693 19.91681-19.91681 19.91681s-19.91681-8.91693-19.91681-19.91681 8.91693-19.91681 19.91681-19.91681 19.91681 8.91693 19.91681 19.91681Zm-4.97921 0c0 8.24991-6.68769 14.93761-14.9376 14.93761s-14.93761-6.6877-14.93761-14.93761 6.6877-14.93761 14.93761-14.93761 14.9376 6.6877 14.9376 14.93761Zm-14.9376 0"/>
-						</g>
-					</g>
-				</g>
-			</g>
-			</g>
-		</symbol>
+		<symbol id="node_bareTXantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0V-18.8976377953"/><path d="M-9.4488188976 -18.8976377953L0 -37.7952755906L9.4488188976 -18.8976377953Z" class="fillable"/><path d="M10.4040275567 -37.7142851819A14 14 0 0 1 10.4040275567 -18.9786282039" data-antenna-waves="true"/><path d="M14.8628965095 -41.7290688201A20 20 0 0 1 14.8628965095 -14.9638445657" data-antenna-waves="true"/><path d="M19.3217654624 -45.7438524582A26 26 0 0 1 19.3217654624 -10.9490609276" data-antenna-waves="true"/></g></symbol>
+		<symbol id="node_bareRXantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0V-18.8976377953"/><path d="M-9.4488188976 -18.8976377953L0 -37.7952755906L9.4488188976 -18.8976377953Z" class="fillable"/><path d="M-10.4040275567 -37.7142851819A14 14 0 0 0 -10.4040275567 -18.9786282039" data-antenna-waves="true"/><path d="M-14.8628965095 -41.7290688201A20 20 0 0 0 -14.8628965095 -14.9638445657" data-antenna-waves="true"/><path d="M-19.3217654624 -45.7438524582A26 26 0 0 0 -19.3217654624 -10.9490609276" data-antenna-waves="true"/></g></symbol>
 		<symbol id="node_waves">
 			<g transform="translate(0 0) scale(0.69346448) translate(-0 -0)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.76908529" transform="matrix(1.32835 0 0 -1.32835 26.72226 26.72226)">
@@ -14183,19 +14140,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_tlinestub">
-			<g transform="translate(0.30373 8.46838) scale(0.72092312) translate(-0.30373 -8.46838)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.73979225">
-				<g fill="none" class="fillable">
-					<g stroke-width="0.73979225">
-						<path d="M16.17782.53135h31.74818c2.19177 0 3.96852 3.55349 3.96852 7.93703s-1.77675 7.93704-3.96852 7.93704h-31.74818c-2.19177 0-3.96852-3.55349-3.96852-7.93704s1.77675-7.93703 3.96852-7.93703"/>
-						<path fill="none" d="M16.17782.53135c2.19176 0 3.96851 3.55349 3.96851 7.93703s-1.77675 7.93704-3.96851 7.93704"/>
-					</g>
-					<path fill="none" stroke-width="0.73979225" d="M.30373 8.46838h15.87409"/>
-				</g>
-			</g>
-			</g>
-		</symbol>
+		<symbol id="node_tlinestub" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0H9.4488188976"/><path d="M-16.0366435797 -5.7219884311H16.0366435797A2.8609942156 5.7219884311 0 0 1 16.0366435797 5.7219884311H-16.0366435797A2.8609942156 5.7219884311 0 0 1 -16.0366435797 -5.7219884311ZM-16.0366435797 -5.7219884311A2.8609942156 5.7219884311 0 0 1 -16.0366435797 5.7219884311" data-tline-barrel="true" class="fillable" transform="translate(28.3464566929 0)"/></g></symbol>
 		<symbol id="node_match">
 			<g transform="translate(0.30373 10.58249) scale(0.88101773) translate(-0.30373 -10.58249)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.6053605">
@@ -14328,7 +14273,7 @@
 				<path fill="none" stroke-width=".53134" d="M8.46839.26569v18.51953m0 42.33064v18.51953m31.74816-79.3697v23.81077m0 31.74816v23.81077"/>
 			</g>
 		</symbol>
-		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><g data-polarity="plus" data-cx="-11.8976377953" data-cy="-9.4488188976" transform="translate(-11.8976377953 -9.4488188976)"><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="scale(0.011 -0.011) translate(-388 -250)" fill="#000" stroke="none"/></g><g data-polarity="minus" data-cx="-11.8976377953" data-cy="9.4488188976" transform="translate(-11.8976377953 9.4488188976)"><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="scale(0.011 -0.011) translate(-388 -250)" fill="#000" stroke="none"/></g></g></symbol>
+		<symbol id="node_op-amp" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 -9.4488188976H-18.8976377953M-28.3464566929 9.4488188976H-18.8976377953M18.8976377953 0H28.3464566929"/><g data-polarity="plus" data-cx="-11.8976377953" data-cy="-9.4488188976" transform="translate(-11.8976377953 -9.4488188976)"><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="scale(0.013 -0.013) translate(-388 -250)" fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g><g data-polarity="minus" data-cx="-11.8976377953" data-cy="9.4488188976" transform="translate(-11.8976377953 9.4488188976)"><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="scale(0.013 -0.013) translate(-388 -250)" fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g></g></symbol>
 		<symbol xmlns:ns0="http://www.w3.org/1999/xlink" id="node_en-amp">
 			<g transform="translate(45.24177 42.862) scale(0.41770033) translate(-45.24177 -42.862)" stroke-linecap="round" stroke-linejoin="round">
 			<defs>
@@ -14481,75 +14426,13 @@
 			</g>
 		</symbol>
 		<symbol id="node_buffer" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -18.8976377953L18.8976377953 0 -18.8976377953 18.8976377953Z" class="fillable"/><path d="M-28.3464566929 0H-18.8976377953M18.8976377953 0H28.3464566929"/></g></symbol>
-		<symbol id="node_spdt">
-			<g transform="translate(22.75392 14.28722) scale(0.83051678) translate(-22.75392 -14.28722)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.64217045">
-				<path fill="none" stroke-width="0.64217045" d="M45.24216 2.38186h-12.36861m12.36861 23.81073h-12.36861m-32.60786-11.90537h12.36861"/>
-				<path fill="#fff" stroke-width="0.64217045" d="M34.98972 2.38186c0-1.16874-.94744-2.11617-2.11617-2.11617s-2.11618.94743-2.11618 2.11617.94744 2.11617 2.11618 2.11617 2.11617-.94743 2.11617-2.11617Zm0 23.81073c0-1.16874-.94744-2.11617-2.11617-2.11617s-2.11618.94743-2.11618 2.11617.94744 2.11617 2.11618 2.11617 2.11617-.94743 2.11617-2.11617Zm-20.23925-11.90537c0-1.16872-.94743-2.11617-2.11617-2.11617s-2.11617.94745-2.11617 2.11617.94743 2.11618 2.11617 2.11618 2.11617-.94744 2.11617-2.11618Zm-2.11617 0"/>
-				<path fill="none" stroke-width="0.64217045" d="m14.75047 14.28722 17.52777-9.19389"/>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_cute-spdt-up">
-			<g transform="translate(13.62597 18.25594) scale(1) translate(-13.62597 -18.25594)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<path fill="none" stroke-linecap="round" stroke-width="0.53333333" d="m2.38187 18.25594 22.4882-12.69984"/>
-				<path fill="#fff" stroke-width="0.53333333" d="M26.98625 2.38186c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94744 2.11619-2.11617Zm0 31.74816c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94743 2.11619-2.11617Zm-22.48823-15.87408c0-1.16874-.94742-2.11617-2.11615-2.11617s-2.11619.94743-2.11619 2.11617.94745 2.11616 2.11619 2.11616c1.16872 0 2.11615-.94742 2.11615-2.11616Zm-2.11615 0"/>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_cute-spdt-mid">
-			<g transform="translate(13.62597 18.25594) scale(1) translate(-13.62597 -18.25594)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<path fill="none" stroke-linecap="round" stroke-width="0.53333333" d="M2.38187 18.25594h22.4882"/>
-				<path fill="#fff" stroke-width="0.53333333" d="M26.98625 2.38186c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94744 2.11619-2.11617Zm0 31.74816c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94743 2.11619-2.11617Zm-22.48823-15.87408c0-1.16874-.94742-2.11617-2.11615-2.11617s-2.11619.94743-2.11619 2.11617.94745 2.11616 2.11619 2.11616c1.16872 0 2.11615-.94742 2.11615-2.11616Zm-2.11615 0"/>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_cute-spdt-down">
-			<g transform="translate(13.62597 18.25594) scale(1) translate(-13.62597 -18.25594)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<path fill="none" stroke-linecap="round" stroke-width="0.53333333" d="m2.38187 18.25594 22.4882 12.69984"/>
-				<path fill="#fff" stroke-width="0.53333333" d="M26.98625 2.38186c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94744 2.11619-2.11617Zm0 31.74816c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94743 2.11619-2.11617Zm-22.48823-15.87408c0-1.16874-.94742-2.11617-2.11615-2.11617s-2.11619.94743-2.11619 2.11617.94745 2.11616 2.11619 2.11616c1.16872 0 2.11615-.94742 2.11615-2.11616Zm-2.11615 0"/>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_cute-spdt-up-arrow">
-			<g transform="translate(13.62597 18.25594) scale(1) translate(-13.62597 -18.25594)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<path fill="none" stroke-linecap="round" stroke-width="0.53333333" d="m2.38187 18.25594 22.4882-12.69984"/>
-				<g stroke-width="0.53333333">
-					<path fill="none" stroke-width="0.53333333" d="M8.1505 2.40687c8.7533 3.18597 13.2664 12.86443 10.08042 21.61771a16.864 16.864 0 0 1-2.18917 4.12412"/>
-					<path d="M13.22327 31.17602c1.3405-1.14192 3.8076-3.15462 6.31102-3.81919-2.5607.17954-3.64535-.67592-4.06737-3.20799-.063 2.58936-1.44549 5.45752-2.24365 7.02718" stroke="none"/>
-				</g>
-				<path fill="#fff" stroke-width="0.53333333" d="M26.98625 2.38186c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94744 2.11619-2.11617Zm0 31.74816c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94743 2.11619-2.11617Zm-22.48823-15.87408c0-1.16874-.94742-2.11617-2.11615-2.11617s-2.11619.94743-2.11619 2.11617.94745 2.11616 2.11619 2.11616c1.16872 0 2.11615-.94742 2.11615-2.11616Zm-2.11615 0"/>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_cute-spdt-mid-arrow">
-			<g transform="translate(13.62597 18.25594) scale(1) translate(-13.62597 -18.25594)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<path fill="none" stroke-linecap="round" stroke-width="0.53333333" d="M2.38187 18.25594h22.4882"/>
-				<g stroke-width="0.53333333">
-					<path fill="none" stroke-width="0.53333333" d="M14.12244 30.37041c5.42896-5.25338 6.81452-13.70831 2.86596-20.54755a16.868 16.868 0 0 0-2.87214-3.68157"/>
-					<path d="M10.81492 32.86249c1.51847-.89168 4.29768-2.44519 6.87845-2.66475-2.55293-.26804-3.47246-1.2989-3.4482-3.86575-.51185 2.53902-2.37155 5.12337-3.43025 6.53051m-.00001-29.21308c1.0586 1.40718 2.91812 3.99163 3.4298 6.53065-.0241-2.56683.89549-3.59763 3.44841-3.8655-2.58072-.21971-5.35981-1.77337-6.87821-2.66514" stroke="none"/>
-				</g>
-				<path fill="#fff" stroke-width="0.53333333" d="M26.98625 2.38186c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94744 2.11619-2.11617Zm0 31.74816c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94743 2.11619-2.11617Zm-22.48823-15.87408c0-1.16874-.94742-2.11617-2.11615-2.11617s-2.11619.94743-2.11619 2.11617.94745 2.11616 2.11619 2.11616c1.16872 0 2.11615-.94742 2.11615-2.11616Zm-2.11615 0"/>
-			</g>
-			</g>
-		</symbol>
-		<symbol id="node_cute-spdt-down-arrow">
-			<g transform="translate(13.62597 18.25594) scale(1) translate(-13.62597 -18.25594)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<path fill="none" stroke-linecap="round" stroke-width="0.53333333" d="m2.38187 18.25594 22.4882 12.69984"/>
-				<g stroke-width="0.53333333">
-					<path fill="none" stroke-width="0.53333333" d="M13.22328 31.17603c7.13564-5.98761 8.0663-16.62587 2.07867-23.76151a16.87 16.87 0 0 0-3.4675-3.12682"/>
-					<path d="M8.1505 2.40685c1.2869 1.20201 3.56702 3.42436 4.51185 5.83602-.46945-2.52372.25718-3.69858 2.72487-4.4057-2.57975.23174-5.5865-.81576-7.23672-1.43033" stroke="none"/>
-				</g>
-				<path fill="#fff" stroke-width="0.53333333" d="M26.98625 2.38186c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94744 2.11619-2.11617Zm0 31.74816c0-1.16874-.94745-2.11617-2.11619-2.11617-1.16872 0-2.11615.94743-2.11615 2.11617s.94743 2.11617 2.11615 2.11617c1.16874 0 2.11619-.94743 2.11619-2.11617Zm-22.48823-15.87408c0-1.16874-.94742-2.11617-2.11615-2.11617s-2.11619.94743-2.11619 2.11617.94745 2.11616 2.11619 2.11616c1.16872 0 2.11615-.94742 2.11615-2.11616Zm-2.11615 0"/>
-			</g>
-			</g>
-		</symbol>
+		<symbol id="node_spdt" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/></g></symbol>
+		<symbol id="node_cute-spdt-up" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/></g></symbol>
+		<symbol id="node_cute-spdt-mid" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/></g></symbol>
+		<symbol id="node_cute-spdt-down" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 9.4488188976"/></g></symbol>
+		<symbol id="node_cute-spdt-up-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><path d="M2.2 7.4C 10 2 10 -2 2.2 -7.4" data-switch-arrow="true"/><path d="M0.5 -6.2L2.2 -7.4L3.9 -6.2Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
+		<symbol id="node_cute-spdt-mid-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 -9.4488188976"/><path d="M2.2 7.4C 10 2 10 -2 2.2 -7.4" data-switch-arrow="true"/><path d="M0.5 -6.2L2.2 -7.4L3.9 -6.2Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
+		<symbol id="node_cute-spdt-down-arrow" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 0H0"/><path d="M9.4488188976 -9.4488188976H18.8976377953"/><path d="M9.4488188976 9.4488188976H18.8976377953"/><path d="M0 0L9.4488188976 9.4488188976"/><path d="M2.2 -7.4C 10 -2 10 2 2.2 7.4" data-switch-arrow="true"/><path d="M0.5 6.2L2.2 7.4L3.9 6.2Z" fill="#000" stroke="none" data-switch-arrow="true"/></g></symbol>
 		<symbol id="node_proximeter">
 			<g transform="translate(16.40544 16.40544) scale(1) translate(-16.40544 -16.40544)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -15598,11 +15481,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_generic">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width=".4">
-				<path fill="none" stroke-width="1.06267" d="M.53135.53135h42.33062v15.87407h-42.33062Z" class="fillable"/>
-			</g>
-		</symbol>
+		<symbol id="path_generic" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-18.8976377953 -5.7219884311H18.8976377953V5.7219884311H-18.8976377953Z" class="fillable"/></g></symbol>
 		<symbol id="path_xgeneric">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width=".4">
 				<g fill="none" stroke-width="1.06267" class="fillable">
@@ -16574,8 +16453,8 @@
 		<symbol id="path_american-voltage-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
 			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
 				<circle cx="16.40544" cy="16.40544" r="15.87408" class="fillable"/>
-				<g data-polarity="plus" data-cx="10.40544" data-cy="16.40544" transform="translate(10.40544 16.40544)"><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="scale(0.012 -0.012) translate(-388 -250)" fill="#000" stroke="none"/></g>
-				<g data-polarity="minus" data-cx="22.40544" data-cy="16.40544" transform="translate(22.40544 16.40544)"><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="scale(0.012 -0.012) translate(-388 -250)" fill="#000" stroke="none"/></g>
+				<g data-polarity="plus" data-cx="10.40544" data-cy="16.40544" transform="translate(10.40544 16.40544)"><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="scale(0.014 -0.014) translate(-388 -250)" fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g>
+				<g data-polarity="minus" data-cx="22.40544" data-cy="16.40544" transform="translate(22.40544 16.40544)"><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="scale(0.014 -0.014) translate(-388 -250)" fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g>
 			</g>
 		</g></symbol>
 		<symbol id="path_american-current-source"><g data-artwork-scale="0.65" transform="translate(16.40544 16.40544) scale(0.65) translate(-16.40544 -16.40544)">
@@ -16628,8 +16507,8 @@
 		<symbol id="path_american-controlled-voltage-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
 			<g fill="none" stroke="#000" stroke-width="0.8205128205" stroke-linejoin="round">
 				<path d="M0.53135 19.05087 19.05087 0.53135 37.57039 19.05087 19.05087 37.57039Z" class="fillable"/>
-				<g data-polarity="plus" data-cx="13.05087" data-cy="19.05087" transform="translate(13.05087 19.05087)"><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="scale(0.012 -0.012) translate(-388 -250)" fill="#000" stroke="none"/></g>
-				<g data-polarity="minus" data-cx="25.05087" data-cy="19.05087" transform="translate(25.05087 19.05087)"><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="scale(0.012 -0.012) translate(-388 -250)" fill="#000" stroke="none"/></g>
+				<g data-polarity="plus" data-cx="13.05087" data-cy="19.05087" transform="translate(13.05087 19.05087)"><path data-latex-glyph="43" d="M57 250C57 240 69 238 80 238C85 238 92 239 95 239H377V-44C377 -47 376 -52 376 -57C376 -68 378 -81 388 -81C398 -81 400 -69 400 -58V239H682C685 239 690 238 695 238C706 238 719 240 719 250C719 260 707 262 696 262C691 262 685 261 682 261H400V557C400 568 398 581 388 581C378 581 376 568 376 557C376 552 377 547 377 544V261H95C92 261 86 262 81 262C70 262 57 260 57 250Z" transform="scale(0.014 -0.014) translate(-388 -250)" fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g>
+				<g data-polarity="minus" data-cx="25.05087" data-cy="19.05087" transform="translate(25.05087 19.05087)"><path data-latex-glyph="8722" d="M57 249C57 239 74 238 83 238H88C96 238 103 239 111 239H674C680 239 685 238 691 238H693C704 238 719 239 719 250C719 263 703 261 690 261H77C66 261 57 259 57 249Z" transform="scale(0.014 -0.014) translate(-388 -250)" fill="#000" stroke="#000" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g>
 			</g>
 		</g></symbol>
 		<symbol id="path_american-controlled-current-source"><g data-artwork-scale="0.65" transform="translate(19.05087 19.05087) scale(0.65) translate(-19.05087 -19.05087)">
@@ -17682,17 +17561,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_tline">
-			<g transform="translate(16.40544 8.46838) scale(1) translate(-16.40544 -8.46838)" stroke-linecap="round" stroke-linejoin="round">
-			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<g fill="none" stroke-width="0.53333333" class="fillable">
-					<path d="M29.10476.53135h-25.39864c-1.7534 0-3.17476 3.55349-3.17476 7.93703s1.42136 7.93704 3.17476 7.93704h25.39864c1.7534 0 3.17476-3.55349 3.17476-7.93704s-1.42136-7.93703-3.17476-7.93703"/>
-					<path fill="none" d="M29.10476.53135c-1.7534 0-3.17476 3.55349-3.17476 7.93703s1.42136 7.93704 3.17476 7.93704"/>
-				</g>
-				<path fill="none" stroke-width="0.53333333" d="M29.10476 8.46838h3.17476"/>
-			</g>
-			</g>
-		</symbol>
+		<symbol id="path_tline" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-16.0366435797 -5.7219884311H16.0366435797A2.8609942156 5.7219884311 0 0 1 16.0366435797 5.7219884311H-16.0366435797A2.8609942156 5.7219884311 0 0 1 -16.0366435797 -5.7219884311ZM16.0366435797 -5.7219884311A2.8609942156 5.7219884311 0 0 0 16.0366435797 5.7219884311" data-tline-barrel="true" class="fillable"/></g></symbol>
 		<symbol id="path_switch">
 			<g transform="translate(9.7913 11.64328) scale(1) translate(-9.7913 -11.64328)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -29871,12 +29740,7 @@
 				<textpos x="13.93038214" y="-18.54824754"/>
 			</variant>
 		</component>
-		<component type="node" display="Bare Antenna" tikz="bareantenna" group="RF components" class="RF" fillable="True">
-			<variant x="13.75964" y="26.98793" viewBox="0 0 27.51924 27.51924" for="node_bareantenna">
-				<pin name="top" y="-26.45657"/>
-				<pin name="center" isDefault="true"/>
-				<textpos x="13.22828" y="-13.22829"/>
-			</variant>
+		<component type="node" display="Bare Antenna" tikz="bareantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-10.4488188976 -38.7952755906 20.8976377953 39.7952755906" for="node_bareantenna"><pin name="center" isDefault="true"/><pin name="top" y="-37.7952755906"/></variant>
 		</component>
 		<component type="node" display="DIN Antenna" tikz="dinantenna" group="RF components" class="RF">
 			<variant x="11.11382" y="32.27954" viewBox="0 0 22.22761 32.81085" for="node_dinantenna">
@@ -29884,21 +29748,9 @@
 				<textpos x="10.58246" y="-15.87409"/>
 			</variant>
 		</component>
-		<component type="node" display="Bare TX Antenna" tikz="bareTXantenna" group="RF components" class="RF" fillable="True">
-			<variant x="13.75964" y="39.68488" viewBox="6.28600784 18.12979605 37.795 28.74009926" for="node_bareTXantenna">
-				<pin name="top" y="-14.37005235"/>
-				<pin name="waves" x="30.177073" y="-7.18502617"/>
-				<pin name="center" isDefault="true"/>
-				<textpos x="-7.18502074" y="-7.18502617"/>
-			</variant>
+		<component type="node" display="Bare TX Antenna" tikz="bareTXantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-28 -38.7952755906 56 39.7952755906" for="node_bareTXantenna"><pin name="center" isDefault="true"/><pin name="top" y="-37.7952755906"/></variant>
 		</component>
-		<component type="node" display="Bare RX Antenna" tikz="bareRXantenna" group="RF components" class="RF" fillable="True">
-			<variant x="68.78706" y="39.68488" viewBox="37.29206913 21.5146757 37.795 24.22692838" for="node_bareRXantenna">
-				<pin name="top" y="-12.11346648"/>
-				<pin name="waves" x="-25.43825305" y="-6.05673324"/>
-				<pin name="center" isDefault="true"/>
-				<textpos x="6.05672866" y="-6.05673324"/>
-			</variant>
+		<component type="node" display="Bare RX Antenna" tikz="bareRXantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-28 -38.7952755906 56 39.7952755906" for="node_bareRXantenna"><pin name="center" isDefault="true"/><pin name="top" y="-37.7952755906"/></variant>
 		</component>
 		<component type="node" display="Waves" tikz="waves" group="RF components" class="RF">
 			<variant viewBox="0 0 37.795 36.87762277" for="node_waves">
@@ -29950,11 +29802,7 @@
 				<textpos x="1.83079364" y="-13.73116853"/>
 			</variant>
 		</component>
-		<component type="node" display="Transmission line stub" tikz="tlinestub" group="RF components" class="RF" fillable="True">
-			<variant x="0.30373" y="8.46838" viewBox="0.08476402 2.36332909 37.795 12.21008019" for="node_tlinestub">
-				<pin name="center" isDefault="true"/>
-				<textpos x="21.97250384" y="-4.57752296"/>
-			</variant>
+		<component type="node" display="Transmission line stub" tikz="tlinestub" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-1 -6.7219884311 49.2440944882 13.4439768623" for="node_tlinestub"><pin name="center" isDefault="true"/><pin name="end" x="47.2440944882"/></variant>
 		</component>
 		<component type="node" display="Match" tikz="match" group="RF components" class="RF">
 			<variant x="0.30373" y="10.58249" viewBox="0.03613848 1.25912865 37.795 9.5573949" for="node_match">
@@ -30251,54 +30099,19 @@
 			</variant>
 		</component>
 		<component type="node" display="Buffer" tikz="buffer" group="Amplifiers" class="amplifiers" fillable="True"><variant x="0" y="0" viewBox="-28.6464566929 -19.1976377953 57.2929133858 38.3952755906" for="node_buffer"><pin name="in" x="-28.3464566929" y="0"/><pin name="out" x="28.3464566929" y="0"/></variant></component>
-		<component type="node" display="SPDT" tikz="spdt" group="Switches, buttons and jumpers" class="switches">
-			<variant x="22.75392" y="14.28722" viewBox="3.85640754 2.421444 37.795 23.73152709" for="node_spdt">
-				<pin name="in" x="-18.67684415"/>
-				<pin name="out 1" x="18.67686076" y="-9.8876013"/>
-				<pin name="out 2" x="18.67686076" y="9.88761791"/>
-			</variant>
+		<component type="node" display="SPDT" tikz="spdt" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -10.4488188976 39.7952755906 20.8976377953" for="node_spdt"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
-		<component type="node" display="Cute SPDT up" tikz="cute spdt up" group="Switches, buttons and jumpers" class="switches">
-			<variant x="13.62597" y="18.25594" viewBox="0 0 27.25189 36.51184" for="node_cute-spdt-up">
-				<pin name="in" x="-13.36029"/>
-				<pin name="out 1" x="13.36028" y="-15.87408"/>
-				<pin name="out 2" x="13.36028" y="15.87408"/>
-			</variant>
+		<component type="node" display="Cute SPDT up" tikz="cute spdt up" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-up"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
-		<component type="node" display="Cute SPDT mid" tikz="cute spdt mid" group="Switches, buttons and jumpers" class="switches">
-			<variant x="13.62597" y="18.25594" viewBox="0 0 27.25189 36.51184" for="node_cute-spdt-mid">
-				<pin name="in" x="-13.36029"/>
-				<pin name="out 1" x="13.36028" y="-15.87408"/>
-				<pin name="out 2" x="13.36028" y="15.87408"/>
-			</variant>
+		<component type="node" display="Cute SPDT mid" tikz="cute spdt mid" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-mid"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
-		<component type="node" display="Cute SPDT down" tikz="cute spdt down" group="Switches, buttons and jumpers" class="switches">
-			<variant x="13.62597" y="18.25594" viewBox="0 0 27.25189 36.51184" for="node_cute-spdt-down">
-				<pin name="in" x="-13.36029"/>
-				<pin name="out 1" x="13.36028" y="-15.87408"/>
-				<pin name="out 2" x="13.36028" y="15.87408"/>
-			</variant>
+		<component type="node" display="Cute SPDT down" tikz="cute spdt down" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-down"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
-		<component type="node" display="Cute SPDT up with arrow" tikz="cute spdt up arrow" group="Switches, buttons and jumpers" class="switches">
-			<variant x="13.62597" y="18.25594" viewBox="0 0 27.25189 36.51184" for="node_cute-spdt-up-arrow">
-				<pin name="in" x="-13.36029"/>
-				<pin name="out 1" x="13.36028" y="-15.87408"/>
-				<pin name="out 2" x="13.36028" y="15.87408"/>
-			</variant>
+		<component type="node" display="Cute SPDT up with arrow" tikz="cute spdt up arrow" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-up-arrow"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
-		<component type="node" display="Cute SPDT mid with arrow" tikz="cute spdt mid arrow" group="Switches, buttons and jumpers" class="switches">
-			<variant x="13.62597" y="18.25594" viewBox="0 0 27.25189 36.51184" for="node_cute-spdt-mid-arrow">
-				<pin name="in" x="-13.36029"/>
-				<pin name="out 1" x="13.36028" y="-15.87408"/>
-				<pin name="out 2" x="13.36028" y="15.87408"/>
-			</variant>
+		<component type="node" display="Cute SPDT mid with arrow" tikz="cute spdt mid arrow" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-mid-arrow"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
-		<component type="node" display="Cute SPDT down with arrow" tikz="cute spdt down arrow" group="Switches, buttons and jumpers" class="switches">
-			<variant x="13.62597" y="18.25594" viewBox="0 0 27.25189 36.51184" for="node_cute-spdt-down-arrow">
-				<pin name="in" x="-13.36029"/>
-				<pin name="out 1" x="13.36028" y="-15.87408"/>
-				<pin name="out 2" x="13.36028" y="15.87408"/>
-			</variant>
+		<component type="node" display="Cute SPDT down with arrow" tikz="cute spdt down arrow" group="Switches, buttons and jumpers" class="switches"><variant x="0" y="0" viewBox="-19.8976377953 -17.4488188976 39.7952755906 34.8976377953" for="node_cute-spdt-down-arrow"><pin name="in" x="-18.8976377953"/><pin name="out 1" x="18.8976377953" y="-9.4488188976"/><pin name="out 2" x="18.8976377953" y="9.4488188976"/></variant>
 		</component>
 		<component type="node" display="Proximeter" tikz="proximeter" group="Switches, buttons and jumpers" class="switches" fillable="True">
 			<variant x="16.40544" y="16.40544" viewBox="0 0 32.81084 32.81084" for="node_proximeter">
@@ -30776,11 +30589,7 @@
 				<pin name="down" y="18.81163127"/>
 			</variant>
 		</component>
-		<component type="path" display="Generic (symmetric) bipole" tikz="generic" group="Resistive bipoles" shape="genericshape" class="resistors" fillable="True">
-			<variant x="21.69667" y="8.46838" viewBox="0 0 43.3933 16.93673" for="path_generic">
-				<pin name="START" x="-21.16532"/>
-				<pin name="END" x="21.16532"/>
-			</variant>
+		<component type="path" display="Generic (symmetric) bipole" tikz="generic" group="Resistive bipoles" shape="genericshape" class="resistors" fillable="True"><variant x="0" y="0" viewBox="-19.8976377953 -6.7219884311 39.7952755906 13.4439768623" for="path_generic"><pin name="START" x="-18.8976377953"/><pin name="END" x="18.8976377953"/></variant>
 		</component>
 		<component type="path" display="Crossed generic (symmetric) bipole" tikz="xgeneric" group="Resistive bipoles" shape="xgenericshape" class="resistors" fillable="True">
 			<variant x="21.69667" y="8.46838" viewBox="0 0 43.3933 16.93673" for="path_xgeneric">
@@ -32234,11 +32043,7 @@
 				<pin name="END" x="18.58643231"/>
 			</variant>
 		</component>
-		<component type="path" display="Transmission line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True">
-			<variant x="16.40544" y="8.46838" viewBox="0 0 32.81084 16.93673" for="path_tline">
-				<pin name="START" x="-15.87408"/>
-				<pin name="END" x="15.87408"/>
-			</variant>
+		<component type="path" display="Transmission line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True"><variant x="0" y="0" viewBox="-19.8976377953 -6.7219884311 39.7952755906 13.4439768623" for="path_tline"><pin name="START" x="-18.8976377953"/><pin name="END" x="18.8976377953"/></variant>
 		</component>
 		<component type="path" display="Switch" tikz="switch" group="Switches, buttons and jumpers" shape="cspstshape" class="switches">
 			<variant x="9.7913" y="11.64328" viewBox="0 0 19.31689 15.97513" for="path_switch">

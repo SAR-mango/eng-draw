@@ -37,9 +37,9 @@ the drawing fonts are bundled locally.
 
 - Drawing tools in the top bar: line, wire, rectangle, text box, arrow, ellipse, and connected terminal. Component drawer on the left.
 - NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors. Press G for signal ground.
-- The picker keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit in Components; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them.
+- The picker keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit in Components with State and Arrow properties; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, t-line and stub.
 - The first picker section, Components, combines those standard electronics, transistors, and the two switch symbols. New rectangles and ellipses default to 0.4 pt strokes.
-- Each opening of the component picker starts with an empty search. Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol shows one active snap indicator, with internal anchors kept available for snapping without displaying every node.
+- Each opening of the component picker starts with an empty search. Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol highlights every terminal that is currently snapping to the grid, so junctions, transistors, amplifiers and SPDT show a mark on each lead.
 - Resistors and inductors have short, dense bodies; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
 - Grid cell fixed at 1 cm; subdivisions 4, 8, or 10.
 - The canvas is white, with pure black default ink. Two-finger trackpad scrolling pans; pinch or Ctrl/⌘+scroll zooms. Double-click and drag empty canvas to pan, or use Shift+drag/right-drag. Browsers cannot reliably distinguish a physical trackpad click from a tap.
@@ -104,7 +104,8 @@ and remain directed from bottom left to top right regardless of lead direction. 
 short connection leads. Grounds/supplies are limited to tailless signal, earth and chassis grounds,
 up/down arrow supplies and one bar supply. Digital collects logic gates and flipflops.
 R rotates counterclockwise; Shift+R rotates clockwise. Complex grouped symbols prefer
-exposed terminal points when snapping to the grid. Legacy symbol identifiers remain for saved-file
+exposed terminal points when snapping to the grid. Transistor, SPDT, buffer and op amp leads sit on
+the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-file
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.
 
 Initial placement artwork is independent of which lead is drawn first: horizontal symbols face right;
@@ -115,6 +116,8 @@ Manual rotation/reflection remains available after placement. Source bodies are 
 Components includes only the voltmeter and ammeter from the former instrument library, only the
 open-circle node and jump-over junction from wiring, and only a buffer and a standard op amp from
 amplifiers. Meters match source sizing and keep A/V marks upright; junction terminals and the buffer
-and op amp connection points sit on the default quarter-centimeter grid.
+and op amp connection points sit on the default quarter-centimeter grid. RF is limited to antenna,
+impedance, a stretchable t-line barrel matching the stub width, and stub. Antenna is a triangle with
+optional sending or receiving waves.
 Ground/supply artwork is tailless; picker-only lead stubs show how to connect it. Grounds are ordered
 signal, earth, chassis. Supply bars span one default grid subdivision. Capacitor plates are closer and longer.

@@ -270,14 +270,6 @@ export class SnapController {
 			this.clearWhereSnap()
 			return
 		}
-		if (positions.length > 1) {
-			const cursor = CanvasController.instance.lastCanvasPoint
-			positions = [
-				positions.reduce((closest, point) =>
-					point.sub(cursor).absSquared() < closest.sub(cursor).absSquared() ? point : closest
-				),
-			]
-		}
 		while (positions.length < this.whereSnap.length) {
 			this.whereSnap.pop().remove()
 		}

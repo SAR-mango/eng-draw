@@ -1,6 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { familyChoiceForTikz, familyForTikz } from "../src/scripts/utils/symbolFamilies.ts"
+import {
+	familyChoiceForTikz,
+	familyForTikz,
+	familyPairParse,
+	familyPairTikz,
+} from "../src/scripts/utils/symbolFamilies.ts"
 
 test("variable passives share one picker family", () => {
 	for (const [fixed, variable] of [
@@ -24,16 +29,35 @@ test("diode type choices cover silicon, zener and schottky", () => {
 	assert.equal(familyChoiceForTikz(family, "empty Schottky diode")?.tikzName, "empty Schottky diode")
 })
 
-test("SPST states map CircuiTikZ aliases without dropping the loaded identity until edited", () => {
+test("SPST state and arrow map CircuiTikZ aliases without dropping the loaded identity until edited", () => {
 	const family = familyForTikz("switch")
 	assert.equal(family?.label, "SPST")
 	assert.equal(family?.pickerTikz, "normal open switch")
-	assert.equal(familyChoiceForTikz(family, "normal open switch")?.key, "open")
-	assert.equal(familyChoiceForTikz(family, "normal closed switch")?.key, "closed")
-	assert.equal(familyChoiceForTikz(family, "switch")?.key, "closing")
-	assert.equal(familyChoiceForTikz(family, "closing switch")?.tikzName, "closing switch")
-	assert.equal(familyChoiceForTikz(family, "opening normal closed switch")?.key, "opening")
-	assert.equal(familyForTikz("spdt"), undefined)
+	assert.deepEqual(familyPairParse(family, "normal open switch"), { state: "open", toggle: false })
+	assert.deepEqual(familyPairParse(family, "normal closed switch"), { state: "closed", toggle: false })
+	assert.deepEqual(familyPairParse(family, "closing switch"), { state: "open", toggle: true })
+	assert.deepEqual(familyPairParse(family, "opening switch"), { state: "closed", toggle: true })
+	assert.deepEqual(familyPairParse(family, "switch"), { state: "open", toggle: true })
+	assert.equal(familyPairTikz(family, "open", false), "normal open switch")
+	assert.equal(familyPairTikz(family, "closed", true), "opening switch")
 	assert.equal(familyForTikz("cute open switch"), undefined)
 	assert.equal(familyForTikz("push button"), undefined)
+})
+
+test("SPDT throw and arrow share one picker family", () => {
+	const family = familyForTikz("spdt")
+	assert.equal(family?.label, "SPDT")
+	assert.equal(family?.pickerTikz, "spdt")
+	assert.deepEqual(familyPairParse(family, "spdt"), { state: "upper", toggle: false })
+	assert.deepEqual(familyPairParse(family, "cute spdt down"), { state: "lower", toggle: false })
+	assert.equal(familyPairTikz(family, "upper", true), "cute spdt up arrow")
+	assert.equal(familyPairTikz(family, "lower", true), "cute spdt down arrow")
+})
+
+test("antenna waves are a property on one picker icon", () => {
+	const family = familyForTikz("bareantenna")
+	assert.equal(family?.label, "Antenna")
+	assert.equal(familyChoiceForTikz(family, "bareantenna")?.name, "None")
+	assert.equal(familyChoiceForTikz(family, "bareTXantenna")?.key, "sending")
+	assert.equal(familyChoiceForTikz(family, "bareRXantenna")?.tikzName, "bareRXantenna")
 })

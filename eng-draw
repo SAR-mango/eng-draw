@@ -20,9 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BIN = ROOT / "node_modules" / ".bin"
-TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts", "symbolTemplates", "symbolCatalog", "symbolFamilies", "terminalSnapPoints", "placementOrientation")
+TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts", "symbolTemplates", "symbolCatalog", "symbolFamilies", "terminalSnapPoints", "placementOrientation", "rfGeometry")
 PAGES = ("src/pages/index.html",)
-NODE_TESTS = ("fontAssets", "sourceSymbols", "passiveSymbols", "diodeSymbols", "meterWiringSymbols", "amplifierSymbols")
+NODE_TESTS = ("fontAssets", "sourceSymbols", "passiveSymbols", "diodeSymbols", "meterWiringSymbols", "amplifierSymbols", "rfSwitchSymbols")
 
 
 def node_env():

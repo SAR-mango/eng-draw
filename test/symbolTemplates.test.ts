@@ -20,13 +20,14 @@ test("only the six redesigned symbols use wire templates", () => {
 })
 
 test("transistor arrows preserve polarity and BJT bases use 0.4 pt strokes", () => {
+	const g = 96 / 2.54 / 4
 	for (const name of ["npn", "pnp"]) {
 		const wires = symbolTemplate(name)!.components
 		assert.deepEqual(wires[1].stroke?.width, { value: 0.4, unit: "pt" })
 		assert.deepEqual(
 			wires[0].points,
 			[
-				{ x: -14.173, y: 0 },
+				{ x: -2 * g, y: 0 },
 				{ x: 0, y: 0 },
 			],
 			"the base lead connects horizontally to the center of the base bar"

@@ -26,6 +26,11 @@ import {
 	SymbolOption,
 	TikzNodeCommand,
 	Variant,
+	familyChoiceForTikz,
+	familyForTikz,
+	familyPairParse,
+	familyPairTikz,
+	FamilyChoice,
 } from "../internal"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -61,7 +66,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	constructor(symbol: ComponentSymbol) {
 		super()
-		this.displayName = symbol.displayName
+		this.displayName = familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
 		this.referenceSymbol = symbol
 
 		this.optionProperties = new Map()
@@ -141,6 +146,8 @@ export class NodeSymbolComponent extends NodeComponent {
 			}
 		}
 
+		this.addFamilyProperties(symbol)
+
 		this.componentVariant = symbol.getVariant(this.optionsFromProperties())
 		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
 		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
@@ -177,6 +184,81 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.snappingPoints = this.componentVariant.pins.map(
 			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 		)
+	}
+
+	private addFamilyProperties(symbol: ComponentSymbol) {
+		const family = familyForTikz(symbol.tikzName)
+		if (!family) return
+		this.properties.add(
+			PropertyCategories.options,
+			new SectionHeaderProperty("Symbol", undefined, "options:family_header")
+		)
+		if (family.choice) {
+			const selected = familyChoiceForTikz(family, symbol.tikzName) ?? family.choice.options[0]
+			const choice = new ChoiceProperty<FamilyChoice>(
+				family.choice.label,
+				family.choice.options,
+				selected,
+				undefined,
+				family.choice.id
+			)
+			choice.addChangeListener((ev) => {
+				this.applyFamilySymbol(ev.value.tikzName)
+			})
+			this.properties.add(PropertyCategories.options, choice)
+		}
+		if (family.pair) {
+			const parsed = familyPairParse(family, symbol.tikzName) ?? {
+				state: family.pair.state.options[0].key,
+				toggle: false,
+			}
+			const stateOptions = family.pair.state.options.map((option) => ({
+				key: option.key,
+				name: option.name,
+			}))
+			const state = new ChoiceProperty(
+				family.pair.state.label,
+				stateOptions,
+				stateOptions.find((option) => option.key === parsed.state) ?? stateOptions[0],
+				undefined,
+				family.pair.state.id
+			)
+			const arrow = new BooleanProperty(
+				family.pair.toggle.label,
+				parsed.toggle,
+				false,
+				undefined,
+				family.pair.toggle.id
+			)
+			const applyPair = () => {
+				const tikzName = familyPairTikz(family, state.value.key, arrow.value)
+				if (tikzName) this.applyFamilySymbol(tikzName)
+			}
+			state.addChangeListener(applyPair)
+			arrow.addChangeListener(applyPair)
+			this.properties.add(PropertyCategories.options, state)
+			this.properties.add(PropertyCategories.options, arrow)
+		}
+	}
+
+	private applyFamilySymbol(tikzName: string) {
+		if (this.referenceSymbol.tikzName === tikzName) return
+		const next = MainController.instance.symbols.find((symbol) => symbol.tikzName == tikzName)
+		if (!next) return
+		this.referenceSymbol = next
+		this.displayName = familyForTikz(tikzName)?.label ?? next.displayName
+		this.componentVariant = next.getVariant(this.optionsFromProperties())
+		this.referencePosition = this.componentVariant.mid
+		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
+			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+		}
+		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
+		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
+		this.snappingPoints = this.componentVariant.pins.map(
+			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
+		)
+		this.update()
+		this.updateTheme()
 	}
 
 	public resizable(resize: boolean): void {}

@@ -22,7 +22,7 @@ for component in root.findall('.//s:component', ns):
         records.append({
             'id': symbol.get('id'),
             'scale': float(next(iter(symbol), symbol).get('data-artwork-scale', '1')),
-            'widths': [float(e.get('stroke-width')) for e in symbol.iter() if e.get('stroke-width')],
+            'widths': [float(e.get('stroke-width')) for e in symbol.iter() if e.get('stroke-width') and e.get('data-latex-glyph') is None],
             'uses': len(symbol.findall('.//s:use', ns)),
             'paths': [dict(e.attrib) for e in symbol.findall('.//s:path', ns)],
             'circle': [dict(e.attrib) for e in symbol.findall('.//s:circle', ns)],
@@ -58,6 +58,10 @@ test("American sources have clean polarity marks and unoutlined current arrows",
 		assert.ok(minus, voltage.id)
 		assert.match(plus.transform, /scale\(/)
 		assert.match(minus.transform, /scale\(/)
+		assert.equal(plus.stroke, "#000")
+		assert.equal(minus.stroke, "#000")
+		assert.ok(Number(plus["stroke-width"]) >= 40)
+		assert.ok(Number(minus["stroke-width"]) >= 40)
 		const current = symbols.find((symbol) => symbol.id === prefix + "current-source")
 		const arrow = current.paths.find((path) => path.transform?.includes("scale(4.6)"))
 		assert.equal(arrow.stroke, "none", "a filled arrowhead must not grow a second outlined edge")

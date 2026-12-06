@@ -7,6 +7,12 @@ const transistorNames = new Set(["npn", "pnp", "nmos", "pmos"])
 const diodeNames = new Set(["empty diode"])
 const passiveNames = new Set(["american resistor", "american inductor", "capacitor"])
 const switchNames = new Set(["normal open switch", "spdt"])
+const rfNames = new Set(["bareantenna", "tline", "tlinestub"])
+const rfDisplayNames: Record<string, string> = {
+	generic: "Impedance",
+	tline: "T-line",
+	tlinestub: "Stub",
+}
 const sourceNames = new Set([
 	"american voltage source",
 	"american current source",
@@ -31,16 +37,19 @@ export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	if (symbol.groupName === "Diodes") return diodeNames.has(symbol.tikzName)
 	if (symbol.groupName === "Transistors") return transistorNames.has(symbol.tikzName)
 	if (["resistors", "capacitors", "inductors"].includes(symbol.componentClass))
-		return passiveNames.has(symbol.tikzName)
+		return passiveNames.has(symbol.tikzName) || symbol.tikzName === "generic"
 	if (symbol.groupName === "Sources and generators") return sourceNames.has(symbol.tikzName)
+	if (symbol.groupName === "RF components") return rfNames.has(symbol.tikzName)
+	if (symbol.tikzName === "generic") return true
 	return true
 }
 
 export function pickerDisplayName(symbol: CatalogSymbol): string {
-	return familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
+	return familyForTikz(symbol.tikzName)?.label ?? rfDisplayNames[symbol.tikzName] ?? symbol.displayName
 }
 
 export function pickerSearchData(symbol: CatalogSymbol): string[] {
+	if (symbol.tikzName === "generic") return ["impedance", "z", "rf"]
 	return familySearchTerms(symbol.tikzName)
 }
 
@@ -49,6 +58,7 @@ export function pickerGroupName(symbol: CatalogSymbol): string {
 	if (["Instruments", "Wiring", "Amplifiers", "Switches, buttons and jumpers"].includes(symbol.groupName))
 		return "Components"
 	if (["Logic gates", "Flipflops"].includes(symbol.groupName)) return "Digital"
+	if (symbol.tikzName === "generic") return "RF components"
 	if (
 		["Transistors", "Diodes", "Sources and generators"].includes(symbol.groupName) ||
 		["resistors", "capacitors", "inductors"].includes(symbol.componentClass)

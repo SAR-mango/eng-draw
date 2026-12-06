@@ -36,7 +36,12 @@ import {
 	EnvironmentVariableController,
 	familyChoiceForTikz,
 	familyForTikz,
+	familyPairParse,
+	familyPairTikz,
 	FamilyChoice,
+	tlineBarrelPath,
+	tlineBodyLength,
+	tlineHalfHeight,
 } from "../internal"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
 
@@ -95,6 +100,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	private sineWave: SVG.Element | null = null
 	private polarityMarks: SVG.Element[] = []
 	private fixedDirectionMark: SVG.G | null = null
+	private tlineBarrel: SVG.Element | null = null
+	private tlineBody = 4 * (96 / 2.54 / 4)
 
 	private mirror: BooleanProperty
 	private invert: BooleanProperty
@@ -312,12 +319,45 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			})
 			this.properties.add(PropertyCategories.options, choice)
 		}
+		if (family.pair) {
+			const parsed = familyPairParse(family, symbol.tikzName) ?? {
+				state: family.pair.state.options[0].key,
+				toggle: false,
+			}
+			const stateOptions = family.pair.state.options.map((option) => ({
+				key: option.key,
+				name: option.name,
+			}))
+			const state = new ChoiceProperty(
+				family.pair.state.label,
+				stateOptions,
+				stateOptions.find((option) => option.key === parsed.state) ?? stateOptions[0],
+				undefined,
+				family.pair.state.id
+			)
+			const arrow = new BooleanProperty(
+				family.pair.toggle.label,
+				parsed.toggle,
+				false,
+				undefined,
+				family.pair.toggle.id
+			)
+			const applyPair = () => {
+				const tikzName = familyPairTikz(family, state.value.key, arrow.value)
+				if (tikzName) this.applyFamilySymbol(tikzName)
+			}
+			state.addChangeListener(applyPair)
+			arrow.addChangeListener(applyPair)
+			this.properties.add(PropertyCategories.options, state)
+			this.properties.add(PropertyCategories.options, arrow)
+		}
 	}
 
 	private buildSymbolDrawing(): SVG.Element {
 		this.sineWave = null
 		this.polarityMarks = []
 		this.fixedDirectionMark = null
+		this.tlineBarrel = null
 		this.componentVariant = this.referenceSymbol.getVariant(this.optionsFromProperties())
 		let drawing: SVG.Element = CanvasController.instance.canvas.use(this.componentVariant.symbol)
 		const tikzName = this.referenceSymbol.tikzName
@@ -327,7 +367,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		const meter = ["ammeter", "voltmeter"].includes(tikzName)
 		const sinusoidal = ["sinusoidal voltage source", "sinusoidal current source"].includes(tikzName)
 		const voltagePolarity = ["american voltage source", "american controlled voltage source"].includes(tikzName)
-		if (variable || meter || sinusoidal || voltagePolarity) {
+		const tline = tikzName === "tline"
+		if (variable || meter || sinusoidal || voltagePolarity || tline) {
 			drawing.remove()
 			const group = CanvasController.instance.canvas.group().attr("data-symbol-id", tikzName)
 			group.svg(this.componentVariant.symbol.node.innerHTML)
@@ -342,6 +383,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			} else if (meter)
 				this.fixedDirectionMark = SVG.adopt(group.node.querySelector("[data-upright-mark]")) as SVG.G
 			else if (sinusoidal) this.sineWave = SVG.adopt(group.node.querySelector("[data-sine-wave]"))
+			else if (tline) this.tlineBarrel = SVG.adopt(group.node.querySelector("[data-tline-barrel]")) as SVG.Element
 			else
 				this.polarityMarks = Array.from(group.node.querySelectorAll("[data-polarity]")).map(
 					(node) => SVG.adopt(node as HTMLElement) as SVG.Element
@@ -631,6 +673,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let voltageConventionInvert = this.voltageConventionInvert() < 0
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value != voltageConventionInvert ? -1 : 1)
 
+		if (this.referenceSymbol.tikzName === "tline") this.stretchTline()
+
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
 		if (this.sineWave) {
@@ -712,10 +756,25 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.updateTheme()
 	}
 
+	private stretchTline() {
+		const distance = this.referencePoints[0].sub(this.referencePoints[1]).abs()
+		this.tlineBody = tlineBodyLength(distance, Math.abs(this.scaleState.x))
+		this.relSymbolStart = new SVG.Point(-this.tlineBody / 2, 0)
+		this.relSymbolEnd = new SVG.Point(this.tlineBody / 2, 0)
+		this.tlineBarrel?.attr("d", tlineBarrelPath(this.tlineBody))
+	}
+
+	private symbolBodyBox(): SVG.Box {
+		if (this.referenceSymbol.tikzName === "tline") {
+			return new SVG.Box(-this.tlineBody / 2, -tlineHalfHeight, this.tlineBody, 2 * tlineHalfHeight)
+		}
+		return this.componentVariant.viewBox
+	}
+
 	protected recalculateSelectionVisuals(): void {
 		if (this.selectionElement) {
 			// use the saved position instead of the bounding box (bbox position fails in safari)
-			let bbox = this.componentVariant.viewBox
+			const bbox = this.symbolBodyBox()
 			this.selectionRect.center(bbox.cx, bbox.cy).size(bbox.w, bbox.h).transform(this.getTransformMatrix())
 		}
 	}
@@ -770,7 +829,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			return true
 		}
 
-		const bbox = this.componentVariant.viewBox
+		const bbox = this.symbolBodyBox()
 		// get the corner points of the bounding box and rotate each of them to their proper positions
 		const transform = this.getTransformMatrix()
 		const boxPoints = [

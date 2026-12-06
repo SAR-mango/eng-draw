@@ -8,9 +8,16 @@ test("transistor snapping prefers the three external lead ends over internal jun
 		const points = symbolTemplate(name)!.components.flatMap((w) => w.points)
 		const terminals = terminalSnapPoints(points)
 		assert.equal(terminals.length, 3, name)
+		const g = 96 / 2.54 / 4
 		assert.ok(
-			terminals.every((p) => Math.abs(p.x) >= 14 || Math.abs(p.y) >= 18),
+			terminals.every((p) => Math.abs(Math.abs(p.x) / g - 2) < 1e-9 || Math.abs(Math.abs(p.y) / g - 2) < 1e-9),
 			name
+		)
+		assert.ok(
+			terminals.every(
+				(p) => Math.abs(p.x / g - Math.round(p.x / g)) < 1e-9 && Math.abs(p.y / g - Math.round(p.y / g)) < 1e-9
+			),
+			`${name} terminals on grid`
 		)
 		assert.equal(points.length, symbolTemplate(name)!.components.flatMap((w) => w.points).length)
 	}
