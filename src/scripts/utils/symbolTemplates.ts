@@ -39,24 +39,29 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 	// Two minor-grid squares: gate/base at −g, collector/emitter or drain/source at (g, ±g).
 	const span = g
 	if (name === "npn" || name === "pnp") {
-		// A symmetric body with a centered base lead; the emitter arrow sets the polarity.
+		// IEEE BJT in the 2-square box: thick base bar, vertical C/E, diagonals into the bar.
+		const barHalf = 0.42 * span
+		const attach = 0.18 * span
+		const elbow = barHalf
 		return {
 			type: "group",
 			components: [
 				makeWire([makePoint(-span, 0), makePoint(0, 0)], [WireDirection.Straight]),
-				makeWire([makePoint(0, -span / 2), makePoint(0, span / 2)], [WireDirection.Straight]),
+				makeWire([makePoint(0, -barHalf), makePoint(0, barHalf)], [WireDirection.Straight], {
+					stroke: { width: { value: 0.8, unit: "pt" } },
+				}),
 				makeWire(
-					[makePoint(0, span / 4), makePoint(span, 0.75 * span)],
+					[makePoint(0, attach), makePoint(span, elbow)],
 					[WireDirection.Straight],
 					name === "npn" ? { endArrow: "stealth" } : {}
 				),
 				makeWire(
-					[makePoint(0, -span / 4), makePoint(span, -0.75 * span)],
+					[makePoint(0, -attach), makePoint(span, -elbow)],
 					[WireDirection.Straight],
 					name === "pnp" ? { startArrow: "stealth" } : {}
 				),
-				makeWire([makePoint(span, -0.75 * span), makePoint(span, -span)], [WireDirection.Straight]),
-				makeWire([makePoint(span, 0.75 * span), makePoint(span, span)], [WireDirection.Straight]),
+				makeWire([makePoint(span, -elbow), makePoint(span, -span)], [WireDirection.Straight]),
+				makeWire([makePoint(span, elbow), makePoint(span, span)], [WireDirection.Straight]),
 			],
 		}
 	}
