@@ -18,6 +18,7 @@ for c in r.findall('.//s:component',ns):
   'circles':[dict(e.attrib) for e in s.findall('.//s:circle',ns)],
   'glyphs':[e.get('data-latex-glyph') for e in s.findall('.//s:path',ns) if e.get('data-latex-glyph')],
   'corners':[{'id':e.get('data-junction-corner'),'cx':float(e.get('data-cx')),'cy':float(e.get('data-cy'))} for e in s.findall('.//s:g',ns) if e.get('data-junction-corner')],
+  'signs':sorted({e.get('data-corner-sign') for e in s.findall('.//s:path',ns) if e.get('data-corner-sign')}),
   'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width') and e.get('data-latex-glyph') is None],
  }
 print(json.dumps(result))
@@ -53,6 +54,7 @@ test("summing and multiplying junctions are 0.5 cm circles with grid terminals a
 		near(byId.sw.cy, 1.25 * step, "sw y")
 		near(byId.se.cx, step, "se x")
 		near(byId.se.cy, 1.25 * step, "se y")
+		assert.deepEqual(shape.signs, ["minus", "plus"])
 	}
 	assert.ok(shapes["summing junction"].glyphs.includes("43"))
 	assert.ok(shapes["multiplying junction"].glyphs.includes("215"))

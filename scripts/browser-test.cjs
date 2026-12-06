@@ -701,6 +701,53 @@ async function main() {
 		assert.ok(await signs.isVisible())
 		await signs.getByRole("button", { name: "Upper left plus" }).click()
 		assert.equal(await signs.getByRole("button", { name: "Upper left plus" }).getAttribute("aria-pressed"), "true")
+		await signs.getByRole("button", { name: "Lower right minus" }).click()
+		assert.equal(
+			await signs.getByRole("button", { name: "Lower right minus" }).getAttribute("aria-pressed"),
+			"true"
+		)
+		const summingLook = await page.evaluate(() => {
+			const group = document.querySelector('#canvas [data-symbol-id="summing junction"]')
+			const circle = group?.querySelector("circle")
+			const sel = document.querySelector("#canvas .selectionElement")
+			const shown = [...(group?.querySelectorAll("[data-junction-corner]") ?? [])].filter(
+				(el) => el.getAttribute("display") !== "none"
+			)
+			const marks = shown.flatMap((el) =>
+				[...el.querySelectorAll("[data-corner-sign]")].filter((path) => path.getAttribute("display") !== "none")
+			)
+			const c = circle?.getBoundingClientRect()
+			const s = sel?.getBoundingClientRect()
+			return {
+				corners: shown.map((el) => el.getAttribute("data-junction-corner")).sort(),
+				signs: marks.map((path) => path.getAttribute("data-corner-sign")).sort(),
+				circle: c && { w: c.width, h: c.height, cx: c.x + c.width / 2, cy: c.y + c.height / 2 },
+				sel: s && { w: s.width, h: s.height },
+				marks: marks.map((path) => {
+					const r = path.getBoundingClientRect()
+					return {
+						sign: path.getAttribute("data-corner-sign"),
+						w: r.width,
+						h: r.height,
+						cx: r.x + r.width / 2,
+						cy: r.y + r.height / 2,
+					}
+				}),
+			}
+		})
+		assert.deepEqual(summingLook.corners, ["nw", "se"])
+		assert.deepEqual(summingLook.signs, ["minus", "plus"])
+		const plus = summingLook.marks.find((mark) => mark.sign === "plus")
+		const minus = summingLook.marks.find((mark) => mark.sign === "minus")
+		assert.ok(plus.w > 8 && plus.h > 8, "plus mark is visible: " + JSON.stringify(plus))
+		assert.ok(minus.w > 8 && minus.h > 0.3, "minus mark is visible: " + JSON.stringify(minus))
+		assert.ok(
+			summingLook.sel.w < summingLook.circle.w * 1.6 && summingLook.sel.h < summingLook.circle.h * 1.6,
+			"selection hugs the junction circle: " + JSON.stringify(summingLook)
+		)
+		assert.ok(plus.cx < summingLook.circle.cx && plus.cy < summingLook.circle.cy, "plus is upper left")
+		assert.ok(minus.cx > summingLook.circle.cx && minus.cy > summingLook.circle.cy, "minus is lower right")
+		await page.screenshot({ path: path.join(output, "junction-plus.png") })
 		assert.ok((await snapCountWhileDragging(760, 280)) >= 4)
 		await pick("Multiplying junction")
 		await page.mouse.click(760, 430)

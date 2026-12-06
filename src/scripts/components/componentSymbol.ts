@@ -130,6 +130,10 @@ export class ComponentSymbol extends SVG.Symbol {
 			let maxStroke = 0
 			if (symbol.node.id) {
 				symbol.node.querySelectorAll("[stroke-width]").forEach((item) => {
+					// LaTeX glyphs store stroke-width in font units; the drawing stroke is on the parent group.
+					if (item.hasAttribute("data-latex-glyph")) {
+						return
+					}
 					let strokeWidth = Number.parseFloat(item.getAttribute("stroke-width"))
 					maxStroke = strokeWidth > maxStroke ? strokeWidth : maxStroke
 				})

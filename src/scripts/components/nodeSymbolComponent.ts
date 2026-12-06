@@ -373,10 +373,14 @@ export class NodeSymbolComponent extends NodeComponent {
 		for (const group of this.componentVisualization.node.querySelectorAll("[data-junction-corner]")) {
 			const corner = group.getAttribute("data-junction-corner") as keyof JunctionCornerSigns
 			const sign = signs[corner] ?? ""
-			if (sign) group.removeAttribute("display")
+			const token =
+				sign === "+" ? "plus"
+				: sign === "-" ? "minus"
+				: ""
+			if (token) group.removeAttribute("display")
 			else group.setAttribute("display", "none")
 			for (const path of group.querySelectorAll("[data-corner-sign]")) {
-				if (path.getAttribute("data-corner-sign") === sign) path.removeAttribute("display")
+				if (path.getAttribute("data-corner-sign") === token) path.removeAttribute("display")
 				else path.setAttribute("display", "none")
 			}
 		}
@@ -405,7 +409,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
 		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
-		this._bbox = this.junctionViewBox().transform(m)
+		this._bbox = this.componentVariant.viewBox.transform(m)
 
 		this.updatePositionedLabel()
 
@@ -426,7 +430,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected recalculateSelectionVisuals(): void {
 		if (this.selectionElement) {
 			// use the saved position instead of the bounding box (bbox position fails in safari)
-			let bbox = this.junctionViewBox()
+			let bbox = this.componentVariant.viewBox
 			let maxStroke = this.componentVariant.maxStroke
 
 			this.selectionElement.size(bbox.w + maxStroke, bbox.h + maxStroke).transform(
@@ -460,17 +464,6 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 
 		return data
-	}
-
-	/** Include overflowing corner signs in the selection box when any of them is shown. */
-	private junctionViewBox(): SVG.Box {
-		const box = this.componentVariant.viewBox
-		if (!this.cornerSigns || !Object.values(this.cornerSigns.value).some(Boolean)) {
-			return box
-		}
-		const step = 96 / 2.54 / 4
-		const pad = 1.25 * step + 6
-		return new SVG.Box(-pad, -pad, pad * 2, pad * 2)
 	}
 
 	public toTikzString(): string {
