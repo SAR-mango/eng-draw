@@ -205,6 +205,30 @@ async function main() {
 				await item.hover()
 				await item.locator(".component-submenu").waitFor({ state: "visible" })
 				await page.waitForTimeout(250)
+				const layout = await item.evaluate((el) => {
+					const menu = el.closest("#componentMenuList").getBoundingClientRect()
+					const sub = el.querySelector(".component-submenu").getBoundingClientRect()
+					const icons = [...el.querySelectorAll(".libComponent")].map((icon) => icon.getBoundingClientRect())
+					const rowTop = Math.min(...icons.map((icon) => icon.top))
+					const firstRow = icons.filter((icon) => Math.abs(icon.top - rowTop) < 4)
+					const rowRight = Math.max(...firstRow.map((icon) => icon.right))
+					return {
+						menuW: menu.width,
+						subW: sub.width,
+						subRight: sub.right,
+						rowRight,
+						rowCount: firstRow.length,
+						iconCount: icons.length,
+					}
+				})
+				assert.ok(
+					Math.abs(layout.subW - layout.menuW) < 4,
+					`${title}: flyout width ${layout.subW} vs menu ${layout.menuW}`
+				)
+				assert.ok(
+					layout.subRight - layout.rowRight < 28,
+					`${title}: first row does not fill the flyout: ${JSON.stringify(layout)}`
+				)
 				const bounds = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
 					svgs.map((svg) => {
 						const b = svg.getBBox(),
