@@ -4,6 +4,7 @@
 
 import * as SVG from "@svgdotjs/svg.js"
 import { CanvasController } from "../internal"
+import { nodePointSizePx } from "../utils/selectionHelper"
 
 /**
  * Realizes an in canvas cursor. Can be used to visualize the point to snap to.
@@ -18,7 +19,6 @@ export class SnapCursorController {
 		return SnapCursorController._instance
 	}
 
-	private cursorViewBox: SVG.Box
 	private cursor: SVG.Use
 
 	constructor() {
@@ -26,10 +26,6 @@ export class SnapCursorController {
 		this.cursor = CanvasController.instance.canvas.use(cursorSymbol)
 		this.cursor.id("snapCursorUse")
 		this.cursor.attr({ "pointer-events": "none", "aria-hidden": "true" })
-		this.cursorViewBox = cursorSymbol.viewbox()
-		this.cursor.width(this.cursorViewBox.width)
-		this.cursor.height(this.cursorViewBox.height)
-		// CanvasController.instance.canvas.add(this.cursor);
 		this.cursor.hide()
 	}
 
@@ -39,10 +35,13 @@ export class SnapCursorController {
 	 * @param {SVG.Point} position - the new position
 	 */
 	moveTo(position: SVG.Point) {
-		// Keep the editing cue small on screen, independently of the drawing's zoom.
-		const zoom = CanvasController.instance.currentZoom
-		this.cursor.size(this.cursorViewBox.width / zoom, this.cursorViewBox.height / zoom)
-		this.cursor.center(position.x, position.y)
+		const size = nodePointSizePx()
+		this.cursor.attr({
+			width: size,
+			height: size,
+			x: position.x - size / 2,
+			y: position.y - size / 2,
+		})
 	}
 
 	/**

@@ -44,6 +44,16 @@ export function nodePointSizePx(): number {
 	return gridPx * 0.45
 }
 
+/** Place a node-point square so its geometric center sits on (x, y). */
+export function moveNodePointTo(element: SVG.Element, x: number, y: number, size = nodePointSizePx()): void {
+	element.attr({
+		width: size,
+		height: size,
+		x: x - size / 2,
+		y: y - size / 2,
+	})
+}
+
 export function nodePointSVG(color: string = nodePointColor): SVG.Element {
 	const size = nodePointSizePx()
 	const element = CanvasController.instance.canvas

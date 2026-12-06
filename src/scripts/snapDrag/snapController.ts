@@ -4,7 +4,7 @@
 
 import * as SVG from "@svgdotjs/svg.js"
 import { CanvasController, CircuitComponent, MainController, SnapCursorController, SnapPoint } from "../internal"
-import { nodePointSizePx, nodePointSVG } from "../utils/selectionHelper"
+import { moveNodePointTo, nodePointSVG } from "../utils/selectionHelper"
 
 function componentIsUnder(component: CircuitComponent, roots: readonly CircuitComponent[]): boolean {
 	let current: CircuitComponent | null = component
@@ -285,12 +285,9 @@ export class SnapController {
 			this.whereSnap.push(nodePointSVG("var(--bs-yellow)").attr("data-snap-indicator", "true"))
 		}
 
-		const size = Math.min(nodePointSizePx(), 6 / CanvasController.instance.currentZoom)
 		for (let index = 0; index < positions.length; index++) {
 			const position = positions[index]
-			const snap = this.whereSnap[index]
-			snap.size(size, size)
-			snap.center(position.x, position.y)
+			moveNodePointTo(this.whereSnap[index], position.x, position.y)
 		}
 	}
 
