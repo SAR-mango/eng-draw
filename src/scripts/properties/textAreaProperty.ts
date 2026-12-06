@@ -1,10 +1,12 @@
 import { CanvasController, EditableProperty, Undo } from "../internal"
 
+export const defaultTextPlaceholder = "text"
+
 export class TextAreaProperty extends EditableProperty<string> {
 	private input: HTMLTextAreaElement
 	private placeholder: string
 
-	public constructor(initalValue?: string, tooltip = "", id: string = "", placeholder = "text component") {
+	public constructor(initalValue?: string, tooltip = "", id: string = "", placeholder = defaultTextPlaceholder) {
 		super(initalValue, tooltip, id)
 		this.placeholder = placeholder
 	}

@@ -29,6 +29,7 @@ import {
 	SliderProperty,
 	strokeStyleChoices,
 	TextAreaProperty,
+	defaultTextPlaceholder,
 	textConverter,
 	themeInkColor,
 	TikzNodeCommand,
@@ -441,7 +442,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 
 		if (this.textAreaProperty.value || this.createAsText) {
 			let textData: Text = {
-				text: this.textAreaProperty.value || (this.createAsText ? "text component" : ""),
+				text: this.textAreaProperty.value || (this.createAsText ? defaultTextPlaceholder : ""),
 			}
 			textData.align = this.textAreaAlign.value.numberID ?? TextAlign.LEFT
 			textData.justify = this.textAreaJustify.value.numberID ?? TextJustify.START
