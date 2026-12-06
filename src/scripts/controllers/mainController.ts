@@ -730,7 +730,7 @@ export class MainController {
 			Undo.undo()
 			return false
 		})
-		hotkeys("ctrl+y,command+y", () => {
+		hotkeys("ctrl+y,ctrl+shift+z,command+shift+z", () => {
 			Undo.redo()
 			return false
 		})
@@ -803,17 +803,6 @@ export class MainController {
 			this.beginPlacementTool("wire", this.modeSwitchButtons.modeDrawLine, () => new WireComponent())
 			return false
 		})
-		hotkeys("l", (ev) => {
-			if (ev.repeat) {
-				return false
-			}
-			this.beginPlacementTool(
-				"straightLine",
-				this.modeSwitchButtons.modeStraightLine,
-				() => new WireComponent(true)
-			)
-			return false
-		})
 		hotkeys("shift+a", (ev) => {
 			if (ev.repeat) {
 				return false
@@ -825,14 +814,24 @@ export class MainController {
 			)
 			return false
 		})
-		hotkeys("r,shift+r", (ev) => {
+		hotkeys("[", (ev) => {
 			if (ev.repeat) {
 				return false
 			}
-			const angle = ev.shiftKey ? -90 : 90
-			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
+			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(90)
 			else if (SelectionController.instance.hasSelection()) {
-				SelectionController.instance.rotateSelection(angle)
+				SelectionController.instance.rotateSelection(90)
+				Undo.addState()
+			}
+			return false
+		})
+		hotkeys("]", (ev) => {
+			if (ev.repeat) {
+				return false
+			}
+			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(-90)
+			else if (SelectionController.instance.hasSelection()) {
+				SelectionController.instance.rotateSelection(-90)
 				Undo.addState()
 			}
 			return false
@@ -866,9 +865,9 @@ export class MainController {
 		var shortcutDict: { shortcut: string; component: string }[] = [
 			{ shortcut: "g", component: "Signal ground" },
 			{ shortcut: "alt+g,option+g", component: "Earth ground" },
-			{ shortcut: "alt+r,option+r", component: "Resistor" },
+			{ shortcut: "r", component: "Resistor" },
+			{ shortcut: "l", component: "Inductor" },
 			{ shortcut: "c", component: "Capacitor" },
-			{ shortcut: "alt+l,option+l", component: "Inductor" },
 			{ shortcut: "d", component: "Diode" },
 			{ shortcut: "b", component: "NPN" },
 			{ shortcut: "alt+b,option+b", component: "PNP" },

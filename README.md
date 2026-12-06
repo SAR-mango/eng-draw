@@ -70,18 +70,20 @@ deprecations and the required global `@import` warnings; other warnings and buil
 
 ## Keys
 
-| Keys               | Action                                                       |
-| ------------------ | ------------------------------------------------------------ |
-| A (also Q)         | Open the component drawer                                    |
-| Shift+A            | Draw a straight arrow                                        |
-| Ctrl/⌘+S           | Save as an `.svg` file                                       |
-| Ctrl/⌘+O           | Load an `.svg` file this app saved, or an older `.json` file |
-| Ctrl/⌘+Shift+E     | Export SVG code; Copy puts it on the clipboard               |
-| Ctrl/⌘+Shift+P     | Export a PNG; Copy puts the image on the clipboard           |
-| Ctrl/⌘+Z, Ctrl/⌘+Y | Undo, redo                                                   |
-| Ctrl/⌘+V           | Paste; click to place it, or press Esc to cancel it          |
-| Esc                | Cancel drawing or a paste not yet placed                     |
-| Delete/Backspace   | Delete the selection                                         |
+| Keys                   | Action                                                       |
+| ---------------------- | ------------------------------------------------------------ |
+| A (also Q)             | Open the component drawer                                    |
+| Shift+A                | Draw a straight arrow                                        |
+| Ctrl/⌘+S               | Save as an `.svg` file                                       |
+| Ctrl/⌘+O               | Load an `.svg` file this app saved, or an older `.json` file |
+| Ctrl/⌘+Shift+E         | Export SVG code; Copy puts it on the clipboard               |
+| Ctrl/⌘+Shift+P         | Export a PNG; Copy puts the image on the clipboard           |
+| R, L, C, D             | Place resistor, inductor, capacitor, diode                   |
+| Ctrl/⌘+Z               | Undo                                                         |
+| Ctrl+Y, Ctrl/⌘+Shift+Z | Redo                                                         |
+| Ctrl/⌘+V               | Paste; click to place it, or press Esc to cancel it          |
+| Esc                    | Cancel drawing or a paste not yet placed                     |
+| Delete/Backspace       | Delete the selection                                         |
 
 ## Layout
 
@@ -103,7 +105,7 @@ The drawing model and rendering are SVG first. Variable adjustment arrows are na
 and remain directed from bottom left to top right regardless of lead direction. Picker previews show
 short connection leads. Grounds/supplies are limited to tailless signal, earth and chassis grounds,
 up/down arrow supplies and one bar supply. Digital collects logic gates and flipflops.
-R rotates counterclockwise; Shift+R rotates clockwise. Complex grouped symbols prefer
+[ rotates counterclockwise; ] rotates clockwise. Complex grouped symbols prefer
 exposed terminal points when snapping to the grid. Transistor, SPDT, buffer and op amp leads sit on
 the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-file
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.

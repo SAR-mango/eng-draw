@@ -63,7 +63,10 @@ async function main() {
 		await page.waitForTimeout(350)
 	}
 	async function waitCopied() {
-		await page.locator("#exportModalCopy .export-copy-label").filter({ hasText: "Copied" }).waitFor({ timeout: 30000 })
+		await page
+			.locator("#exportModalCopy .export-copy-label")
+			.filter({ hasText: "Copied" })
+			.waitFor({ timeout: 30000 })
 	}
 	async function clipboardContents() {
 		return page.evaluate(async () => {
@@ -253,7 +256,7 @@ async function main() {
 					await page.mouse.click(x + 65, y)
 				}
 				await page.keyboard.press("Escape")
-				await page.keyboard.press("l")
+				await page.locator("#modeStraightLine").click()
 				await page.mouse.click(x - 65, y + 60)
 				await page.mouse.click(x + 65, y + 60)
 				await page.keyboard.press("Enter")
@@ -514,7 +517,7 @@ async function main() {
 		await page.keyboard.press("Escape")
 
 		// Draw, select and label a straight segment. Double-click must still edit it.
-		await page.keyboard.press("l")
+		await page.locator("#modeStraightLine").click()
 		await page.mouse.click(250, 520)
 		await page.mouse.click(450, 520)
 		await page.keyboard.press("Enter")
@@ -612,6 +615,59 @@ async function main() {
 		await load({ name: "Drawing.svg", mimeType: "image/svg+xml", buffer: Buffer.from(saved.markup) })
 		assert.deepEqual((await save()).data, saved.data)
 		console.log("PASS: Default Drawing.svg download, editable SVG round trip, legacy JSON and outlined text.")
+
+		await page.mouse.click(300, 750)
+		await page.keyboard.press("ControlOrMeta+A")
+		await page.keyboard.press("Backspace")
+		await page.getByRole("button", { name: "Reset view", exact: true }).click()
+
+		await page.locator("#helpButton").click()
+		await page.locator("#helpModal").waitFor({ state: "visible" })
+		await page.waitForTimeout(350)
+		const help = await page.locator("#helpModal").innerText()
+		assert.match(help, /^R\tResistor$/m)
+		assert.match(help, /^L\tInductor$/m)
+		assert.match(help, /^C\tCapacitor$/m)
+		assert.match(help, /^D\tDiode$/m)
+		assert.ok(help.includes("Ctrl/⌘+Shift+Z"))
+		assert.match(help, /^\[\tRotate counterclockwise$/m)
+		assert.match(help, /^\]\tRotate clockwise$/m)
+		assert.ok(!help.includes("Alt/⌥+R"))
+		assert.ok(!help.includes("Alt/⌥+L"))
+		await page.keyboard.press("Escape")
+		await page.locator("#helpModal").waitFor({ state: "hidden" })
+		await settled()
+
+		for (const [index, key] of ["r", "l", "c", "d"].entries()) {
+			const x = 240 + index * 180
+			await page.mouse.move(x, 240)
+			await page.keyboard.press(key)
+			await page.mouse.click(x - 55, 240)
+			await page.mouse.click(x + 55, 240)
+			await page.keyboard.press("Escape")
+		}
+		const passives = await save()
+		assert.deepEqual(
+			passives.data.drawing.components.map((component) => component.id),
+			["american resistor", "american inductor", "capacitor", "empty diode"]
+		)
+		await page.keyboard.press("ControlOrMeta+z")
+		assert.equal((await save()).data.drawing.components.length, 3)
+		if (process.platform === "darwin") {
+			await page.keyboard.press("Meta+y")
+			assert.equal((await save()).data.drawing.components.length, 3, "Command+Y does not redo")
+		}
+		await page.keyboard.press("ControlOrMeta+Shift+Z")
+		const redone = await save()
+		assert.equal(redone.data.drawing.components.length, 4)
+		assert.equal(redone.data.drawing.components.at(-1).id, "empty diode")
+		await page.mouse.click(240, 240)
+		await page.keyboard.press("[")
+		const rotated = await save()
+		const resistorEnds = rotated.data.drawing.components[0].points
+		assert.ok(Math.abs(resistorEnds[0].x - resistorEnds[1].x) < 5, "[ rotates the resistor onto a vertical lead")
+		await page.screenshot({ path: path.join(output, "rlcd-shortcuts.png") })
+		console.log("PASS: R/L/C/D place passives, Command+Shift+Z redoes, [ rotates.")
 
 		await page.mouse.click(300, 750)
 		await page.keyboard.press("ControlOrMeta+A")
