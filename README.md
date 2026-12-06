@@ -106,7 +106,8 @@ The drawing model and rendering are SVG first. Variable adjustment arrows are na
 and remain directed from bottom left to top right regardless of lead direction. Picker previews show
 short connection leads. Grounds/supplies are limited to tailless signal, earth and chassis grounds,
 up/down arrow supplies and one bar supply. Digital keeps IEEE AND, OR, NAND, NOR, XOR, XNOR, buffer and NOT,
-plus one flip-flop and one latch whose Type is SR, JK or D. Each of those symbols can show a Schmitt mark.
+plus one flip-flop and one latch whose Type is SR, JK or D. AND, OR, NAND, NOR, XOR and XNOR have an Inputs
+control (2–8, default 2) that grows the body and pins on the grid. Each of those symbols can show a Schmitt mark.
 R rotates counterclockwise; Shift+R rotates clockwise. Complex grouped symbols prefer
 exposed terminal points when snapping to the grid. Transistor, SPDT, buffer and op amp leads sit on
 the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-file

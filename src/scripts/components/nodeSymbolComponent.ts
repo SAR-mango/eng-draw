@@ -33,6 +33,10 @@ import {
 	familyChoiceForTikz,
 	familyForTikz,
 	FamilyChoice,
+	isMultiInputIeeeGate,
+	ieeeGateInputChoices,
+	ieeeGateLayout,
+	clampIeeeGateInputs,
 } from "../internal"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -43,6 +47,7 @@ export type NodeSymbolSaveObject = NodeSaveObject & {
 	options?: string[]
 	color?: string
 	corners?: Partial<JunctionCornerSigns>
+	inputs?: number
 }
 
 /**
@@ -67,6 +72,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected colorProperty: ColorProperty | null = null
 	private polarityMarks: SVG.Element[] = []
 	private cornerSigns: CornerSignsProperty | null = null
+	private inputCountProperty: ChoiceProperty<ChoiceEntry> | null = null
 
 	constructor(symbol: ComponentSymbol) {
 		super()
@@ -151,6 +157,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 
 		this.addFamilyProperties(symbol)
+		this.addGateInputProperty(symbol)
 
 		this.componentVariant = symbol.getVariant(this.optionsFromProperties())
 		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
@@ -160,6 +167,12 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (symbol.tikzName === "op amp" || isJunctionSymbol(symbol.tikzName)) {
 			this.componentVisualization.remove()
 			this.componentVisualization = this.cloneInlineSymbol(symbol.tikzName)
+		} else if (isMultiInputIeeeGate(symbol.tikzName)) {
+			this.componentVisualization.remove()
+			this.componentVisualization = CanvasController.instance.canvas
+				.group()
+				.attr("data-symbol-id", symbol.tikzName)
+			this.applyIeeeGateArtwork()
 		}
 		if (isJunctionSymbol(symbol.tikzName)) {
 			this.cornerSigns = new CornerSignsProperty(
@@ -196,6 +209,64 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		this.updateTheme()
 
+		if (!isMultiInputIeeeGate(symbol.tikzName)) {
+			this.snappingPoints = this.componentVariant.pins.map(
+				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
+			)
+		}
+	}
+
+	private addGateInputProperty(symbol: ComponentSymbol) {
+		if (!isMultiInputIeeeGate(symbol.tikzName)) return
+		if (!this.properties.get(PropertyCategories.options)?.some((property) => property.id == "options:header")) {
+			this.properties.add(
+				PropertyCategories.options,
+				new SectionHeaderProperty("Options", undefined, "options:header")
+			)
+		}
+		this.inputCountProperty = new ChoiceProperty(
+			"Inputs",
+			ieeeGateInputChoices,
+			ieeeGateInputChoices[0],
+			undefined,
+			"options:gate-inputs"
+		)
+		this.inputCountProperty.addChangeListener(() => {
+			this.applyIeeeGateArtwork()
+			this.update()
+			this.updateTheme()
+		})
+		this.properties.add(PropertyCategories.options, this.inputCountProperty)
+	}
+
+	private gateInputCount(): number {
+		return clampIeeeGateInputs(Number(this.inputCountProperty?.value.key ?? ieeeGateInputChoices[0].key))
+	}
+
+	private applyIeeeGateArtwork() {
+		const tikzName = this.referenceSymbol.tikzName
+		const schmitt = this.optionsFromProperties().some((option) => option.name == "schmitt")
+		const layout = ieeeGateLayout(tikzName, this.gateInputCount(), schmitt)
+		if (!layout) return
+		this.componentVisualization.node.innerHTML = layout.svg
+		this.componentVisualization.node.setAttribute("data-gate-inputs", String(layout.inputs))
+		this.componentVariant = {
+			...this.componentVariant,
+			viewBox: new SVG.Box(layout.viewBox.x, layout.viewBox.y, layout.viewBox.w, layout.viewBox.h),
+			pins: layout.pins.map((pin) => ({
+				name: pin.name,
+				x: new SVG.Number(pin.x),
+				y: new SVG.Number(pin.y),
+				isDefault: false,
+				point: new SVG.Point(pin.x, pin.y),
+			})),
+		}
+		this.referencePosition = this.componentVariant.mid
+		this.size = new SVG.Point(layout.viewBox.w, layout.viewBox.h)
+		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
+		for (const point of this.snappingPoints ?? []) {
+			point.show(false)
+		}
 		this.snappingPoints = this.componentVariant.pins.map(
 			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 		)
@@ -318,15 +389,22 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.componentVariant =
 			this.referenceSymbol.getVariant(this.optionsFromProperties()) ?? this.referenceSymbol.getVariant([])
 		this.referencePosition = this.componentVariant.mid
-		if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
+		if (isMultiInputIeeeGate(this.referenceSymbol.tikzName)) {
+			this.applyIeeeGateArtwork()
+		} else if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
 			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
+			this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
+			this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
+			this.snappingPoints = this.componentVariant.pins.map(
+				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
+			)
+		} else {
+			this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
+			this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
+			this.snappingPoints = this.componentVariant.pins.map(
+				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
+			)
 		}
-		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
-		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
-
-		this.snappingPoints = this.componentVariant.pins.map(
-			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
-		)
 		this.update()
 	}
 
@@ -453,6 +531,9 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (this.cornerSigns && Object.values(this.cornerSigns.value).some(Boolean)) {
 			data.corners = { ...this.cornerSigns.value }
 		}
+		if (this.inputCountProperty && this.gateInputCount() != 2) {
+			data.inputs = this.gateInputCount()
+		}
 
 		return data
 	}
@@ -468,6 +549,9 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	protected buildTikzCommand(command: TikzNodeCommand): void {
 		command.options.push(...this.referenceSymbol.optionsToStringArray(this.optionsFromProperties()))
+		if (isMultiInputIeeeGate(this.referenceSymbol.tikzName) && this.gateInputCount() != 2) {
+			command.options.push("number inputs=" + this.gateInputCount())
+		}
 		super.buildTikzCommand(command)
 		const ink = this.fillColorProperty?.value ?? this.colorProperty?.value
 		if (ink) {
@@ -488,6 +572,12 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (this.cornerSigns) {
 			this.cornerSigns.value = { ...emptyJunctionCorners(), ...saveObject.corners }
 			this.syncJunctionCorners()
+		}
+		if (this.inputCountProperty && saveObject.inputs) {
+			const count = String(clampIeeeGateInputs(saveObject.inputs))
+			const entry = this.inputCountProperty.entries.find((choice) => choice.key == count)
+			if (entry) this.inputCountProperty.value = entry
+			this.applyIeeeGateArtwork()
 		}
 		this.update()
 		this.updateTheme()
@@ -524,6 +614,10 @@ export class NodeSymbolComponent extends NodeComponent {
 		} else if (this.colorProperty?.value && newComponent.colorProperty) {
 			newComponent.colorProperty.value = this.colorProperty.value
 			newComponent.updateTheme()
+		}
+		if (this.inputCountProperty && newComponent.inputCountProperty) {
+			newComponent.inputCountProperty.value = this.inputCountProperty.value
+			newComponent.applyIeeeGateArtwork()
 		}
 		return newComponent
 	}
