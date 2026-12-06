@@ -524,6 +524,10 @@
 							</button>
 							<ul class="dropdown-menu dropdown-menu-end" id="exportModalFileExtensionDropdown"></ul>
 						</div>
+						<button type="button" class="btn btn-outline-secondary icon-button" id="exportModalCopy">
+							<span class="material-symbols-outlined">content_copy</span
+							><span class="export-copy-label">Copy</span>
+						</button>
 						<button type="button" class="btn btn-primary icon-button" id="exportModalSave">
 							<span class="material-symbols-outlined">save</span>Save
 						</button>
@@ -775,7 +779,10 @@
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+S</td>
-									<td>Save as an <code>.svg</code> file (a picture with the drawing in it)</td>
+									<td>
+										Save as an <code>.svg</code> file (a picture with the drawing in it). Copy puts
+										it on the clipboard
+									</td>
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+O</td>
@@ -786,13 +793,16 @@
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+Shift+E</td>
-									<td>Export SVG code (it carries the drawing too)</td>
+									<td>
+										Export SVG code (it carries the drawing too). Copy puts it on the clipboard;
+										Save writes a file
+									</td>
 								</tr>
 								<tr>
 									<td>Ctrl/⌘+Shift+P</td>
 									<td>
 										Export a 1200 dpi PNG in the colors on screen; transparent unless Background is
-										checked
+										checked. Copy puts the image on the clipboard; Save writes a file
 									</td>
 								</tr>
 							</tbody>

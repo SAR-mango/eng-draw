@@ -36,7 +36,9 @@ async function main() {
 	)
 	await fs.mkdir(output, { recursive: true })
 	const browser = await playwright().chromium.launch({ headless: true })
+	const testUrl = process.env.TEST_URL || "http://127.0.0.1:8081/"
 	const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true })
+	await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(testUrl).origin })
 	await context.tracing.start({ screenshots: true, snapshots: true, sources: true })
 	const page = await context.newPage()
 	const errors = []
@@ -59,6 +61,38 @@ async function main() {
 		await page.locator("#exportModal").waitFor({ state: "visible" })
 		// Bootstrap ignores hide() during its 300 ms opening transition.
 		await page.waitForTimeout(350)
+	}
+	async function waitCopied() {
+		await page.locator("#exportModalCopy .export-copy-label").filter({ hasText: "Copied" }).waitFor({ timeout: 30000 })
+	}
+	async function clipboardContents() {
+		return page.evaluate(async () => {
+			const result = { types: [], text: "", png: null, error: "" }
+			try {
+				result.text = await navigator.clipboard.readText()
+			} catch (error) {
+				result.error = String(error)
+			}
+			try {
+				const items = await navigator.clipboard.read()
+				const item = items[0]
+				if (!item) return result
+				result.types = [...item.types]
+				if (item.types.includes("image/png")) {
+					const buf = new Uint8Array(await (await item.getType("image/png")).arrayBuffer())
+					result.png = { size: buf.length, magic: Array.from(buf.slice(0, 8)) }
+				}
+				if (!result.text && item.types.includes("text/plain")) {
+					result.text = await (await item.getType("text/plain")).text()
+				}
+				if (!result.text.includes("<svg") && item.types.includes("image/svg+xml")) {
+					result.text = await (await item.getType("image/svg+xml")).text()
+				}
+			} catch (error) {
+				result.error = result.error || String(error)
+			}
+			return result
+		})
 	}
 	async function save(name = "Drawing.svg") {
 		await page.locator("#saveButton").click()
@@ -88,7 +122,7 @@ async function main() {
 		await settled()
 	}
 	try {
-		const response = await page.goto(process.env.TEST_URL || "http://127.0.0.1:8081/")
+		const response = await page.goto(testUrl)
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
@@ -646,6 +680,15 @@ async function main() {
 
 		await page.locator("#exportPNGButton").click()
 		await exportDialogReady()
+		assert.equal(await page.locator("#exportModalCopy").isVisible(), true)
+		assert.equal(await page.locator("#exportModalSave").isVisible(), true)
+		await page.screenshot({ path: path.join(output, "export-png-copy.png") })
+		await page.locator("#exportModalCopy").click()
+		await waitCopied()
+		const pngClip = await clipboardContents()
+		assert.ok(pngClip.types.includes("image/png"), pngClip.error || pngClip.types.join(","))
+		assert.deepEqual(pngClip.png.magic, [137, 80, 78, 71, 13, 10, 26, 10])
+		assert.ok(pngClip.png.size > 100)
 		const downloading = page.waitForEvent("download")
 		await page.locator("#exportModalSave").click()
 		const png = await downloading
@@ -655,11 +698,23 @@ async function main() {
 		assert.deepEqual((await fs.readFile(pngPath)).subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
 		await page.locator("#exportModal").waitFor({ state: "hidden" })
 		await settled()
+		await page.keyboard.press("ControlOrMeta+Shift+E")
+		await exportDialogReady()
+		await page.waitForFunction(() => (document.querySelector("#exportedContent")?.value || "").includes("<svg"))
+		assert.equal(await page.locator("#exportModalCopy").isVisible(), true)
+		await page.screenshot({ path: path.join(output, "export-svg-copy.png") })
+		await page.locator("#exportModalCopy").click()
+		await waitCopied()
+		const svgClip = await clipboardContents()
+		assert.ok(svgClip.text.includes("<svg"), svgClip.error || svgClip.text.slice(0, 120))
+		await page.locator("#exportModal .btn-close").click()
+		await page.locator("#exportModal").waitFor({ state: "hidden" })
+		await settled()
 		await page.mouse.click(600, 800)
 		await page.getByRole("button", { name: "Reset view", exact: true }).click()
 		await page.screenshot({ path: path.join(output, "final.png") })
 		assert.deepEqual(errors, [], "No browser runtime errors or local asset failures")
-		console.log("PASS: PNG export; no runtime errors or failed local assets.")
+		console.log("PASS: PNG and SVG clipboard copy; PNG save; no runtime errors or failed local assets.")
 	} finally {
 		await page.screenshot({ path: path.join(output, "last-state.png") }).catch(() => {})
 		await context.tracing.stop({ path: path.join(output, "trace.zip") })

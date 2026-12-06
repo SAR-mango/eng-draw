@@ -53,12 +53,15 @@ export class ExportController {
 	private fileExtension: HTMLInputElement
 	private fileExtensionDropdown: HTMLUListElement
 	private copyButton: HTMLDivElement
+	private copyActionButton: HTMLButtonElement
+	private copyActionLabel: HTMLElement
 	private saveButton: HTMLButtonElement
 	private pngOptions: HTMLDivElement
 	private pngBackground: HTMLInputElement
 	private saveInfo: HTMLDivElement
 
 	private copyTooltip: Tooltip
+	private copiedReset: number | null = null
 
 	private defaultDisplay: string
 	/** Removes the Copy, Save, and close listeners of the export the dialog shows, if it is open. */
@@ -103,6 +106,8 @@ export class ExportController {
 		this.fileExtension = document.getElementById("exportModalFileExtension") as HTMLInputElement
 		this.fileExtensionDropdown = document.getElementById("exportModalFileExtensionDropdown") as HTMLUListElement
 		this.copyButton = document.getElementById("copyExportedContent") as HTMLDivElement
+		this.copyActionButton = document.getElementById("exportModalCopy") as HTMLButtonElement
+		this.copyActionLabel = this.copyActionButton.querySelector(".export-copy-label") as HTMLElement
 		this.saveButton = document.getElementById("exportModalSave") as HTMLButtonElement
 		this.pngOptions = document.getElementById("exportModalPngOptions") as HTMLDivElement
 		this.pngBackground = document.getElementById("exportModalPngBackground") as HTMLInputElement
@@ -130,14 +135,20 @@ export class ExportController {
 	saveDrawing() {
 		this.heading.textContent = "Save"
 		this.showContent("save")
-		this.export([".svg"], () => {
-			const filename = this.exportFilename()
-			this.modal.hide()
-			const { markup } = this.buildExportSvgMarkup(false, true)
-			FileSaver.saveAs(
-				new Blob([svgFileText(markup)], { type: "image/svg+xml;charset=utf-8" }),
-				filename + ".svg"
-			)
+		this.export([".svg"], {
+			save: () => {
+				const filename = this.exportFilename()
+				this.modal.hide()
+				const { markup } = this.buildExportSvgMarkup(false, true)
+				FileSaver.saveAs(
+					new Blob([svgFileText(markup)], { type: "image/svg+xml;charset=utf-8" }),
+					filename + ".svg"
+				)
+			},
+			copy: () => {
+				const { markup } = this.buildExportSvgMarkup(false, true)
+				return this.copySVGMarkup(svgFileText(markup))
+			},
 		})
 	}
 
@@ -261,68 +272,119 @@ export class ExportController {
 
 	/**
 	 * Shows the dialog for a PNG: the file name and the Background option, which is off (transparent) each time the
-	 * dialog opens. Save closes the dialog and downloads the PNG.
+	 * dialog opens. Save closes the dialog and downloads the PNG. Copy puts the same image on the clipboard.
 	 */
 	exportPNG() {
 		this.heading.textContent = "Export PNG"
 		this.showContent("png")
 		this.pngBackground.checked = false
-		this.export([".png"], () => {
-			const background = this.pngBackground.checked
-			this.modal.hide()
-			this.savePNG(background)
+		this.export([".png"], {
+			save: () => {
+				const background = this.pngBackground.checked
+				this.modal.hide()
+				this.savePNG(background)
+			},
+			copy: () => this.copyPNG(this.pngBackground.checked),
 		})
 	}
 
 	/**
-	 * Rasterize the drawing at 1200 dpi in the colors it has on screen and download it as a PNG. The image is
-	 * transparent, or with `background` filled with the canvas color of the current theme.
+	 * Rasterize the drawing at 1200 dpi in the colors it has on screen. The image is transparent, or with
+	 * `background` filled with the canvas color of the current theme.
 	 */
-	private savePNG(background: boolean) {
-		const canvasElement = document.getElementById("canvas")
-		const backgroundColor = background && canvasElement ? getComputedStyle(canvasElement).backgroundColor : null
-		const filename = this.exportFilename()
-		const { markup, bbox } = this.buildExportSvgMarkup(true)
-		const cssPixelsPerInch = 96
-		const dpi = 1200
-		let scale = dpi / cssPixelsPerInch
-		const maxDimension = 16384
-		const rasterWidth = Math.max(1, bbox.width * scale)
-		const rasterHeight = Math.max(1, bbox.height * scale)
-		if (rasterWidth > maxDimension || rasterHeight > maxDimension) {
-			scale *= Math.min(maxDimension / rasterWidth, maxDimension / rasterHeight)
-		}
-
-		const svgText = markup.includes("<?xml") ? markup : `<?xml version="1.0" encoding="UTF-8"?>\n${markup}`
-		const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" })
-		const url = URL.createObjectURL(svgBlob)
-		const image = new Image()
-		image.onload = () => {
-			const canvas = document.createElement("canvas")
-			canvas.width = Math.max(1, Math.round(bbox.width * scale))
-			canvas.height = Math.max(1, Math.round(bbox.height * scale))
-			const context = canvas.getContext("2d")
-			context.imageSmoothingEnabled = true
-			context.imageSmoothingQuality = "high"
-			context.globalAlpha = 1
-			if (backgroundColor) {
-				context.fillStyle = backgroundColor
-				context.fillRect(0, 0, canvas.width, canvas.height)
+	private renderPNGBlob(background: boolean): Promise<Blob> {
+		return new Promise((resolve, reject) => {
+			const canvasElement = document.getElementById("canvas")
+			const backgroundColor = background && canvasElement ? getComputedStyle(canvasElement).backgroundColor : null
+			const { markup, bbox } = this.buildExportSvgMarkup(true)
+			const cssPixelsPerInch = 96
+			const dpi = 1200
+			let scale = dpi / cssPixelsPerInch
+			const maxDimension = 16384
+			const rasterWidth = Math.max(1, bbox.width * scale)
+			const rasterHeight = Math.max(1, bbox.height * scale)
+			if (rasterWidth > maxDimension || rasterHeight > maxDimension) {
+				scale *= Math.min(maxDimension / rasterWidth, maxDimension / rasterHeight)
 			}
-			context.setTransform(scale, 0, 0, scale, 0, 0)
-			context.drawImage(image, 0, 0, bbox.width, bbox.height)
-			canvas.toBlob((pngBlob) => {
-				URL.revokeObjectURL(url)
-				if (!pngBlob) {
-					return
+
+			const svgText = markup.includes("<?xml") ? markup : `<?xml version="1.0" encoding="UTF-8"?>\n${markup}`
+			const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" })
+			const url = URL.createObjectURL(svgBlob)
+			const image = new Image()
+			image.onload = () => {
+				const canvas = document.createElement("canvas")
+				canvas.width = Math.max(1, Math.round(bbox.width * scale))
+				canvas.height = Math.max(1, Math.round(bbox.height * scale))
+				const context = canvas.getContext("2d")
+				context.imageSmoothingEnabled = true
+				context.imageSmoothingQuality = "high"
+				context.globalAlpha = 1
+				if (backgroundColor) {
+					context.fillStyle = backgroundColor
+					context.fillRect(0, 0, canvas.width, canvas.height)
 				}
-				FileSaver.saveAs(pngBlob, filename + ".png")
-			}, "image/png")
+				context.setTransform(scale, 0, 0, scale, 0, 0)
+				context.drawImage(image, 0, 0, bbox.width, bbox.height)
+				canvas.toBlob((pngBlob) => {
+					URL.revokeObjectURL(url)
+					if (!pngBlob) {
+						reject(new Error("PNG export failed"))
+						return
+					}
+					resolve(pngBlob)
+				}, "image/png")
+			}
+			image.onerror = () => {
+				URL.revokeObjectURL(url)
+				reject(new Error("PNG export failed"))
+			}
+			image.src = url
+		})
+	}
+
+	/** Rasterize the drawing at 1200 dpi and download it as a PNG. */
+	private savePNG(background: boolean) {
+		const filename = this.exportFilename()
+		this.renderPNGBlob(background).then(
+			(pngBlob) => FileSaver.saveAs(pngBlob, filename + ".png"),
+			() => {}
+		)
+	}
+
+	/**
+	 * Put the 1200 dpi PNG on the clipboard. The ClipboardItem takes the raster Promise so the write still counts as
+	 * the button click after the image loads.
+	 */
+	private copyPNG(background: boolean): Promise<void> {
+		return navigator.clipboard.write([new ClipboardItem({ "image/png": this.renderPNGBlob(background) })])
+	}
+
+	/** Put SVG markup on the clipboard as text, and as image/svg+xml when the browser allows it. */
+	private async copySVGMarkup(markup: string): Promise<void> {
+		const svg = markup.includes("<?xml") ? markup : `<?xml version="1.0" encoding="UTF-8"?>\n${markup}`
+		const svgBlob = new Blob([svg], { type: "image/svg+xml" })
+		const textBlob = new Blob([svg], { type: "text/plain" })
+		try {
+			await navigator.clipboard.write([
+				new ClipboardItem({
+					"image/svg+xml": svgBlob,
+					"text/plain": textBlob,
+				}),
+			])
+		} catch {
+			await navigator.clipboard.writeText(svg)
 		}
-		image.onerror = () => {
-			URL.revokeObjectURL(url)
+	}
+
+	private showCopied() {
+		this.copyActionLabel.textContent = "Copied"
+		if (this.copiedReset != null) {
+			window.clearTimeout(this.copiedReset)
 		}
-		image.src = url
+		this.copiedReset = window.setTimeout(() => {
+			this.copyActionLabel.textContent = "Copy"
+			this.copiedReset = null
+		}, 1500)
 	}
 
 	/** The file name without extension: the name field, else the design name, with only letters and digits. */
@@ -333,18 +395,41 @@ export class ExportController {
 		)
 	}
 
-	/** Show the dialog. Save writes the text box to a file, or runs `save` when given. */
-	private export(extensions: string[], save?: () => void) {
+	/** Show the dialog. Save writes the text box to a file, or runs `save` when given. Copy uses `copy` or the text box. */
+	private export(
+		extensions: string[],
+		actions?: (() => void) | { save?: () => void; copy?: () => void | Promise<void> }
+	) {
+		const save = typeof actions == "function" ? actions : actions?.save
+		const copy = typeof actions == "function" ? undefined : actions?.copy
 		// another export opened while the dialog is still open: drop the listeners of the one before
 		this.detachDialog?.()
+		this.copyActionLabel.textContent = "Copy"
+		if (this.copiedReset != null) {
+			window.clearTimeout(this.copiedReset)
+			this.copiedReset = null
+		}
+		const copyMarkup = () => this.copySVGMarkup(this.exportedContent.value)
 		// copy text and adjust tooltip for feedback
 		const copyText = () => {
-			navigator.clipboard.writeText(this.exportedContent.value).then(() => {
+			copyMarkup().then(() => {
 				this.copyButton.setAttribute("data-bs-title", "Copied!")
 				this.copyTooltip.dispose()
 				this.copyTooltip = new Tooltip(this.copyButton)
 				this.copyTooltip.show()
 			})
+		}
+		const copyAction = () => {
+			if (this.copyActionButton.disabled) {
+				return
+			}
+			this.copyActionButton.disabled = true
+			Promise.resolve()
+				.then(() => (copy ? copy() : copyMarkup()))
+				.then(() => this.showCopied())
+				.finally(() => {
+					this.copyActionButton.disabled = false
+				})
 		}
 		// create listeners
 		const saveFile =
@@ -359,10 +444,13 @@ export class ExportController {
 			this.exportedContent.value = "" // free memory
 			this.showContent("text")
 			this.fileExtensionDropdown.replaceChildren()
+			this.copyActionLabel.textContent = "Copy"
+			this.copyActionButton.disabled = false
 			this.detachDialog?.()
 		}
 		this.detachDialog = () => {
 			this.copyButton.removeEventListener("click", copyText)
+			this.copyActionButton.removeEventListener("click", copyAction)
 			this.saveButton.removeEventListener("click", saveFile)
 			// "once" is not always supported:
 			this.modalElement.removeEventListener("hidden.bs.modal", hideListener)
@@ -392,6 +480,7 @@ export class ExportController {
 
 		// add listeners & show modal
 		this.copyButton.addEventListener("click", copyText, { passive: true })
+		this.copyActionButton.addEventListener("click", copyAction)
 		this.saveButton.addEventListener("click", saveFile, { passive: true })
 
 		this.modal.show()

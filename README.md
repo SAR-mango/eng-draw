@@ -45,7 +45,7 @@ the drawing fonts are bundled locally.
 - The canvas is white, with pure black default ink. Two-finger trackpad scrolling pans; pinch or Ctrl/⌘+scroll zooms. Double-click and drag empty canvas to pan, or use Shift+drag/right-drag. Browsers cannot reliably distinguish a physical trackpad click from a tap.
 - Wires, lines, and arrows use stealth arrowheads. Labels sit on segments (double-click a segment). Vertical and slanted labels can be upright or in line with the segment.
 - Save writes an `.svg` file. The picture is in the file, and the editable drawing is in its `<metadata>` element (`urn:eng-draw:drawing`). Load reads those files, and older `.json` component files.
-- PNG export is 1200 dpi (Ctrl/⌘+Shift+P), transparent unless Background is checked.
+- PNG export is 1200 dpi (Ctrl/⌘+Shift+P), transparent unless Background is checked. Export PNG, Export SVG, and Save dialogs can Copy the picture to the clipboard instead of writing a file.
 - The property editor (sliders icon) lists properties of the drawing or of the selection and can change one value across the components that have it.
 
 ## Checks
@@ -76,8 +76,8 @@ deprecations and the required global `@import` warnings; other warnings and buil
 | Shift+A            | Draw a straight arrow                                        |
 | Ctrl/⌘+S           | Save as an `.svg` file                                       |
 | Ctrl/⌘+O           | Load an `.svg` file this app saved, or an older `.json` file |
-| Ctrl/⌘+Shift+E     | Export SVG code                                              |
-| Ctrl/⌘+Shift+P     | Export a PNG                                                 |
+| Ctrl/⌘+Shift+E     | Export SVG code; Copy puts it on the clipboard               |
+| Ctrl/⌘+Shift+P     | Export a PNG; Copy puts the image on the clipboard           |
 | Ctrl/⌘+Z, Ctrl/⌘+Y | Undo, redo                                                   |
 | Ctrl/⌘+V           | Paste; click to place it, or press Esc to cancel it          |
 | Esc                | Cancel drawing or a paste not yet placed                     |
