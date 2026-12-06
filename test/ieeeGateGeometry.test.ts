@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { gridStep } from "../src/scripts/utils/rfGeometry.ts"
+import { gridStep, strokePx } from "../src/scripts/utils/rfGeometry.ts"
 import {
 	clampIeeeGateInputs,
 	ieeeBufferNotLayout,
@@ -50,6 +50,7 @@ test("two-input AND matches CircuiTikZ IEEE size: 1g pin spacing and ±2g leads"
 		]
 	)
 	assert.match(layout.svg, /M-11\.8110236220 -9\.4488188976H2\.3622047244A9\.4488188976 9\.4488188976/)
+	assert.match(layout.svg, new RegExp(`stroke-width="${strokePx.toFixed(10)}"`))
 	assert.ok(!layout.svg.includes("data-schmitt"))
 })
 

@@ -1,4 +1,4 @@
-import { gridStep } from "./rfGeometry"
+import { gridStep, strokePx } from "./rfGeometry"
 
 /** CircuiTikZ IEEE ports that grow with `number inputs`. Buffer and NOT stay one-in, one-out. */
 export const multiInputIeeeGates = [
@@ -232,6 +232,11 @@ function hitRect(viewBox: IeeeGateLayout["viewBox"]): string {
 	return `<rect class="clickBackground" fill="transparent" stroke="none" width="${fmt(viewBox.w)}" height="${fmt(viewBox.h)}" x="${fmt(viewBox.x)}" y="${fmt(viewBox.y)}"/>`
 }
 
+/** Match symbols.svg IEEE gates: 0.4 pt, not the SVG default of 1px. */
+function wrapGateStroke(parts: string[]): string {
+	return `<g fill="none" stroke="currentColor" stroke-width="${fmt(strokePx)}" stroke-linecap="round" stroke-linejoin="round">${parts.join("")}</g>`
+}
+
 function boxFor(halfHeight: number): IeeeGateLayout["viewBox"] {
 	return {
 		x: -ieeeGatePinX - viewBoxPad,
@@ -287,7 +292,7 @@ export function ieeeGateLayout(tikzName: string, inputs: number, schmitt = false
 		kind,
 		inputs: n,
 		halfHeight,
-		svg: parts.join(""),
+		svg: wrapGateStroke(parts),
 		pins,
 		viewBox,
 	}
@@ -308,7 +313,7 @@ export function ieeeBufferNotLayout(inverted: boolean, schmitt = false): IeeeGat
 		kind: inverted ? "not" : "buffer",
 		inputs: 1,
 		halfHeight: bufHalf,
-		svg: parts.join(""),
+		svg: wrapGateStroke(parts),
 		pins: [
 			{ name: "in", x: -ieeeGatePinX, y: 0 },
 			{ name: "out", x: ieeeGatePinX, y: 0 },

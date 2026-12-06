@@ -37,6 +37,7 @@ import {
 	ieeeGateInputChoices,
 	ieeeGateLayout,
 	clampIeeeGateInputs,
+	strokePx,
 } from "../internal"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -250,6 +251,11 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (!layout) return
 		this.componentVisualization.node.innerHTML = layout.svg
 		this.componentVisualization.node.setAttribute("data-gate-inputs", String(layout.inputs))
+		this.componentVisualization.stroke({
+			width: strokePx,
+			linecap: "round",
+			linejoin: "round",
+		})
 		this.componentVariant = {
 			...this.componentVariant,
 			viewBox: new SVG.Box(layout.viewBox.x, layout.viewBox.y, layout.viewBox.w, layout.viewBox.h),
