@@ -41,7 +41,11 @@ test("SPDT leads land on the quarter-centimeter grid", () => {
 			assert.ok(onGrid(pin.x) && onGrid(pin.y), `${name} ${pin.name}`)
 		}
 		const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
-		near(Number(shapes[name].pins.find((pin) => pin.name === "in").x), -2 * step, `${name} in`)
+		near(Number(shapes[name].pins.find((pin) => pin.name === "in").x), -step, `${name} in`)
+		assert.ok(
+			shapes[name].paths.some((d) => d.startsWith("M-9.4488188976 0H")),
+			`${name} common lead starts at the nearer grid point`
+		)
 		near(Number(shapes[name].pins.find((pin) => pin.name === "out 1").y), -step, `${name} out 1`)
 		near(Number(shapes[name].pins.find((pin) => pin.name === "out 2").y), step, `${name} out 2`)
 	}
