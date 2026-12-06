@@ -19,13 +19,10 @@ test("only the six redesigned symbols use wire templates", () => {
 	}
 })
 
-test("IEEE BJT has a thick base bar, vertical C/E leads, and polarity arrows", () => {
+test("BJT uses 0.4 pt strokes and bent collector/emitter leads", () => {
 	const g = 96 / 2.54 / 4
-	const barHalf = 0.42 * g
-	const attach = 0.18 * g
 	for (const name of ["npn", "pnp"]) {
 		const wires = symbolTemplate(name)!.components
-		assert.deepEqual(wires[1].stroke?.width, { value: 0.8, unit: "pt" })
 		assert.deepEqual(
 			wires[0].points,
 			[
@@ -36,24 +33,25 @@ test("IEEE BJT has a thick base bar, vertical C/E leads, and polarity arrows", (
 		)
 		assert.deepEqual(wires[0].directions, ["--"])
 		assert.deepEqual(wires[1].points, [
-			{ x: 0, y: -barHalf },
-			{ x: 0, y: barHalf },
+			{ x: 0, y: -g / 2 },
+			{ x: 0, y: g / 2 },
 		])
-		for (const wire of wires.filter((_, index) => index !== 1)) {
-			assert.deepEqual(wire.stroke?.width, { value: 0.4, unit: "pt" })
-		}
+		for (const wire of wires) assert.deepEqual(wire.stroke?.width, { value: 0.4, unit: "pt" })
 		assert.deepEqual(
 			wires[2].points,
 			wires[3].points.map(({ x, y }) => ({ x, y: -y })),
 			"the emitter and collector branches share symmetric geometry"
 		)
-		assert.deepEqual(wires[2].points[0], { x: 0, y: attach })
+		assert.deepEqual(wires[2].points, [
+			{ x: 0, y: g / 4 },
+			{ x: g, y: 0.75 * g },
+		])
 		assert.deepEqual(wires[4].points, [
-			{ x: g, y: -barHalf },
+			{ x: g, y: -0.75 * g },
 			{ x: g, y: -g },
 		])
 		assert.deepEqual(wires[5].points, [
-			{ x: g, y: barHalf },
+			{ x: g, y: 0.75 * g },
 			{ x: g, y: g },
 		])
 	}
