@@ -281,7 +281,7 @@ export abstract class CircuitComponent {
 	}
 
 	/**
-	 * Used by the snap controller to figure out which of the snapping points should be taken into account for snapping and if their should be additional snapping points, which are not normally part of the component (for example the center point of a node component, which should be snappable when moving this component but not snappable when being snapped to this component)
+	 * Used by the snap controller to figure out which of the snapping points should be taken into account for snapping and if there should be additional snapping points, which are not normally part of the component (for example the center of a pinless node such as circ, which should be snappable when moving this component but not snappable when being snapped to this component)
 	 */
 	public abstract getSnappingInfo(): SnappingInfo
 
@@ -445,7 +445,9 @@ export abstract class CircuitComponent {
 			const style = (this.selectionElement.node as SVGElement).style
 			style.strokeWidth = "var(--selection-width, " + selectedBoxWidth + "px)"
 			style.strokeDasharray =
-				this.isSelectionReference ? "var(--selection-reference-dash, 1px 1px)" : "var(--selection-dash, 2px 1.5px)"
+				this.isSelectionReference ?
+					"var(--selection-reference-dash, 1px 1px)"
+				:	"var(--selection-dash, 2px 1.5px)"
 			this.recalculateSelectionVisuals()
 		} else {
 			this.selectionElement.hide()

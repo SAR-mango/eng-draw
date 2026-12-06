@@ -310,9 +310,13 @@ export class NodeSymbolComponent extends NodeComponent {
 	}
 
 	public getSnappingInfo(): SnappingInfo {
+		// Pins are the connection nodes. A second center snap on the same origin
+		// (circ has no pins; ocirc/grounds already pin "center") stacked a duplicate
+		// mark, and on op amps/junctions it sat in the body while dragging.
 		return {
 			trackedSnappingPoints: this.snappingPoints,
-			additionalSnappingPoints: [new SnapPoint(this, "center", this.componentVariant.mid)],
+			additionalSnappingPoints:
+				this.snappingPoints.length > 0 ? [] : [new SnapPoint(this, "center", this.componentVariant.mid)],
 		}
 	}
 
