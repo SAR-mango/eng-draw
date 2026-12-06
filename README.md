@@ -36,7 +36,7 @@ Math rendering (MathJax) and toolbar icons (Google Material Symbols) currently n
 the drawing fonts are bundled locally.
 
 - Drawing tools in the top bar: line, wire, rectangle, text box, arrow, ellipse, connected terminal, and junction. Component drawer on the left.
-- NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors. Press G for signal ground.
+- NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors.
 - The picker keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit in Components with a State property; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, t-line and stub.
 - The first picker section, Components, combines those standard electronics, transistors, and the two switch symbols. New rectangles and ellipses default to 0.4 pt strokes.
 - Each opening of the component picker starts with an empty search. Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol highlights every terminal that is currently snapping to the grid, so junctions, transistors, amplifiers and SPDT show a mark on each lead.
@@ -78,7 +78,8 @@ deprecations and the required global `@import` warnings; other warnings and buil
 | Ctrl/⌘+O               | Load an `.svg` file this app saved, or an older `.json` file |
 | Ctrl/⌘+Shift+E         | Export SVG code; Copy puts it on the clipboard               |
 | Ctrl/⌘+Shift+P         | Export a PNG; Copy puts the image on the clipboard           |
-| R, L, C, D             | Place resistor, inductor, capacitor, diode                   |
+| R                      | Rotate counterclockwise                                      |
+| Shift+R                | Rotate clockwise                                             |
 | Ctrl/⌘+Z               | Undo                                                         |
 | Ctrl+Y, Ctrl/⌘+Shift+Z | Redo                                                         |
 | Ctrl/⌘+V               | Paste; click to place it, or press Esc to cancel it          |
@@ -106,7 +107,7 @@ and remain directed from bottom left to top right regardless of lead direction. 
 short connection leads. Grounds/supplies are limited to tailless signal, earth and chassis grounds,
 up/down arrow supplies and one bar supply. Digital keeps IEEE AND, OR, NAND, NOR, XOR, XNOR, buffer and NOT,
 plus one flip-flop and one latch whose Type is SR, JK or D. Each of those symbols can show a Schmitt mark.
-[ rotates counterclockwise; ] rotates clockwise. Complex grouped symbols prefer
+R rotates counterclockwise; Shift+R rotates clockwise. Complex grouped symbols prefer
 exposed terminal points when snapping to the grid. Transistor, SPDT, buffer and op amp leads sit on
 the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-file
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.

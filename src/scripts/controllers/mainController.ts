@@ -815,24 +815,21 @@ export class MainController {
 			)
 			return false
 		})
-		hotkeys("[", (ev) => {
+		hotkeys("r,shift+r", (ev) => {
 			if (ev.repeat) {
 				return false
 			}
-			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(90)
-			else if (SelectionController.instance.hasSelection()) {
-				SelectionController.instance.rotateSelection(90)
-				Undo.addState()
+			const tag = (ev.target as HTMLElement)?.tagName
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+				return
 			}
-			return false
-		})
-		hotkeys("]", (ev) => {
-			if (ev.repeat) {
-				return false
+			if (ev.metaKey || ev.ctrlKey) {
+				return
 			}
-			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(-90)
+			const angle = ev.shiftKey ? -90 : 90
+			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
 			else if (SelectionController.instance.hasSelection()) {
-				SelectionController.instance.rotateSelection(-90)
+				SelectionController.instance.rotateSelection(angle)
 				Undo.addState()
 			}
 			return false
@@ -860,33 +857,6 @@ export class MainController {
 			}
 			return false
 		})
-
-		// handle shortcuts for adding components
-		// shortcutDict maps the Shortcut key to the title attribute of the html element where the callback can be found
-		var shortcutDict: { shortcut: string; component: string }[] = [
-			{ shortcut: "g", component: "Signal ground" },
-			{ shortcut: "alt+g,option+g", component: "Earth ground" },
-			{ shortcut: "r", component: "Resistor" },
-			{ shortcut: "l", component: "Inductor" },
-			{ shortcut: "c", component: "Capacitor" },
-			{ shortcut: "d", component: "Diode" },
-			{ shortcut: "b", component: "NPN" },
-			{ shortcut: "alt+b,option+b", component: "PNP" },
-			{ shortcut: "n", component: "NMOS" },
-			{ shortcut: "alt+n,option+n", component: "PMOS" },
-			{ shortcut: "x", component: "Jump-over junction" },
-			{ shortcut: "alt+x,option+x", component: "Jump-over junction" },
-			{ shortcut: "alt+.,option+.", component: "Unconnected terminal" },
-		]
-		// when a valid shortcut button is pressed, simulate a click on the corresponding button for the component
-		for (const { shortcut, component } of shortcutDict) {
-			hotkeys(shortcut, () => {
-				this.switchMode(Modes.DRAG_PAN) //switch to standard mode to avoid weird states
-				var componentButton = document.querySelector('[title="' + component + '"]')
-				var clickEvent = new MouseEvent("mouseup", { view: window, bubbles: true, cancelable: true })
-				componentButton?.dispatchEvent(clickEvent)
-			})
-		}
 	}
 
 	/**

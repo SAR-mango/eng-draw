@@ -520,9 +520,12 @@ async function main() {
 		await page.mouse.click(300, 750)
 		console.log("PASS: Curated picker choices and fresh search every time A opens the drawer.")
 
-		for (const [index, key] of ["b", "Alt+b", "n", "Alt+n", "g"].entries()) {
-			await page.mouse.move(250 + index * 110, 350)
-			await page.keyboard.press(key)
+		for (const [index, title] of ["NPN", "PNP", "NMOS", "PMOS", "Signal ground"].entries()) {
+			await page.keyboard.press("a")
+			await page.locator("#leftOffcanvas.show").waitFor()
+			await page.locator("#componentFilterInput").fill(title)
+			await page.locator(`.libComponent[title="${title}"]`).click()
+			await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
 			await page.mouse.click(250 + index * 110, 350)
 			await page.keyboard.press("Escape")
 		}
@@ -643,49 +646,58 @@ async function main() {
 		await page.locator("#helpModal").waitFor({ state: "visible" })
 		await page.waitForTimeout(350)
 		const help = await page.locator("#helpModal").innerText()
-		assert.match(help, /^R\tResistor$/m)
-		assert.match(help, /^L\tInductor$/m)
-		assert.match(help, /^C\tCapacitor$/m)
-		assert.match(help, /^D\tDiode$/m)
+		assert.match(help, /^R\tRotate counterclockwise$/m)
+		assert.match(help, /^Shift\+R\tRotate clockwise$/m)
 		assert.ok(help.includes("Ctrl/⌘+Shift+Z"))
-		assert.match(help, /^\[\tRotate counterclockwise$/m)
-		assert.match(help, /^\]\tRotate clockwise$/m)
+		assert.doesNotMatch(help, /^R\tResistor$/m)
+		assert.doesNotMatch(help, /^L\tInductor$/m)
+		assert.doesNotMatch(help, /^C\tCapacitor$/m)
+		assert.doesNotMatch(help, /^D\tDiode$/m)
+		assert.doesNotMatch(help, /^G\tGround$/m)
+		assert.ok(!help.includes("Place a component"))
 		assert.ok(!help.includes("Alt/⌥+R"))
 		assert.ok(!help.includes("Alt/⌥+L"))
 		await page.keyboard.press("Escape")
 		await page.locator("#helpModal").waitFor({ state: "hidden" })
 		await settled()
 
-		for (const [index, key] of ["r", "l", "c", "d"].entries()) {
-			const x = 240 + index * 180
-			await page.mouse.move(x, 240)
-			await page.keyboard.press(key)
-			await page.mouse.click(x - 55, 240)
-			await page.mouse.click(x + 55, 240)
-			await page.keyboard.press("Escape")
-		}
-		const passives = await save()
-		assert.deepEqual(
-			passives.data.drawing.components.map((component) => component.id),
-			["american resistor", "american inductor", "capacitor", "empty diode"]
-		)
+		await page.keyboard.press("a")
+		await page.locator("#leftOffcanvas.show").waitFor()
+		await page.locator("#componentFilterInput").fill("Resistor")
+		await page.locator('.libComponent[title="Resistor"]').click()
+		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await page.mouse.click(185, 240)
+		await page.mouse.click(295, 240)
+		await page.keyboard.press("Escape")
+		assert.equal((await save()).data.drawing.components[0].id, "american resistor")
+		await page.keyboard.press("l")
+		await page.mouse.click(420, 240)
+		await page.mouse.click(530, 240)
+		await page.keyboard.press("Escape")
+		assert.equal((await save()).data.drawing.components.length, 1, "L no longer places an inductor")
 		await page.keyboard.press("ControlOrMeta+z")
-		assert.equal((await save()).data.drawing.components.length, 3)
+		assert.equal((await save()).data.drawing.components.length, 0)
 		if (process.platform === "darwin") {
 			await page.keyboard.press("Meta+y")
-			assert.equal((await save()).data.drawing.components.length, 3, "Command+Y does not redo")
+			assert.equal((await save()).data.drawing.components.length, 0, "Command+Y does not redo")
 		}
 		await page.keyboard.press("ControlOrMeta+Shift+Z")
-		const redone = await save()
-		assert.equal(redone.data.drawing.components.length, 4)
-		assert.equal(redone.data.drawing.components.at(-1).id, "empty diode")
+		assert.equal((await save()).data.drawing.components.length, 1)
+		assert.equal((await save()).data.drawing.components[0].id, "american resistor")
 		await page.mouse.click(240, 240)
-		await page.keyboard.press("[")
+		await page.keyboard.press("r")
 		const rotated = await save()
 		const resistorEnds = rotated.data.drawing.components[0].points
-		assert.ok(Math.abs(resistorEnds[0].x - resistorEnds[1].x) < 5, "[ rotates the resistor onto a vertical lead")
-		await page.screenshot({ path: path.join(output, "rlcd-shortcuts.png") })
-		console.log("PASS: R/L/C/D place passives, Command+Shift+Z redoes, [ rotates.")
+		assert.ok(Math.abs(resistorEnds[0].x - resistorEnds[1].x) < 5, "R rotates the resistor onto a vertical lead")
+		await page.keyboard.press("Shift+r")
+		const unrotated = await save()
+		const unrotatedEnds = unrotated.data.drawing.components[0].points
+		assert.ok(
+			Math.abs(unrotatedEnds[0].y - unrotatedEnds[1].y) < 5,
+			"Shift+R rotates the resistor back onto a horizontal lead"
+		)
+		await page.screenshot({ path: path.join(output, "rotate-r.png") })
+		console.log("PASS: R/Shift+R rotate, Command+Shift+Z redoes, component keys no longer place symbols.")
 
 		await page.mouse.click(300, 750)
 		await page.keyboard.press("ControlOrMeta+A")
