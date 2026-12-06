@@ -88,16 +88,31 @@
 					</div>
 				</div>
 				<div id="controlsContainer">
-					<a
-						id="addComponentButton"
-						class="toolbarButton material-symbols-outlined"
-						role="button"
+					<div
+						class="dropdown"
+						id="componentMenu"
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
-						data-bs-title="Open component drawer (A)"
-						aria-controls="leftOffcanvas"
-						>add</a
-					>
+						data-bs-title="Component menu (A)">
+						<a
+							id="addComponentButton"
+							class="toolbarButton toolbarIcon dropdown-toggle"
+							role="button"
+							data-bs-toggle="dropdown"
+							data-bs-auto-close="outside"
+							aria-expanded="false"
+							aria-haspopup="true"
+							aria-controls="componentMenuList"
+							aria-label="Component menu (A)"
+							><svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M10 6v12" />
+								<path d="M4 12h6" />
+								<path d="M10 8 19 4" />
+								<path d="M10 16 16.2 19.2" />
+								<path d="M13.6 17.4 16.2 19.2 13.4 20.6" /></svg
+						></a>
+						<ul class="dropdown-menu" id="componentMenuList"></ul>
+					</div>
 					<!--
 						Line, wire, rectangle, and arrow icons are drawn the way the canvas draws them: 24-unit box shown
 						at 32px. Their 1-unit strokes represent the default 0.4pt drawing strokes.
@@ -392,41 +407,6 @@
 			<ul class="list-unstyled" id="subFloatingActionButtonContainer"></ul>
 		</div>
 
-		<!-- Left offcanvas (symbol DB) -->
-		<div id="leftOffcanvas" class="offcanvas offcanvas-start" tabindex="-1">
-			<div class="offcanvas-header flex-column gap-3">
-				<div class="d-flex justify-content-between align-items-center w-100">
-					<h5 class="offcanvas-title" id="offcanvasLabel">Symbols</h5>
-					<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-				</div>
-				<div class="d-flex offcanvas-search align-items-center w-100">
-					<span class="material-symbols-outlined">search</span>
-					<input
-						type="search"
-						class="form-control"
-						id="componentFilterInput"
-						placeholder="Search"
-						aria-label="Search" />
-					<button
-						class="material-symbols-outlined btn px-1 ms-1"
-						id="filterRegexButton"
-						type="button"
-						data-bs-toggle="button"
-						data-bs-toggle-second="tooltip"
-						aria-pressed="false"
-						data-bs-title="Use regular expression">
-						regular_expression
-					</button>
-				</div>
-				<div id="invalid-feedback-text" class="invalid-feedback d-block d-none">
-					Please enter a valid (regex) search string!
-				</div>
-			</div>
-			<div class="offcanvas-body pt-0">
-				<div class="accordion" id="leftOffcanvasAccordion"></div>
-			</div>
-		</div>
-
 		<!-- Modal (load json) -->
 		<div
 			class="modal fade"
@@ -691,7 +671,7 @@
 								</tr>
 								<tr>
 									<td>Add a component</td>
-									<td>Click + to open the component drawer, or use a shortcut below</td>
+									<td>Click the transistor icon in the toolbar, then a category</td>
 								</tr>
 								<tr>
 									<td>Label a line or wire</td>
@@ -741,7 +721,7 @@
 								</tr>
 								<tr>
 									<td>A (also Q)</td>
-									<td>Open the component drawer</td>
+									<td>Open the component menu</td>
 								</tr>
 								<tr>
 									<td>W</td>

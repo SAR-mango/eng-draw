@@ -1,5 +1,5 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { Button as _bootstrapButton, Collapse as _bootstrapCollapse, Offcanvas, Tooltip, Modal } from "bootstrap"
+import { Button as _bootstrapButton, Collapse as _bootstrapCollapse, Dropdown, Tooltip, Modal } from "bootstrap"
 import "../utils/impSVGNumber"
 import { waitForElementLoaded } from "../utils/domWatcher"
 import { setUpAboutCard } from "../utils/aboutCard"
@@ -39,7 +39,15 @@ import {
 	PropertyEditorController,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
-import { pickerDisplayName, pickerGroupName, pickerSearchData, symbolInPicker } from "../utils/symbolCatalog"
+import {
+	pickerDisplayName,
+	pickerGroupId,
+	pickerGroupName,
+	pickerGroupOrder,
+	pickerSearchData,
+	pickerSymbolOrder,
+	symbolInPicker,
+} from "../utils/symbolCatalog"
 import { atLeastBreakpoint, uiScale } from "../utils/uiScale"
 
 type TabState = {
@@ -206,7 +214,7 @@ export class MainController {
 		})
 		this.initPromise = Promise.all([canvasPromise, symbolsDBPromise, mathJaxPromise, fontPromise]).then(() => {
 			document.getElementById("loadingSpinner")?.classList.add("d-none")
-			this.initAddComponentOffcanvas()
+			this.initComponentMenu()
 			this.initShortcuts()
 
 			// Prevent "normal" browser menu
@@ -789,6 +797,7 @@ export class MainController {
 			return false
 		})
 		hotkeys("esc", () => {
+			Dropdown.getInstance(document.getElementById("addComponentButton"))?.hide()
 			if (SelectionController.instance.isInMoveMode()) {
 				// a paste that has not been placed is cancelled; a move started with M is placed where it is
 				SelectionController.instance.escapeMoveMode()
@@ -985,7 +994,7 @@ export class MainController {
 		})
 	}
 
-	/** The Connected terminal tool places the circ node from the symbol library (the same symbol as in the drawer). */
+	/** The Connected terminal tool places the circ node from the symbol library (the same symbol as on the toolbar). */
 	private beginConnectedTerminalTool() {
 		const symbol = this.symbols?.find((item) => item.isNodeSymbol && item.tikzName == "circ")
 		if (!symbol) {
@@ -1173,90 +1182,88 @@ export class MainController {
 	}
 
 	/**
-	 * Init the left add offcanvas.
+	 * Build the toolbar transistor menu: category items with flyout symbol grids.
 	 */
-	private async initAddComponentOffcanvas() {
-		const leftOffcanvas: HTMLDivElement = document.getElementById("leftOffcanvas") as HTMLDivElement
-		const leftOffcanvasOC = new Offcanvas(leftOffcanvas)
-		leftOffcanvas.addEventListener("show.bs.offcanvas", () => {
-			const search = document.getElementById("componentFilterInput") as HTMLInputElement
-			search.value = ""
-			search.dispatchEvent(new Event("input"))
+	private async initComponentMenu() {
+		const addComponentButton = document.getElementById("addComponentButton") as HTMLAnchorElement
+		const menuList = document.getElementById("componentMenuList") as HTMLUListElement
+		const dropdown = new Dropdown(addComponentButton, {
+			autoClose: "outside",
+			popperConfig: { strategy: "fixed" },
 		})
-		document.getElementById("componentFilterInput").addEventListener("input", this.filterComponents)
-		document.getElementById("filterRegexButton").addEventListener("click", this.filterComponents)
-
-		const addComponentButton: HTMLAnchorElement = document.getElementById("addComponentButton") as HTMLAnchorElement
-		addComponentButton.addEventListener(
-			"click",
-			((ev: PointerEvent) => {
-				this.switchMode(Modes.DRAG_PAN)
-				leftOffcanvasOC.toggle()
-				if (leftOffcanvas.classList.contains("showing") && ev.pointerType !== "touch") {
-					let searchBar = document.getElementById("componentFilterInput")
-					const refocus = () => {
-						searchBar.focus()
-						leftOffcanvas.removeEventListener("shown.bs.offcanvas", refocus)
-					}
-					refocus()
-					leftOffcanvas.addEventListener("shown.bs.offcanvas", refocus)
-				}
-			}).bind(this),
-			{ passive: true }
-		)
-		const leftOffcanvasAccordion: HTMLDivElement = document.getElementById(
-			"leftOffcanvasAccordion"
-		) as HTMLDivElement
-
-		const groupedSymbols: Map<string, ComponentSymbol[]> = this.symbols.filter(symbolInPicker).reduce(
-			(
-				groupedSymbols: Map<string, ComponentSymbol[]>,
-				symbol: ComponentSymbol
-			): Map<string, ComponentSymbol[]> => {
-				const key = pickerGroupName(symbol)
-				let group = groupedSymbols.get(key)
-				if (group) group.push(symbol)
-				else groupedSymbols.set(key, [symbol])
-				return groupedSymbols
-			},
-			new Map([["Components", []]])
-		)
-
-		for (const [groupName, symbols] of groupedSymbols.entries()) {
-			if (groupName === "Grounds and supply voltages") {
-				const order = ["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"]
-				symbols.sort((a, b) => order.indexOf(a.tikzName) - order.indexOf(b.tikzName))
+		document.body.appendChild(menuList)
+		const placeMenu = () => {
+			const r = addComponentButton.getBoundingClientRect()
+			menuList.style.position = "fixed"
+			menuList.style.left = `${Math.round(r.left)}px`
+			menuList.style.top = `${Math.round(r.bottom)}px`
+			menuList.style.transform = "none"
+			menuList.style.margin = "0"
+		}
+		addComponentButton.addEventListener("show.bs.dropdown", () => {
+			Tooltip.getInstance(document.getElementById("componentMenu"))?.hide()
+			this.switchMode(Modes.DRAG_PAN)
+			for (const item of menuList.querySelectorAll(".component-menu-item.show-submenu")) {
+				item.classList.remove("show-submenu")
 			}
+		})
+		addComponentButton.addEventListener("shown.bs.dropdown", placeMenu)
 
-			const collapseGroupID = "collapseGroup-" + groupName.replace(/[^\d\w\-\_]+/gi, "-")
+		const groupedSymbols = new Map<string, ComponentSymbol[]>()
+		for (const name of pickerGroupOrder) groupedSymbols.set(name, [])
+		for (const symbol of this.symbols.filter(symbolInPicker)) {
+			const key = pickerGroupName(symbol)
+			let group = groupedSymbols.get(key)
+			if (!group) {
+				group = []
+				groupedSymbols.set(key, group)
+			}
+			group.push(symbol)
+		}
 
-			const accordionGroup = leftOffcanvasAccordion.appendChild(document.createElement("div"))
-			accordionGroup.classList.add("accordion-item")
+		const hideMenu = () => dropdown.hide()
 
-			const accordionItemHeader = accordionGroup.appendChild(document.createElement("h2"))
-			accordionItemHeader.classList.add("accordion-header")
+		for (const groupName of pickerGroupOrder) {
+			const symbols = groupedSymbols.get(groupName)
+			if (!symbols?.length) continue
+			symbols.sort((a, b) => pickerSymbolOrder(a.tikzName) - pickerSymbolOrder(b.tikzName))
 
-			const accordionItemButton = accordionItemHeader.appendChild(document.createElement("button"))
-			accordionItemButton.classList.add("accordion-button")
-			if (groupName !== "Components") accordionItemButton.classList.add("collapsed")
-			accordionItemButton.innerText = groupName
-			accordionItemButton.setAttribute("aria-controls", collapseGroupID)
-			accordionItemButton.setAttribute("aria-expanded", String(groupName === "Components"))
-			accordionItemButton.setAttribute("data-bs-target", "#" + collapseGroupID)
-			accordionItemButton.setAttribute("data-bs-toggle", "collapse")
-			accordionItemButton.type = "button"
+			const item = menuList.appendChild(document.createElement("li"))
+			item.classList.add("component-menu-item")
+			item.setAttribute("data-component-group", groupName)
 
-			const accordionItemCollapse = accordionGroup.appendChild(document.createElement("div"))
-			accordionItemCollapse.classList.add("accordion-collapse", "collapse")
-			if (groupName === "Components") accordionItemCollapse.classList.add("show")
-			accordionItemCollapse.id = collapseGroupID
-			accordionItemCollapse.setAttribute("data-bs-parent", "#leftOffcanvasAccordion")
+			const groupButton = item.appendChild(document.createElement("button"))
+			groupButton.type = "button"
+			groupButton.classList.add("dropdown-item")
+			groupButton.textContent = groupName
+			const submenuId = "submenu-" + pickerGroupId(groupName)
+			groupButton.setAttribute("aria-haspopup", "true")
+			groupButton.setAttribute("aria-expanded", "false")
+			groupButton.setAttribute("aria-controls", submenuId)
 
-			const accordionItemBody = accordionItemCollapse.appendChild(document.createElement("div"))
-			accordionItemBody.classList.add("accordion-body", "iconLibAccordionBody")
+			const submenu = item.appendChild(document.createElement("div"))
+			submenu.classList.add("component-submenu")
+			submenu.id = submenuId
+			submenu.setAttribute("role", "group")
+			submenu.setAttribute("aria-label", groupName)
+
+			const openSubmenu = () => {
+				for (const other of menuList.querySelectorAll(".component-menu-item")) {
+					const on = other === item
+					other.classList.toggle("show-submenu", on)
+					other.querySelector("button")?.setAttribute("aria-expanded", String(on))
+				}
+			}
+			groupButton.addEventListener("mouseenter", openSubmenu)
+			groupButton.addEventListener("click", (ev) => {
+				ev.preventDefault()
+				ev.stopPropagation()
+				openSubmenu()
+			})
+			item.addEventListener("mouseenter", openSubmenu)
 
 			for (const symbol of symbols) {
-				const addButton: HTMLDivElement = accordionItemBody.appendChild(document.createElement("div"))
+				const addButton = submenu.appendChild(document.createElement("div"))
 				addButton.classList.add("libComponent")
 				addButton.setAttribute(
 					"searchData",
@@ -1288,14 +1295,13 @@ export class MainController {
 						this.createTemplateComponent(symbol) ??
 						(symbol.isNodeSymbol ? new NodeSymbolComponent(symbol) : new PathSymbolComponent(symbol))
 					ComponentPlacer.instance.placeComponent(newComponent)
-
-					leftOffcanvasOC.hide()
+					hideMenu()
 				}
 
 				addButton.addEventListener("mouseup", listener)
 				addButton.addEventListener("touchstart", listener, { passive: false })
 
-				let svgIcon = SVG.SVG().addTo(addButton)
+				const svgIcon = SVG.SVG().addTo(addButton)
 				if (this.renderTemplateIcon(svgIcon, symbol)) {
 					svgIcon.size(Number(svgIcon.width()) * uiScale, Number(svgIcon.height()) * uiScale)
 					continue
@@ -1304,66 +1310,6 @@ export class MainController {
 				this.renderLibraryIcon(svgIcon, symbol)
 			}
 		}
-	}
-
-	/**
-	 * filter the components in the left OffCanvas to only show what matches the search string (in a new accordeon item)
-	 */
-	private filterComponents(evt: Event) {
-		evt.preventDefault()
-		evt.stopPropagation()
-
-		const element = document.getElementById("componentFilterInput") as HTMLInputElement
-		const feedbacktext = document.getElementById("invalid-feedback-text")
-		const filterWithRegex = document.getElementById("filterRegexButton").classList.contains("active")
-
-		let text = element.value
-		let regex = null
-		if (filterWithRegex) {
-			regex = new RegExp(text, "i")
-			element.classList.remove("is-invalid")
-			feedbacktext.classList.add("d-none")
-		} else {
-			try {
-				regex = new RegExp(".*" + text.split("").join(".*") + ".*", "i")
-				element.classList.remove("is-invalid")
-				feedbacktext.classList.add("d-none")
-			} catch (e) {
-				text = ""
-				regex = new RegExp(text, "i")
-				element.classList.add("is-invalid")
-				feedbacktext.classList.remove("d-none")
-			}
-		}
-
-		const accordion = document.getElementById("leftOffcanvasAccordion")
-
-		const accordionItems = accordion.getElementsByClassName("accordion-item")
-		Array.prototype.forEach.call(accordionItems, (accordionItem: HTMLDivElement, index: number) => {
-			const libComponents = accordionItem.getElementsByClassName("libComponent")
-			let showCount = 0
-			Array.prototype.forEach.call(libComponents, (libComponent: HTMLDivElement) => {
-				if (text) {
-					if (!(regex.test(libComponent.title) || regex.test(libComponent.getAttribute("searchData")))) {
-						libComponent.classList.add("d-none")
-						return
-					}
-				}
-				libComponent.classList.remove("d-none")
-				showCount++
-			})
-			if (showCount === 0) {
-				accordionItem.classList.add("d-none")
-			} else {
-				accordionItem.classList.remove("d-none")
-			}
-
-			const expanded = Boolean(text) || index === 0
-			const button = accordionItem.children[0]?.children[0]
-			button?.classList.toggle("collapsed", !expanded)
-			button?.setAttribute("aria-expanded", String(expanded))
-			accordionItem.children[1]?.classList.toggle("show", expanded)
-		})
 	}
 
 	/**

@@ -124,22 +124,87 @@ async function main() {
 		await page.locator("#loadModal").waitFor({ state: "hidden" })
 		await settled()
 	}
+	const componentGroups = {
+		Resistor: "Passive",
+		Inductor: "Passive",
+		Capacitor: "Passive",
+		NPN: "Active",
+		PNP: "Active",
+		NMOS: "Active",
+		PMOS: "Active",
+		Diode: "Active",
+		Buffer: "Active",
+		"Operational amplifier": "Active",
+		AND: "Digital",
+		OR: "Digital",
+		NAND: "Digital",
+		NOR: "Digital",
+		XOR: "Digital",
+		XNOR: "Digital",
+		NOT: "Digital",
+		"Flip-flop": "Digital",
+		Latch: "Digital",
+		"Voltage source": "Sources & wiring",
+		"Current source": "Sources & wiring",
+		"Controlled voltage source": "Sources & wiring",
+		"Controlled current source": "Sources & wiring",
+		"Sinusoidal voltage source": "Sources & wiring",
+		Battery: "Sources & wiring",
+		"Signal ground": "Sources & wiring",
+		"Earth ground": "Sources & wiring",
+		"Chassis ground": "Sources & wiring",
+		"VCC/VDD": "Sources & wiring",
+		"VEE/VSS": "Sources & wiring",
+		"Supply (bar)": "Sources & wiring",
+		Ammeter: "Sources & wiring",
+		Voltmeter: "Sources & wiring",
+		"Unconnected terminal": "Sources & wiring",
+		"Jump-over junction": "Sources & wiring",
+		Junction: "Sources & wiring",
+		Antenna: "RF",
+		Impedance: "RF",
+		"T-line": "RF",
+		Stub: "RF",
+		SPST: "Switches",
+		SPDT: "Switches",
+	}
+	async function openComponentMenu() {
+		const menu = page.locator("#componentMenuList")
+		if (!(await menu.evaluate((el) => el.classList.contains("show")))) {
+			await page.locator("#addComponentButton").click()
+		}
+		await menu.waitFor({ state: "visible" })
+	}
+	async function closeComponentMenu() {
+		const menu = page.locator("#componentMenuList")
+		if (await menu.evaluate((el) => el.classList.contains("show"))) {
+			await page.keyboard.press("Escape")
+		}
+		await menu.waitFor({ state: "hidden" })
+	}
+	async function pick(title, group) {
+		const groupName = group || componentGroups[title]
+		assert.ok(groupName, "no toolbar group for " + title)
+		await openComponentMenu()
+		const item = page.locator(`.component-menu-item[data-component-group="${groupName}"]`)
+		await item.hover()
+		await item.locator(`.libComponent[title="${title}"]`).click()
+		await page.locator("#componentMenuList").waitFor({ state: "hidden" })
+	}
 	try {
 		const response = await page.goto(testUrl)
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
 		if (pickerReview) {
-			await page.keyboard.press("a")
-			await page.locator("#leftOffcanvas.show").waitFor()
-			const items = page.locator("#leftOffcanvasAccordion > .accordion-item")
+			await openComponentMenu()
+			const items = page.locator("#componentMenuList > .component-menu-item")
 			let previews = 0
 			for (let i = 0; i < (await items.count()); i++) {
 				const item = items.nth(i)
-				const button = item.locator(".accordion-button")
-				const title = (await button.textContent()).trim()
-				if ((await button.getAttribute("aria-expanded")) !== "true") await button.click()
-				await item.locator(".accordion-collapse.show").waitFor()
+				const title = (await item.getAttribute("data-component-group")).trim()
+				await item.hover()
+				await item.locator(".component-submenu").waitFor({ state: "visible" })
 				await page.waitForTimeout(250)
 				const bounds = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
 					svgs.map((svg) => {
@@ -191,11 +256,9 @@ async function main() {
 					}
 				}
 				previews += bounds.length
-				await item.scrollIntoViewIfNeeded()
 				await page.screenshot({ path: path.join(output, title.replaceAll(/[^a-z0-9]/gi, "-") + ".png") })
 			}
-			await page.locator('#leftOffcanvas [data-bs-dismiss="offcanvas"]').click()
-			await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+			await closeComponentMenu()
 			await settled()
 			for (const [index, tool] of ["modeText", "modeEllipse"].entries()) {
 				await page.locator("#" + tool).click()
@@ -244,10 +307,7 @@ async function main() {
 				const x = 190 + (index % 3) * 320
 				const y = 170 + Math.floor(index / 3) * 210
 				await page.mouse.click(100, 1900)
-				await page.keyboard.press("a")
-				await page.locator("#componentFilterInput").fill(title)
-				await page.locator(`.libComponent[title="${title}"]`).click()
-				await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+				await pick(title)
 				await settled()
 				if (groups.has(title)) {
 					await page.mouse.click(x, y)
@@ -410,48 +470,53 @@ async function main() {
 		console.log("PASS: Toolbar fits six viewport sizes, with two group dividers.")
 
 		await page.mouse.click(300, 750)
+		assert.equal(await page.locator("#leftOffcanvas").count(), 0)
+		assert.equal(await page.locator("#componentFilterInput").count(), 0)
 		await page.keyboard.press("a")
-		await page.locator("#leftOffcanvas.show").waitFor()
-		const catalog = await page
-			.locator("#leftOffcanvasAccordion > .accordion-item")
-			.evaluateAll((items) =>
-				Object.fromEntries(
-					items.map((item) => [
-						item.querySelector(".accordion-button").textContent.trim(),
-						[...item.querySelectorAll(".libComponent")].map((entry) => entry.title),
-					])
-				)
+		await page.locator("#componentMenuList.show").waitFor()
+		const catalog = await page.locator("#componentMenuList > .component-menu-item").evaluateAll((items) =>
+			Object.fromEntries(
+				items.map((item) => [
+					item.getAttribute("data-component-group"),
+					[...item.querySelectorAll(".libComponent")].map((entry) => entry.title),
+				])
 			)
+		)
+		assert.deepEqual(Object.keys(catalog), ["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"])
 		assert.equal(catalog.Miscellaneous, undefined)
 		assert.equal(catalog.Mechanical, undefined)
 		assert.equal(catalog.Instruments, undefined)
 		assert.equal(catalog.Amplifiers, undefined)
 		assert.equal(catalog.Wiring, undefined)
+		assert.equal(catalog.Components, undefined)
 		assert.equal(catalog["Switches, buttons and jumpers"], undefined)
 		assert.equal(catalog.Basic, undefined)
-		assert.equal(Object.keys(catalog)[0], "Components")
-		assert.deepEqual([...catalog.Components].sort(), [
-			"Ammeter",
-			"Battery",
+		assert.deepEqual([...catalog.Passive].sort(), ["Capacitor", "Inductor", "Resistor"])
+		assert.deepEqual([...catalog.Active].sort(), [
 			"Buffer",
-			"Capacitor",
-			"Controlled current source",
-			"Controlled voltage source",
-			"Current source",
 			"Diode",
-			"Inductor",
-			"Jump-over junction",
-			"Junction",
 			"NMOS",
 			"NPN",
 			"Operational amplifier",
 			"PMOS",
 			"PNP",
-			"Resistor",
-			"SPDT",
-			"SPST",
+		])
+		assert.deepEqual([...catalog["Sources & wiring"]].sort(), [
+			"Ammeter",
+			"Battery",
+			"Chassis ground",
+			"Controlled current source",
+			"Controlled voltage source",
+			"Current source",
+			"Earth ground",
+			"Jump-over junction",
+			"Junction",
+			"Signal ground",
 			"Sinusoidal voltage source",
+			"Supply (bar)",
 			"Unconnected terminal",
+			"VCC/VDD",
+			"VEE/VSS",
 			"Voltage source",
 			"Voltmeter",
 		])
@@ -467,7 +532,7 @@ async function main() {
 		])
 			assert.equal(catalog[group], undefined)
 		assert.ok(!Object.keys(catalog).some((name) => /bipole/i.test(name)))
-		assert.deepEqual([...catalog["RF components"]].sort(), ["Antenna", "Impedance", "Stub", "T-line"])
+		assert.deepEqual([...catalog.RF].sort(), ["Antenna", "Impedance", "Stub", "T-line"])
 		assert.deepEqual([...catalog.Digital].sort(), [
 			"AND",
 			"Buffer",
@@ -480,6 +545,7 @@ async function main() {
 			"XNOR",
 			"XOR",
 		])
+		assert.deepEqual([...catalog.Switches].sort(), ["SPDT", "SPST"])
 		for (const title of [
 			"AND gate (american)",
 			"Transmission gate (IEEE)",
@@ -507,33 +573,29 @@ async function main() {
 				.flat()
 				.some((title) => /european/i.test(title))
 		)
-		await page.locator("#componentFilterInput").fill("npn")
-		assert.ok(await page.locator('[title="NPN"]').isVisible())
-		await page.screenshot({ path: path.join(output, "drawer.png") })
-		await page.locator('#leftOffcanvas [data-bs-dismiss="offcanvas"]').click()
-		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await page.locator('.component-menu-item[data-component-group="Active"]').hover()
+		assert.ok(await page.locator('#submenu-Active .libComponent[title="NPN"]').isVisible())
+		await page.screenshot({ path: path.join(output, "component-menu.png") })
+		await closeComponentMenu()
 		await page.mouse.click(300, 750)
 		await page.keyboard.press("a")
-		assert.equal(await page.locator("#componentFilterInput").inputValue(), "")
-		await page.locator('#leftOffcanvas [data-bs-dismiss="offcanvas"]').click()
-		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await page.locator("#componentMenuList.show").waitFor()
+		assert.deepEqual(
+			await page.locator("#componentMenuList > .component-menu-item").evaluateAll((items) =>
+				items.map((item) => item.getAttribute("data-component-group"))
+			),
+			["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"]
+		)
+		await closeComponentMenu()
 		await page.mouse.click(300, 750)
-		console.log("PASS: Curated picker choices and fresh search every time A opens the drawer.")
+		console.log("PASS: Toolbar transistor menu lists Passive, Active, Digital, Sources & wiring, RF and Switches.")
 
 		for (const [index, title] of ["NPN", "PNP", "NMOS", "PMOS", "Signal ground"].entries()) {
-			await page.keyboard.press("a")
-			await page.locator("#leftOffcanvas.show").waitFor()
-			await page.locator("#componentFilterInput").fill(title)
-			await page.locator(`.libComponent[title="${title}"]`).click()
-			await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+			await pick(title)
 			await page.mouse.click(250 + index * 110, 350)
 			await page.keyboard.press("Escape")
 		}
-		// VCC has no shortcut: choose it through the drawer.
-		await page.keyboard.press("a")
-		await page.locator("#componentFilterInput").fill("VCC")
-		await page.locator('[title="VCC/VDD"]').click()
-		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await pick("VCC/VDD")
 		await page.mouse.click(800, 350)
 		await page.keyboard.press("Escape")
 
@@ -548,7 +610,11 @@ async function main() {
 		await page.keyboard.press("Enter")
 		await page.locator(".line-label-editor").waitFor({ state: "hidden" })
 		await page.keyboard.press("Shift+a")
-		assert.equal(await page.locator("#leftOffcanvas").isVisible(), false, "Shift+A keeps the drawer closed")
+		assert.equal(
+			await page.locator("#componentMenuList").evaluate((el) => el.classList.contains("show")),
+			false,
+			"Shift+A keeps the component menu closed"
+		)
 		await page.mouse.click(250, 620)
 		await page.mouse.click(450, 620)
 		await page.keyboard.press("Enter")
@@ -661,11 +727,7 @@ async function main() {
 		await page.locator("#helpModal").waitFor({ state: "hidden" })
 		await settled()
 
-		await page.keyboard.press("a")
-		await page.locator("#leftOffcanvas.show").waitFor()
-		await page.locator("#componentFilterInput").fill("Resistor")
-		await page.locator('.libComponent[title="Resistor"]').click()
-		await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
+		await pick("Resistor")
 		await page.mouse.click(185, 240)
 		await page.mouse.click(295, 240)
 		await page.keyboard.press("Escape")
@@ -703,14 +765,6 @@ async function main() {
 		await page.keyboard.press("ControlOrMeta+A")
 		await page.keyboard.press("Backspace")
 		await page.getByRole("button", { name: "Reset view", exact: true }).click()
-		const pick = async (title, group) => {
-			await page.keyboard.press("a")
-			await page.locator("#leftOffcanvas.show").waitFor()
-			await page.locator("#componentFilterInput").fill(title)
-			const root = group ? page.locator("#collapseGroup-" + group) : page
-			await root.locator(`.libComponent[title="${title}"]`).click()
-			await page.locator("#leftOffcanvas").waitFor({ state: "hidden" })
-		}
 		const snapCountWhileDragging = async (x, y) => {
 			await page.mouse.move(x, y)
 			await page.mouse.down()
@@ -806,7 +860,7 @@ async function main() {
 		await page.mouse.click(280, 430)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(280, 430)) >= 4)
-		await pick("Buffer", "Components")
+		await pick("Buffer", "Active")
 		await page.mouse.click(520, 430)
 		await page.keyboard.press("Escape")
 		assert.ok((await snapCountWhileDragging(520, 430)) >= 2)

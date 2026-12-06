@@ -1,73 +1,78 @@
-// Styles for the left offcanvas resp. the symbol/components DB
+// Toolbar transistor menu: category list with flyout symbol grids.
 
-#leftOffcanvas {
-	max-width: 25rem;
-	min-width: min(100vw, 18.75rem);
-	width: 33.3vw;
-}
-
-.offcanvas-search {
+#componentMenu {
 	position: relative;
-
-	span {
-		position: absolute;
-		top: calc(50% - 0.75rem);
-		left: 0.8125rem;
-	}
-
-	input {
-		display: block;
-		width: 100%;
-		padding-left: 3.125rem;
-	}
 }
 
-// fix style when searching for symbols of first shown group
-.accordion-item:nth-child(1 of :not(.d-none)) {
-	border-top-left-radius: var(--bs-accordion-border-radius);
-	border-top-right-radius: var(--bs-accordion-border-radius);
-	border: var(--bs-accordion-border-width) solid var(--bs-accordion-border-color);
-
-	// .accordion-header>button {
-	// 	background-color: transparent;
-	// }
+#addComponentButton.dropdown-toggle::after {
+	display: none;
 }
 
-// fix style when searching for symbols of last shown group
-.accordion-item:nth-last-child(1 of :not(.d-none)) {
-	border-bottom-left-radius: var(--bs-accordion-border-radius);
-	border-bottom-right-radius: var(--bs-accordion-border-radius);
-
-	// .accordion-header>button {
-	// 	background-color: transparent;
-	// }
+#componentMenuList {
+	min-width: 13.5rem;
+	padding: 0.25rem 0;
+	overflow: visible;
+	z-index: 1080;
 }
 
-.iconLibAccordionBody {
-	display: flex;
-	flex-flow: row wrap;
+#componentMenuList > .component-menu-item > .dropdown-item {
+	height: 2.25rem;
+	width: 100%;
 	justify-content: space-between;
+	padding: 0 0.85rem;
+	font-size: 0.95rem;
+	white-space: nowrap;
+}
+
+#componentMenuList > .component-menu-item > .dropdown-item::after {
+	content: "";
+	width: 0.4rem;
+	height: 0.4rem;
+	border-right: 1.5px solid currentColor;
+	border-top: 1.5px solid currentColor;
+	transform: rotate(45deg);
+	opacity: 0.55;
+}
+
+.component-menu-item {
+	position: relative;
+}
+
+.component-submenu {
+	display: none;
+	position: absolute;
+	left: calc(100% - 2px);
+	top: 0;
+	min-width: 11rem;
+	max-width: 22rem;
+	padding: 0.5rem;
+	margin: 0;
+	background: var(--bs-body-bg);
+	border: var(--bs-dropdown-border-width) solid var(--bs-dropdown-border-color);
+	box-shadow: var(--bs-dropdown-box-shadow);
+	flex-flow: row wrap;
+	justify-content: flex-start;
 	align-items: center;
-	gap: 0.625rem;
+	gap: 0.5rem;
+	z-index: 1081;
+}
+
+.component-menu-item:hover > .component-submenu,
+.component-menu-item.show-submenu > .component-submenu {
+	display: flex;
 }
 
 div.libComponent {
 	padding: 0.125rem;
+	cursor: pointer;
 	> svg {
 		min-width: 1.75rem;
 		min-height: 1.75rem;
+		overflow: visible;
 	}
 }
 
 div.libComponent:hover {
 	box-shadow: none;
 	outline: 1px solid var(--bs-border-color);
-}
-
-.accordion-button,
-.accordion-button:not(.collapsed),
-.accordion-button:focus {
-	background-color: transparent;
-	color: var(--bs-body-color);
-	box-shadow: none;
 }

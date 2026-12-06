@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { pickerDisplayName, pickerGroupName, symbolInPicker } from "../src/scripts/utils/symbolCatalog.ts"
+import {
+	pickerDisplayName,
+	pickerGroupId,
+	pickerGroupName,
+	pickerGroupOrder,
+	symbolInPicker,
+} from "../src/scripts/utils/symbolCatalog.ts"
 
 const entry = (tikzName: string, groupName: string, componentClass = "", displayName = tikzName) => ({
 	tikzName,
@@ -88,8 +94,8 @@ test("only SPST and SPDT remain from the switches section", () => {
 	assert.ok(symbolInPicker(entry("normal open switch", group, "switches")))
 	assert.ok(symbolInPicker(entry("spdt", group, "switches")))
 	assert.equal(pickerDisplayName(entry("normal open switch", group, "switches", "Normally open switch")), "SPST")
-	assert.equal(pickerGroupName(entry("normal open switch", group, "switches")), "Components")
-	assert.equal(pickerGroupName(entry("spdt", group, "switches")), "Components")
+	assert.equal(pickerGroupName(entry("normal open switch", group, "switches")), "Switches")
+	assert.equal(pickerGroupName(entry("spdt", group, "switches")), "Switches")
 	for (const name of [
 		"switch",
 		"closing switch",
@@ -104,13 +110,20 @@ test("only SPST and SPDT remain from the switches section", () => {
 		assert.equal(symbolInPicker(entry(name, group, "switches")), false)
 })
 
-test("standard electronics share the Components section and obsolete sections are excluded", () => {
-	for (const group of ["Transistors", "Diodes", "Sources and generators", "Switches, buttons and jumpers"])
-		assert.equal(pickerGroupName(entry("symbol", group)), "Components")
-	for (const kind of ["resistors", "capacitors", "inductors"])
-		assert.equal(pickerGroupName(entry("symbol", "old bipoles", kind)), "Components")
+test("the toolbar menu splits Passive, Active, Digital, Sources & wiring, RF and Switches", () => {
+	assert.deepEqual([...pickerGroupOrder], ["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"])
+	assert.equal(pickerGroupId("Sources & wiring"), "Sources-wiring")
+	assert.equal(pickerGroupName(entry("american resistor", "", "resistors")), "Passive")
+	assert.equal(pickerGroupName(entry("npn", "Transistors")), "Active")
+	assert.equal(pickerGroupName(entry("empty diode", "Diodes", "diodes")), "Active")
+	assert.equal(pickerGroupName(entry("op amp", "Amplifiers")), "Active")
+	assert.equal(pickerGroupName(entry("buffer", "Amplifiers")), "Active")
+	assert.equal(pickerGroupName(entry("american voltage source", "Sources and generators")), "Sources & wiring")
+	assert.equal(pickerGroupName(entry("sground", "Grounds and supply voltages")), "Sources & wiring")
+	assert.equal(pickerGroupName(entry("ocirc", "Wiring")), "Sources & wiring")
+	assert.equal(pickerGroupName(entry("normal open switch", "Switches, buttons and jumpers", "switches")), "Switches")
 	for (const group of ["Block diagram", "Tubes"]) assert.equal(symbolInPicker(entry("symbol", group)), false)
-	assert.equal(pickerGroupName(entry("symbol", "RF components")), "RF components")
+	assert.equal(pickerGroupName(entry("generic", "RF components")), "RF")
 	assert.equal(pickerGroupName(entry("gate", "Logic gates")), "Digital")
 	assert.equal(pickerGroupName(entry("flipflop", "Flipflops")), "Digital")
 })
@@ -165,14 +178,14 @@ test("grounds and supplies are limited to three tailless grounds and three suppl
 		assert.equal(symbolInPicker(entry(name, "Grounds and supply voltages")), false)
 })
 
-test("meter and wiring choices merge into Components", () => {
+test("meter and wiring choices merge into Sources & wiring", () => {
 	for (const [group, names] of [
 		["Instruments", ["ammeter", "voltmeter"]],
 		["Wiring", ["ocirc", "jump crossing", "summing junction"]],
 	] as const)
 		for (const name of names) {
 			assert.ok(symbolInPicker(entry(name, group)))
-			assert.equal(pickerGroupName(entry(name, group)), "Components")
+			assert.equal(pickerGroupName(entry(name, group)), "Sources & wiring")
 		}
 	assert.equal(pickerDisplayName(entry("summing junction", "Wiring", "", "Summing junction")), "Junction")
 	for (const name of ["ohmmeter", "oscope", "rmeter"]) assert.equal(symbolInPicker(entry(name, "Instruments")), false)
@@ -192,15 +205,15 @@ test("RF keeps antenna, impedance, t-line and stub", () => {
 		pickerDisplayName(entry("generic", "Resistive bipoles", "resistors", "Generic (symmetric) bipole")),
 		"Impedance"
 	)
-	assert.equal(pickerGroupName(entry("generic", "Resistive bipoles", "resistors")), "RF components")
+	assert.equal(pickerGroupName(entry("generic", "Resistive bipoles", "resistors")), "RF")
 	for (const name of ["match", "dinantenna", "mslstub", "mstline", "waves", "antenna"])
 		assert.equal(symbolInPicker(entry(name, "RF components", "RF")), false)
 })
 
-test("only buffer and standard op amp appear in Components", () => {
+test("only buffer and standard op amp appear in Active", () => {
 	for (const name of ["buffer", "op amp"]) {
 		assert.ok(symbolInPicker(entry(name, "Amplifiers")))
-		assert.equal(pickerGroupName(entry(name, "Amplifiers")), "Components")
+		assert.equal(pickerGroupName(entry(name, "Amplifiers")), "Active")
 	}
 	for (const name of ["en amp", "fd op amp", "gm amp", "inst amp", "plain amp"])
 		assert.equal(symbolInPicker(entry(name, "Amplifiers")), false)

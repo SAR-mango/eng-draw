@@ -366,7 +366,7 @@ header.navbar {
 	z-index: 2;
 }
 
-#addComponentButton {
+#componentMenu {
 	margin-right: 2.75rem;
 }
 
@@ -383,7 +383,7 @@ header.navbar {
 	gap: 0.8rem;
 }
 
-#controlsContainer.tools-tight #addComponentButton {
+#controlsContainer.tools-tight #componentMenu {
 	margin-right: 1.4rem;
 }
 
@@ -395,7 +395,7 @@ header.navbar {
 	gap: 0.4rem;
 }
 
-#controlsContainer.tools-tighter #addComponentButton {
+#controlsContainer.tools-tighter #componentMenu {
 	margin-right: 0.7rem;
 }
 
@@ -412,7 +412,7 @@ header.navbar {
 	gap: 0.25rem;
 }
 
-#controlsContainer.tools-tightest #addComponentButton {
+#controlsContainer.tools-tightest #componentMenu {
 	margin-right: 0.35rem;
 }
 
@@ -426,7 +426,7 @@ header.navbar {
 
 /*
  * The property editor: after Redo, each as far from the one before as the groups of the row are
- * apart (the + icon from the drawing tools, the drawing tools from Undo), at each spacing level. They are outside the
+ * apart (the transistor menu from the drawing tools, the drawing tools from Undo), at each spacing level. They are outside the
  * row's flex layout, so the row keeps its width and center; placeDrawingTools counts them when it checks the fit.
  */
 #toolExtras {

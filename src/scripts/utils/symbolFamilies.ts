@@ -1,4 +1,4 @@
-/** Picker families: one drawer icon, extra CircuiTikZ identities as properties. Hidden members stay loadable. */
+/** Picker families: one menu icon, extra CircuiTikZ identities as properties. Hidden members stay loadable. */
 export type FamilyChoice = {
 	key: string
 	name: string

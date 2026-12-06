@@ -53,13 +53,63 @@ const sourceNames = new Set([
 	"sinusoidal voltage source",
 	"battery",
 ])
+const supplyNames = new Set(["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"])
+const wiringNames = new Set(["ocirc", "jump crossing", "summing junction", "ammeter", "voltmeter"])
+
+export const pickerGroupOrder = ["Passive", "Active", "Digital", "Sources & wiring", "RF", "Switches"] as const
+export type PickerGroupName = (typeof pickerGroupOrder)[number]
+
+const tikzOrder = [
+	"american resistor",
+	"american inductor",
+	"capacitor",
+	"npn",
+	"pnp",
+	"nmos",
+	"pmos",
+	"empty diode",
+	"buffer",
+	"op amp",
+	"ieeestd and port",
+	"ieeestd or port",
+	"ieeestd nand port",
+	"ieeestd nor port",
+	"ieeestd xor port",
+	"ieeestd xnor port",
+	"ieeestd buffer port",
+	"ieeestd not port",
+	"flipflop SR",
+	"latch SR",
+	"american voltage source",
+	"american current source",
+	"american controlled voltage source",
+	"american controlled current source",
+	"sinusoidal voltage source",
+	"battery",
+	"sground",
+	"tlground",
+	"cground",
+	"vcc",
+	"vee",
+	"supply-up-flat",
+	"ammeter",
+	"voltmeter",
+	"ocirc",
+	"jump crossing",
+	"summing junction",
+	"bareantenna",
+	"generic",
+	"tline",
+	"tlinestub",
+	"normal open switch",
+	"spdt",
+]
 
 export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	if (symbol.groupName === "Amplifiers") return ["op amp", "buffer"].includes(symbol.tikzName)
 	if (symbol.groupName === "Instruments") return ["ammeter", "voltmeter"].includes(symbol.tikzName)
 	if (symbol.groupName === "Wiring") return ["ocirc", "jump crossing", "summing junction"].includes(symbol.tikzName)
-	if (symbol.groupName === "Grounds and supply voltages")
-		return ["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"].includes(symbol.tikzName)
+	if (symbol.groupName === "Grounds and supply voltages") return supplyNames.has(symbol.tikzName)
 	if (/european/i.test(`${symbol.tikzName} ${symbol.displayName}`)) return false
 	if (symbol.groupName === "Miscellaneous" || symbol.componentClass === "misc") return false
 	if (symbol.groupName === "Mechanical" || symbol.componentClass === "mechanicals") return false
@@ -91,16 +141,37 @@ export function pickerSearchData(symbol: CatalogSymbol): string[] {
 	return digitalSearchTerms[symbol.tikzName] ?? familySearchTerms(symbol.tikzName)
 }
 
-/** Keep everyday electronics together without changing their saved symbol identities. */
-export function pickerGroupName(symbol: CatalogSymbol): string {
-	if (["Instruments", "Wiring", "Amplifiers", "Switches, buttons and jumpers"].includes(symbol.groupName))
-		return "Components"
-	if (["Logic gates", "Flipflops"].includes(symbol.groupName)) return "Digital"
-	if (symbol.tikzName === "generic") return "RF components"
+export function pickerGroupId(name: string): string {
+	return name.replace(/[^\d\w]+/gi, "-").replace(/^-+|-+$/g, "")
+}
+
+/** Toolbar menu sections. Saved CircuiTikZ identities stay unchanged. */
+export function pickerGroupName(symbol: CatalogSymbol): PickerGroupName | string {
+	if (switchNames.has(symbol.tikzName) || symbol.groupName === "Switches, buttons and jumpers") return "Switches"
+	if (digitalNames.has(symbol.tikzName) || ["Logic gates", "Flipflops"].includes(symbol.groupName)) return "Digital"
+	if (symbol.tikzName === "generic" || rfNames.has(symbol.tikzName) || symbol.groupName === "RF components")
+		return "RF"
 	if (
-		["Transistors", "Diodes", "Sources and generators"].includes(symbol.groupName) ||
-		["resistors", "capacitors", "inductors"].includes(symbol.componentClass)
+		transistorNames.has(symbol.tikzName) ||
+		diodeNames.has(symbol.tikzName) ||
+		["op amp", "buffer"].includes(symbol.tikzName) ||
+		["Transistors", "Diodes", "Amplifiers"].includes(symbol.groupName)
 	)
-		return "Components"
-	return symbol.groupName?.replace(/bipoles/gi, "components") || "Other components"
+		return "Active"
+	if (passiveNames.has(symbol.tikzName)) return "Passive"
+	if (["resistors", "capacitors", "inductors"].includes(symbol.componentClass) && symbol.tikzName !== "generic")
+		return "Passive"
+	if (
+		sourceNames.has(symbol.tikzName) ||
+		supplyNames.has(symbol.tikzName) ||
+		wiringNames.has(symbol.tikzName) ||
+		["Instruments", "Wiring", "Grounds and supply voltages", "Sources and generators"].includes(symbol.groupName)
+	)
+		return "Sources & wiring"
+	return "Sources & wiring"
+}
+
+export function pickerSymbolOrder(tikzName: string): number {
+	const index = tikzOrder.indexOf(tikzName)
+	return index < 0 ? tikzOrder.length : index
 }
