@@ -100,6 +100,96 @@ test("SPST has open contact dots at both terminals", () => {
 	}
 })
 
+function lineSegments(d) {
+	const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) || []
+	const segs = []
+	let i = 0
+	let x = 0
+	let y = 0
+	let cmd = null
+	const need = { M: 2, m: 2, L: 2, l: 2, H: 1, h: 1, V: 1, v: 1 }
+	while (i < tokens.length) {
+		if (/^[A-Za-z]$/.test(tokens[i])) {
+			cmd = tokens[i]
+			i++
+			if (cmd === "Z" || cmd === "z") continue
+			continue
+		}
+		if (!cmd || !(cmd in need)) {
+			i++
+			continue
+		}
+		const n = need[cmd]
+		const nums = tokens.slice(i, i + n).map(Number)
+		i += n
+		const x0 = x
+		const y0 = y
+		if (cmd === "M") [x, y] = nums
+		else if (cmd === "m") {
+			x += nums[0]
+			y += nums[1]
+		} else if (cmd === "L") {
+			;[x, y] = nums
+			segs.push([x0, y0, x, y])
+		} else if (cmd === "l") {
+			x += nums[0]
+			y += nums[1]
+			segs.push([x0, y0, x, y])
+		} else if (cmd === "H") {
+			x = nums[0]
+			segs.push([x0, y0, x, y])
+		} else if (cmd === "h") {
+			x += nums[0]
+			segs.push([x0, y0, x, y])
+		} else if (cmd === "V") {
+			y = nums[0]
+			segs.push([x0, y0, x, y])
+		} else if (cmd === "v") {
+			y += nums[0]
+			segs.push([x0, y0, x, y])
+		}
+		if (cmd === "M") cmd = "L"
+		else if (cmd === "m") cmd = "l"
+	}
+	return segs
+}
+
+function segmentClearsDot(x0, y0, x1, y1, cx, cy, r) {
+	const dx = x1 - x0
+	const dy = y1 - y0
+	const length2 = dx * dx + dy * dy
+	let t = 0
+	if (length2 > 0) t = Math.max(0, Math.min(1, ((cx - x0) * dx + (cy - y0) * dy) / length2))
+	const px = x0 + t * dx
+	const py = y0 + t * dy
+	return Math.hypot(px - cx, py - cy) >= r - 0.02
+}
+
+test("switch strokes stop at the contact-dot rims", () => {
+	const names = [
+		"normal open switch",
+		"normal closed switch",
+		"closing switch",
+		"spdt",
+		"cute spdt down",
+		"cute spdt up arrow",
+		"cute spdt down arrow",
+	]
+	for (const name of names) {
+		const dots = shapes[name].circles.filter((c) => c["data-contact-dot"] === "true")
+		for (const d of shapes[name].paths) {
+			for (const [x0, y0, x1, y1] of lineSegments(d)) {
+				for (const dot of dots) {
+					assert.ok(
+						segmentClearsDot(x0, y0, x1, y1, Number(dot.cx), Number(dot.cy), ocirc),
+						`${name} stroke enters ${dot.cx},${dot.cy}: ${d}`
+					)
+				}
+			}
+		}
+	}
+})
+
 test("t-line and stub share the narrower barrel and 0.4 pt strokes", () => {
 	const half = 7.93703 * 0.72092312
 	for (const name of ["tline", "tlinestub"]) {

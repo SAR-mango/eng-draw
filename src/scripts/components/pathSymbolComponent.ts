@@ -68,6 +68,15 @@ export type PathSymbolSaveObject = PathSaveObject & {
 	color?: string
 }
 
+/** Move `to` toward `from` by `distance` so a lead stops at a contact-dot rim. */
+function insetToward(from: SVG.Point, to: SVG.Point, distance: number): SVG.Point {
+	if (distance <= 0) return to
+	const delta = to.sub(from)
+	const length = delta.abs()
+	if (length <= distance) return from.clone()
+	return from.add(delta.mul((length - distance) / length))
+}
+
 export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(Nameable(PathComponent)))) {
 	private static jsonID = "path"
 	static {
@@ -252,9 +261,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.selectionElement.hide()
 
-		this.visualization.add(this.componentVisualization)
 		this.visualization.add(this.startLine)
 		this.visualization.add(this.endLine)
+		this.visualization.add(this.componentVisualization)
 		this.visualization.add(this.dragStartLine)
 		this.visualization.add(this.dragEndLine)
 		this.visualization.hide()
@@ -362,6 +371,13 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		return drawing
 	}
 
+	private contactDotRadius(): number {
+		const node = this.componentVariant.symbol.node.querySelector("[data-contact-dot]")
+		if (!node) return 0
+		const radius = Number(node.getAttribute("r"))
+		return Number.isFinite(radius) ? radius : 0
+	}
+
 	private syncSymbolGeometry() {
 		const startPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "START")
 		const endPinIndex = this.componentVariant.pins.findIndex((value) => value.name === "END")
@@ -385,8 +401,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		const previous = this.componentVisualization
 		this.componentVisualization = this.buildSymbolDrawing()
 		this.visualization.add(this.componentVisualization)
-		this.componentVisualization.back()
 		previous.remove()
+		this.dragStartLine.front()
+		this.dragEndLine.front()
 		this.syncSymbolGeometry()
 		this.update()
 		this.updateTheme()
@@ -669,6 +686,12 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			let switchPos = startLineEndPoint
 			startLineEndPoint = endLineStartPoint
 			endLineStartPoint = switchPos
+		}
+
+		const contactRadius = this.contactDotRadius() * Math.hypot(m.a, m.b)
+		if (contactRadius > 0) {
+			startLineEndPoint = insetToward(this.referencePoints[0], startLineEndPoint, contactRadius)
+			endLineStartPoint = insetToward(this.referencePoints[1], endLineStartPoint, contactRadius)
 		}
 
 		this.recalculateResizePoints()

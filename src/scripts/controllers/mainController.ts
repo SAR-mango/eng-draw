@@ -1118,12 +1118,16 @@ export class MainController {
 			const end = variant.pins.find((pin) => pin.name === "END")?.point.add(variant.mid)
 			if (start && end) {
 				const stroke = { color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" }
-				art.line(start.x - 6, start.y, start.x, start.y)
+				const contact = variant.symbol.node.querySelector("[data-contact-dot]")
+				const inset = contact ? Number(contact.getAttribute("r")) || 0 : 0
+				art.line(start.x - 6, start.y, start.x - inset, start.y)
 					.stroke(stroke)
 					.attr("data-preview-lead", true)
-				art.line(end.x, end.y, end.x + 6, end.y)
+					.back()
+				art.line(end.x + inset, end.y, end.x + 6, end.y)
 					.stroke(stroke)
 					.attr("data-preview-lead", true)
+					.back()
 				const left = Math.min(box.x, start.x - 6),
 					right = Math.max(box.x2, end.x + 6)
 				box = new SVG.Box(left, box.y, right - left, box.height)
