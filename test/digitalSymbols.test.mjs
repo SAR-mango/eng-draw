@@ -129,6 +129,39 @@ test("flip-flop and latch pin names use LaTeX Computer Modern glyphs", () => {
 	assert.ok(glyphs("flipflop JK").includes("74") && glyphs("flipflop JK").includes("75"))
 })
 
+test("flip-flop and latch rectangles use the CircuiTikZ 2:3 aspect ratio", () => {
+	const xml = execFileSync(
+		"python3",
+		[
+			"-c",
+			`
+import json,re,xml.etree.ElementTree as E
+r=E.parse('src/data/symbols.svg').getroot()
+ids={e.get('id'):e for e in r.iter()}
+want={${["flipflop SR", "flipflop JK", "flipflop D", "latch", "latch SR", "latch JK"].map((n) => JSON.stringify(n)).join(", ")}}
+out=[]
+for c in r.findall('.//{*}component'):
+ if c.get('tikz') not in want: continue
+ for v in c.findall('{*}variant'):
+  s=ids[v.get('for')]
+  d=next(e.get('d') for e in s.iter() if (e.get('class') or '').find('fillable')>=0)
+  nums=[float(x) for x in re.findall(r'-?[0-9.]+', d)]
+  xs,ys=nums[0::2],nums[1::2]
+  out.append({'name':c.get('tikz'),'for':v.get('for'),'w':max(xs)-min(xs),'h':max(ys)-min(ys)})
+print(json.dumps(out))
+`,
+		],
+		{ encoding: "utf8" }
+	)
+	const boxes = JSON.parse(xml)
+	assert.equal(boxes.length, 12)
+	for (const box of boxes) {
+		assert.ok(Math.abs(box.w - 4 * step) < 1e-6, `${box.for} width ${box.w}`)
+		assert.ok(Math.abs(box.h - 6 * step) < 1e-6, `${box.for} height ${box.h}`)
+		assert.ok(Math.abs(box.w / box.h - 2 / 3) < 1e-6, `${box.for} ratio ${box.w / box.h}`)
+	}
+})
+
 test("IEEE inversion-bubble output leads stop at the circle rims", () => {
 	const xml = execFileSync(
 		"python3",
