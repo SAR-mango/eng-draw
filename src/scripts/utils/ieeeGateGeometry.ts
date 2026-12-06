@@ -219,13 +219,16 @@ function bubbleCx(bodyRight: number): number {
 }
 
 function outputParts(bodyRight: number, inverted: boolean): string[] {
-	const parts = [`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(ieeeGatePinX)}"/>`]
-	if (inverted) {
-		parts.push(
-			`<circle class="fillable" fill="currentFill" cx="${fmt(bubbleCx(bodyRight))}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`
-		)
+	if (!inverted) {
+		return [`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(ieeeGatePinX)}"/>`]
 	}
-	return parts
+	const cx = bubbleCx(bodyRight)
+	const left = cx - ieeeGateBubbleR
+	const right = cx + ieeeGateBubbleR
+	return [
+		`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(left)}M${fmt(right)} 0H${fmt(ieeeGatePinX)}"/>`,
+		`<circle class="fillable" fill="currentFill" cx="${fmt(cx)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`,
+	]
 }
 
 function hitRect(viewBox: IeeeGateLayout["viewBox"]): string {

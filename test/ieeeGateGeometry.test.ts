@@ -92,6 +92,31 @@ test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle",
 	assert.ok(!buffer.svg.includes("<circle"))
 })
 
+test("inverted-gate output leads stop at the bubble rims", () => {
+	const layouts = [
+		ieeeGateLayout("ieeestd nand port", 2),
+		ieeeGateLayout("ieeestd nor port", 2),
+		ieeeGateLayout("ieeestd xnor port", 8),
+		ieeeBufferNotLayout(true),
+	]
+	for (const layout of layouts) {
+		assert.ok(layout)
+		const cx = Number(layout.svg.match(/cx="([^"]+)"/)?.[1])
+		const radius = Number(layout.svg.match(/\br="([^"]+)"/)?.[1])
+		const horiz = [...layout.svg.matchAll(/M(-?[\d.]+) 0H(-?[\d.]+)/g)]
+		assert.ok(horiz.length >= 2, layout.kind)
+		for (const [, a, b] of horiz) {
+			const lo = Math.min(Number(a), Number(b))
+			const hi = Math.max(Number(a), Number(b))
+			assert.ok(
+				hi <= cx - radius + 1e-8 || lo >= cx + radius - 1e-8,
+				`${layout.kind} lead ${a}–${b} enters bubble ${cx}±${radius}`
+			)
+		}
+	}
+	assert.match(ieeeGateLayout("ieeestd and port", 2)?.svg ?? "", /M11\.8110236220 0H18\.8976377953/)
+})
+
 test("input pins follow 1g IEEE spacing from 2 through 8", () => {
 	for (const name of [
 		"ieeestd and port",

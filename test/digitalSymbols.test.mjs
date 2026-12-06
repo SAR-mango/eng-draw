@@ -111,3 +111,45 @@ test("IEEE 2-input pins use CircuiTikZ spacing; sequential terminals stay at ±3
 	assert.equal(shapes["ieeestd and port"].variants[0].bubble, null)
 	assert.equal(shapes["ieeestd buffer port"].variants[0].bubble, null)
 })
+
+test("IEEE inversion-bubble output leads stop at the circle rims", () => {
+	const xml = execFileSync(
+		"python3",
+		[
+			"-c",
+			`
+import json,re,xml.etree.ElementTree as E
+r=E.parse('src/data/symbols.svg').getroot()
+ns={'s':r.tag.split('}')[0][1:]}
+ids={e.get('id'):e for e in r.iter()}
+want={'ieeestd nand port','ieeestd nor port','ieeestd xnor port','ieeestd not port'}
+out=[]
+for c in r.findall('.//s:component',ns):
+ if c.get('tikz') not in want: continue
+ for v in c.findall('s:variant',ns):
+  s=ids[v.get('for')]
+  circ=next(e for e in s.iter() if e.tag.endswith('circle') and e.get('r'))
+  cx,rad=float(circ.get('cx')),float(circ.get('r'))
+  segs=[]
+  for p in s.iter():
+   if p.tag.endswith('path'):
+    d=p.get('d') or ''
+    segs += [[float(a),float(b)] for a,b in re.findall(r'M(-?[0-9.]+) 0H(-?[0-9.]+)', d)]
+  out.append({'name':c.get('tikz'),'for':v.get('for'),'cx':cx,'r':rad,'segs':segs})
+print(json.dumps(out))
+`,
+		],
+		{ encoding: "utf8" }
+	)
+	for (const item of JSON.parse(xml)) {
+		assert.ok(item.segs.length >= 2, item.for)
+		for (const [a, b] of item.segs) {
+			const lo = Math.min(a, b)
+			const hi = Math.max(a, b)
+			assert.ok(
+				hi <= item.cx - item.r + 1e-6 || lo >= item.cx + item.r - 1e-6,
+				`${item.for} lead ${a}–${b} enters bubble ${item.cx}±${item.r}`
+			)
+		}
+	}
+})
