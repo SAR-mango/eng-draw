@@ -17615,15 +17615,11 @@
 			</g>
 		</symbol>
 		<symbol id="path_normal-closed-switch" overflow="visible">
-			<g transform="translate(9.7913 9.79131) scale(1) translate(-9.7913 -9.79131)" stroke-linecap="round" stroke-linejoin="round">
+			<g transform="translate(9.7913 8.4684) scale(1) translate(-9.7913 -8.4684)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
-				<g stroke-width="0.53333333">
-					<path stroke-width="0.53333333" d="M1.53472986 9.26321579l16.59047014-8.73185579"/>
-					<path stroke-width="0.53333333" d="M17.91741173 9.79131h-6.27415173v-9.25995"/>
-				</g>
-			
-				<circle cx="0.53136" cy="9.79131" r="1.1338582677" fill="#fff" data-contact-dot="true"/>
-				<circle cx="19.05127" cy="9.79131" r="1.1338582677" fill="#fff" data-contact-dot="true"/>
+				<path stroke-width="0.53333333" d="M1.6652182677 8.4684H17.9174117323"/>
+				<circle cx="0.53136" cy="8.46840" r="1.1338582677" fill="#fff" data-contact-dot="true"/>
+				<circle cx="19.05127" cy="8.46840" r="1.1338582677" fill="#fff" data-contact-dot="true"/>
 			</g>
 			</g>
 		</symbol>
@@ -32099,7 +32095,7 @@
 			</variant>
 		</component>
 		<component type="path" display="Normally closed switch" tikz="normal closed switch" group="Switches, buttons and jumpers" shape="ncsshape" class="switches">
-			<variant x="9.7913" y="9.79131" viewBox="-2.5 -2.5 24.31689 15.32262" for="path_normal-closed-switch">
+			<variant x="9.7913" y="8.4684" viewBox="-2.5 -2.5 24.31689 13.9997" for="path_normal-closed-switch">
 				<pin name="START" x="-9.25994"/>
 				<pin name="END" x="9.25997"/>
 				<pin name="left" x="-9.25994"/>

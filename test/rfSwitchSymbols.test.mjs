@@ -104,6 +104,28 @@ test("SPST has open contact dots at both terminals", () => {
 	}
 })
 
+test("closed SPST is a lowered blade between the contact rims, matching the open body", () => {
+	const open = shapes["normal open switch"]
+	const closed = shapes["normal closed switch"]
+	assert.deepEqual(closed.mid, open.mid)
+	assert.equal(closed.paths.length, 1)
+	assert.ok(!closed.paths.some((d) => /[Vv]/.test(d)), "closed SPST has no IEEE spur")
+	const segs = lineSegments(closed.paths[0])
+	assert.equal(segs.length, 1)
+	const [[x0, y0, x1, y1]] = segs
+	assert.ok(Math.abs(y0 - y1) < 1e-6, "closed blade is on the terminal axis")
+	const dots = closed.circles.filter((c) => c["data-contact-dot"] === "true")
+	for (const [x, y] of [
+		[x0, y0],
+		[x1, y1],
+	]) {
+		assert.ok(
+			dots.some((d) => Math.abs(Math.hypot(Number(d.cx) - x, Number(d.cy) - y) - ocirc) < 1e-4),
+			`closed blade must meet a contact rim: ${x},${y}`
+		)
+	}
+})
+
 function lineSegments(d) {
 	const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) || []
 	const segs = []
