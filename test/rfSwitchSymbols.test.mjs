@@ -217,15 +217,16 @@ test("switch strokes stop at the contact-dot rims", () => {
 })
 
 test("t-line and stub share the narrower barrel and 0.4 pt strokes", () => {
-	const half = 7.93703 * 0.72092312
+	const half = 7.93703 * 0.72092312 * 0.75
 	for (const name of ["tline", "tlinestub"]) {
 		assert.ok(Math.abs(shapes[name].widths[0] - (0.4 * 96) / 72) < 1e-8, name)
 		assert.equal(shapes[name].barrel.length, 1)
 		assert.ok(shapes[name].barrel[0].includes(String(half).slice(0, 8)))
 	}
 	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
-	near(Number(shapes.tline.pins[0].x), -2 * step, "tline start")
-	near(Number(shapes.tline.pins[1].x), 2 * step, "tline end")
+	near(Number(shapes.tline.pins[0].x), -1.5 * step, "tline start")
+	near(Number(shapes.tline.pins[1].x), 1.5 * step, "tline end")
+	near(Number(shapes.tlinestub.pins.find((pin) => pin.name === "end").x), 4 * step, "stub end")
 })
 
 test("antenna is a tailless triangle with the feed at the tip", () => {
@@ -239,6 +240,7 @@ test("antenna is a tailless triangle with the feed at the tip", () => {
 		assert.equal(shapes[name].pins[0].name, "center")
 		assert.ok(!shapes[name].paths.some((d) => /^M0 0V/.test(d)), `${name} has a mast`)
 		assert.ok(shapes[name].paths[0].includes("L0 0"), `${name} tip is not at the origin`)
+		assert.ok(shapes[name].paths[0].includes("M-7.0866141732 -14.1732283465"), `${name} is not 1.5 units`)
 		for (const pin of shapes[name].pins) {
 			assert.ok(onGrid(pin.x) && onGrid(pin.y), `${name} ${pin.name}`)
 		}

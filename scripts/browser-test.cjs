@@ -826,6 +826,22 @@ async function main() {
 		await page.keyboard.press("Escape")
 		const barrel = await page.evaluate(() => document.querySelector("[data-tline-barrel]")?.getAttribute("d") || "")
 		assert.ok(barrel.includes("H"), barrel)
+		assert.ok(barrel.includes("4.291491"), barrel)
+		await pick("Stub")
+		await page.mouse.click(560, 720)
+		await page.keyboard.press("Escape")
+		const stubBarrel = await page.evaluate(() => {
+			const use = [...document.querySelectorAll("#canvas use")].find((node) =>
+				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_tlinestub")
+			)
+			const symbol = document.querySelector("#node_tlinestub")
+			return {
+				found: Boolean(use),
+				barrel: symbol?.querySelector("[data-tline-barrel]")?.getAttribute("d") || "",
+			}
+		})
+		assert.ok(stubBarrel.found, "stub was not placed")
+		assert.ok(stubBarrel.barrel.includes("4.291491"), stubBarrel.barrel)
 		await pick("Antenna")
 		await page.mouse.click(700, 430)
 		await page.keyboard.press("Escape")
@@ -843,6 +859,7 @@ async function main() {
 		})
 		assert.equal(antennaHit.paths.length, 1)
 		assert.ok(antennaHit.paths[0].includes("L0 0"), antennaHit.paths[0])
+		assert.ok(antennaHit.paths[0].includes("M-7.0866141732 -14.1732283465"), antennaHit.paths[0])
 		assert.ok(!antennaHit.paths.some((d) => /^M0 0V/.test(d)), "antenna still has a mast")
 		assert.ok(antennaHit.impedance.includes("H7.0866141732V3.7795"))
 		assert.ok(antennaHit.resistor.includes("7.08661417"))

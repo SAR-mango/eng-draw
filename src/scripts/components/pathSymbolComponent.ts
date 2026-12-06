@@ -108,7 +108,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	private polarityMarks: SVG.Element[] = []
 	private fixedDirectionMark: SVG.G | null = null
 	private tlineBarrel: SVG.Element | null = null
-	private tlineBody = 4 * (96 / 2.54 / 4)
+	private tlineBody = 3 * (96 / 2.54 / 4)
 
 	private mirror: BooleanProperty
 	private invert: BooleanProperty

@@ -14050,7 +14050,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_bareantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-9.4488188976 -18.8976377953L0 0L9.4488188976 -18.8976377953Z" class="fillable"/></g></symbol>
+		<symbol id="node_bareantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-7.0866141732 -14.1732283465L0 0L7.0866141732 -14.1732283465Z" class="fillable"/></g></symbol>
 		<symbol id="node_dinantenna">
 			<g transform="translate(11.11382 32.27954) scale(1) translate(-11.11382 -32.27954)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -14058,8 +14058,8 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_bareTXantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-9.4488188976 -18.8976377953L0 0L9.4488188976 -18.8976377953Z" class="fillable"/><path d="M10.4040275567 -18.8166473866A14 14 0 0 1 10.4040275567 -0.0809904086" data-antenna-waves="true"/><path d="M14.8628965095 -22.8314310248A20 20 0 0 1 14.8628965095 3.9337932296" data-antenna-waves="true"/><path d="M19.3217654624 -26.8462146629A26 26 0 0 1 19.3217654624 7.9485768677" data-antenna-waves="true"/></g></symbol>
-		<symbol id="node_bareRXantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-9.4488188976 -18.8976377953L0 0L9.4488188976 -18.8976377953Z" class="fillable"/><path d="M-10.4040275567 -18.8166473866A14 14 0 0 0 -10.4040275567 -0.0809904086" data-antenna-waves="true"/><path d="M-14.8628965095 -22.8314310248A20 20 0 0 0 -14.8628965095 3.9337932296" data-antenna-waves="true"/><path d="M-19.3217654624 -26.8462146629A26 26 0 0 0 -19.3217654624 7.9485768677" data-antenna-waves="true"/></g></symbol>
+		<symbol id="node_bareTXantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-7.0866141732 -14.1732283465L0 0L7.0866141732 -14.1732283465Z" class="fillable"/><path d="M7.8030206675 -14.1124855400A10.5 10.5 0 0 1 7.8030206675 -0.0607428064" data-antenna-waves="true"/><path d="M11.1471723821 -17.1235732686A15 15 0 0 1 11.1471723821 2.9503449222" data-antenna-waves="true"/><path d="M14.4913240968 -20.1346609972A19.5 19.5 0 0 1 14.4913240968 5.9614326508" data-antenna-waves="true"/></g></symbol>
+		<symbol id="node_bareRXantenna" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-7.0866141732 -14.1732283465L0 0L7.0866141732 -14.1732283465Z" class="fillable"/><path d="M-7.8030206675 -14.1124855400A10.5 10.5 0 0 0 -7.8030206675 -0.0607428064" data-antenna-waves="true"/><path d="M-11.1471723821 -17.1235732686A15 15 0 0 0 -11.1471723821 2.9503449222" data-antenna-waves="true"/><path d="M-14.4913240968 -20.1346609972A19.5 19.5 0 0 0 -14.4913240968 5.9614326508" data-antenna-waves="true"/></g></symbol>
 		<symbol id="node_waves">
 			<g transform="translate(0 0) scale(0.69346448) translate(-0 -0)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.76908529" transform="matrix(1.32835 0 0 -1.32835 26.72226 26.72226)">
@@ -14134,7 +14134,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_tlinestub" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0H9.4488188976"/><path d="M-16.0366435797 -5.7219884311H16.0366435797A2.8609942156 5.7219884311 0 0 1 16.0366435797 5.7219884311H-16.0366435797A2.8609942156 5.7219884311 0 0 1 -16.0366435797 -5.7219884311ZM-16.0366435797 -5.7219884311A2.8609942156 5.7219884311 0 0 1 -16.0366435797 5.7219884311" data-tline-barrel="true" class="fillable" transform="translate(28.3464566929 0)"/></g></symbol>
+		<symbol id="node_tlinestub" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0H9.4488188976"/><path d="M-12.0274826848 -4.2914913234H12.0274826848A2.1457456617 4.2914913234 0 0 1 12.0274826848 4.2914913234H-12.0274826848A2.1457456617 4.2914913234 0 0 1 -12.0274826848 -4.2914913234ZM-12.0274826848 -4.2914913234A2.1457456617 4.2914913234 0 0 1 -12.0274826848 4.2914913234" data-tline-barrel="true" class="fillable" transform="translate(23.6220472441 0)"/></g></symbol>
 		<symbol id="node_match">
 			<g transform="translate(0.30373 10.58249) scale(0.88101773) translate(-0.30373 -10.58249)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.6053605">
@@ -17555,7 +17555,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_tline" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-16.0366435797 -5.7219884311H16.0366435797A2.8609942156 5.7219884311 0 0 1 16.0366435797 5.7219884311H-16.0366435797A2.8609942156 5.7219884311 0 0 1 -16.0366435797 -5.7219884311ZM16.0366435797 -5.7219884311A2.8609942156 5.7219884311 0 0 0 16.0366435797 5.7219884311" data-tline-barrel="true" class="fillable"/></g></symbol>
+		<symbol id="path_tline" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-12.0274826848 -4.2914913234H12.0274826848A2.1457456617 4.2914913234 0 0 1 12.0274826848 4.2914913234H-12.0274826848A2.1457456617 4.2914913234 0 0 1 -12.0274826848 -4.2914913234ZM12.0274826848 -4.2914913234A2.1457456617 4.2914913234 0 0 0 12.0274826848 4.2914913234" data-tline-barrel="true" class="fillable"/></g></symbol>
 		<symbol id="path_switch" overflow="visible">
 			<g transform="translate(9.7913 11.64328) scale(1) translate(-9.7913 -11.64328)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -29757,7 +29757,7 @@
 				<textpos x="13.93038214" y="-18.54824754"/>
 			</variant>
 		</component>
-		<component type="node" display="Bare Antenna" tikz="bareantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-10.4488188976 -19.8976377953 20.8976377953 20.8976377953" for="node_bareantenna"><pin name="center" isDefault="true"/></variant>
+		<component type="node" display="Bare Antenna" tikz="bareantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-8.0866141732 -15.1732283465 16.1732283465 16.1732283465" for="node_bareantenna"><pin name="center" isDefault="true"/></variant>
 		</component>
 		<component type="node" display="DIN Antenna" tikz="dinantenna" group="RF components" class="RF">
 			<variant x="11.11382" y="32.27954" viewBox="0 0 22.22761 32.81085" for="node_dinantenna">
@@ -29765,9 +29765,9 @@
 				<textpos x="10.58246" y="-15.87409"/>
 			</variant>
 		</component>
-		<component type="node" display="Bare TX Antenna" tikz="bareTXantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-10.4488188976 -27.8462146629 30.7705841253 36.7947915306" for="node_bareTXantenna"><pin name="center" isDefault="true"/></variant>
+		<component type="node" display="Bare TX Antenna" tikz="bareTXantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-8.0866141732 -21.1346609972 23.5779382700 28.0960936479" for="node_bareTXantenna"><pin name="center" isDefault="true"/></variant>
 		</component>
-		<component type="node" display="Bare RX Antenna" tikz="bareRXantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-21.3217654624 -27.8462146629 30.7705841253 36.7947915306" for="node_bareRXantenna"><pin name="center" isDefault="true"/></variant>
+		<component type="node" display="Bare RX Antenna" tikz="bareRXantenna" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-15.4913240968 -21.1346609972 23.5779382700 28.0960936479" for="node_bareRXantenna"><pin name="center" isDefault="true"/></variant>
 		</component>
 		<component type="node" display="Waves" tikz="waves" group="RF components" class="RF">
 			<variant viewBox="0 0 37.795 36.87762277" for="node_waves">
@@ -29819,7 +29819,7 @@
 				<textpos x="1.83079364" y="-13.73116853"/>
 			</variant>
 		</component>
-		<component type="node" display="Transmission line stub" tikz="tlinestub" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-1 -6.7219884311 49.2440944882 13.4439768623" for="node_tlinestub"><pin name="center" isDefault="true"/><pin name="end" x="47.2440944882"/></variant>
+		<component type="node" display="Transmission line stub" tikz="tlinestub" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-1 -5.2914913234 39.7952755906 10.5829826467" for="node_tlinestub"><pin name="center" isDefault="true"/><pin name="end" x="37.7952755906"/></variant>
 		</component>
 		<component type="node" display="Match" tikz="match" group="RF components" class="RF">
 			<variant x="0.30373" y="10.58249" viewBox="0.03613848 1.25912865 37.795 9.5573949" for="node_match">
@@ -32060,7 +32060,7 @@
 				<pin name="END" x="18.58643231"/>
 			</variant>
 		</component>
-		<component type="path" display="Transmission line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True"><variant x="0" y="0" viewBox="-19.8976377953 -6.7219884311 39.7952755906 13.4439768623" for="path_tline"><pin name="START" x="-18.8976377953"/><pin name="END" x="18.8976377953"/></variant>
+		<component type="path" display="Transmission line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True"><variant x="0" y="0" viewBox="-15.1732283465 -5.2914913234 30.3464566929 10.5829826467" for="path_tline"><pin name="START" x="-14.1732283465"/><pin name="END" x="14.1732283465"/></variant>
 		</component>
 		<component type="path" display="Switch" tikz="switch" group="Switches, buttons and jumpers" shape="cspstshape" class="switches">
 			<variant x="9.7913" y="11.64328" viewBox="-2.5 -2.5 24.31689 20.97513" for="path_switch">

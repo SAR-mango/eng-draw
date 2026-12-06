@@ -1,8 +1,10 @@
 /** Quarter-centimeter grid step used by rebuilt RF and switch artwork. */
 export const gridStep = 96 / 2.54 / 4
 export const strokePx = (0.4 * 96) / 72
-/** Stub barrel half-height after the CircuiTikZ 0.7209 scale; t-line uses the same width. */
-export const tlineHalfHeight = 7.93703 * 0.72092312
+/** Stub barrel half-height after the CircuiTikZ 0.7209 scale and the 0.75 compact-passive shrink; t-line uses the same width. */
+export const tlineHalfHeight = 7.93703 * 0.72092312 * 0.75
+/** Default coaxial body, matching resistor/inductor 2→1.5 unit shrinking of a 4-step span. */
+export const tlineDefaultBody = 3 * gridStep
 
 export function tlineBodyLength(placementDistance: number, scale = 1): number {
 	const distance = placementDistance / (scale || 1)
