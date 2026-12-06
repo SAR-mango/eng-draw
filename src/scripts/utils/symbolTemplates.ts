@@ -38,25 +38,24 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 	const g = 96 / 2.54 / 4
 	const g2 = 2 * g
 	if (name === "npn" || name === "pnp") {
-		// A symmetric body with a centered base lead; the emitter arrow sets the polarity.
-		// Lead ends sit on the quarter-centimeter grid so each terminal highlights while moving.
+		// Half-size of the previous body so collector/emitter leads match the 1-subdivision base.
 		return {
 			type: "group",
 			components: [
-				makeWire([makePoint(-g2, 0), makePoint(0, 0)], [WireDirection.Straight]),
-				makeWire([makePoint(0, -g), makePoint(0, g)], [WireDirection.Straight]),
+				makeWire([makePoint(-g, 0), makePoint(0, 0)], [WireDirection.Straight]),
+				makeWire([makePoint(0, -g / 2), makePoint(0, g / 2)], [WireDirection.Straight]),
 				makeWire(
-					[makePoint(0, g / 2), makePoint(g2, 1.5 * g)],
+					[makePoint(0, g / 4), makePoint(g, 0.75 * g)],
 					[WireDirection.Straight],
 					name === "npn" ? { endArrow: "stealth" } : {}
 				),
 				makeWire(
-					[makePoint(0, -g / 2), makePoint(g2, -1.5 * g)],
+					[makePoint(0, -g / 4), makePoint(g, -0.75 * g)],
 					[WireDirection.Straight],
 					name === "pnp" ? { startArrow: "stealth" } : {}
 				),
-				makeWire([makePoint(g2, -1.5 * g), makePoint(g2, -g2)], [WireDirection.Straight]),
-				makeWire([makePoint(g2, 1.5 * g), makePoint(g2, g2)], [WireDirection.Straight]),
+				makeWire([makePoint(g, -0.75 * g), makePoint(g, -g)], [WireDirection.Straight]),
+				makeWire([makePoint(g, 0.75 * g), makePoint(g, g)], [WireDirection.Straight]),
 			],
 		}
 	}
@@ -93,7 +92,7 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 			{
 				type: "group",
 				components: [
-					makeWire([makePoint(-g2, 0), makePoint(-0.945, 0)], [WireDirection.HV]),
+					makeWire([makePoint(-g, 0), makePoint(-0.945, 0)], [WireDirection.HV]),
 					makeWire([makePoint(-0.945, -7.559), makePoint(-0.945, 7.559)], [WireDirection.Straight]),
 					makeWire([makePoint(2.835, -7.559), makePoint(2.835, 7.559)], [WireDirection.Straight]),
 					makeWire([makePoint(2.835, -7.559), makePoint(g2, -7.559)], [WireDirection.Straight]),
@@ -107,7 +106,7 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		:	{
 				type: "group",
 				components: [
-					makeWire([makePoint(-g2, 0), makePoint(-0.945, 0)], [WireDirection.HV]),
+					makeWire([makePoint(-g, 0), makePoint(-0.945, 0)], [WireDirection.HV]),
 					makeWire([makePoint(-0.945, -7.559), makePoint(-0.945, 7.559)], [WireDirection.Straight]),
 					makeWire([makePoint(2.835, -7.559), makePoint(2.835, 7.559)], [WireDirection.Straight]),
 					makeWire([makePoint(2.835, -7.559), makePoint(g2, -7.559)], [WireDirection.Straight], {
