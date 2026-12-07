@@ -32,6 +32,7 @@ async function main() {
 	const output = path.resolve(
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: pickerReview ? ".cache/picker-review"
+		: process.argv.includes("--gates") ? ".cache/gate-review"
 		: ".cache/browser-tests"
 	)
 	await fs.mkdir(output, { recursive: true })
@@ -195,6 +196,81 @@ async function main() {
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (process.argv.includes("--gates")) {
+			await pick("NAND")
+			await page.mouse.click(450, 380)
+			await page.keyboard.press("Escape")
+			if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
+			await page.mouse.click(450, 380)
+			const count = page.locator("#properties select").filter({ has: page.locator('option[value="8"]') })
+			const gate = page.locator('#canvas [data-symbol-id="ieeestd nand port"]')
+			for (let n = 2; n <= 8; n++) {
+				await count.selectOption(String(n))
+				const body = await gate.locator("path.fillable").getAttribute("d")
+				assert.match(body, /^M[^AHVL]+A[^AHVL]+Z$/)
+				assert.equal(await gate.getAttribute("data-gate-inputs"), String(n))
+			}
+			await page.keyboard.press("Escape")
+			const pins = await gate.evaluate((group) => {
+				const step = 96 / 2.54 / 4
+				const circle = group.querySelector("circle")
+				const x = circle.cx.baseVal.value + circle.r.baseVal.value
+				return [
+					[-x, -7 * step],
+					[x, 0],
+				].map(([x, y]) => {
+					const p = new DOMPoint(x, y).matrixTransform(group.getScreenCTM())
+					return [p.x, p.y]
+				})
+			})
+			for (const point of pins) {
+				await pick("Inversion bubble", "Digital")
+				await page.mouse.click(...point)
+				await page.keyboard.press("Escape")
+			}
+			assert.equal(await gate.locator("circle").count(), 1)
+			const drawing = await save()
+			assert.equal(drawing.data.drawing.components.length, 1)
+			assert.deepEqual(drawing.data.drawing.components[0].toggledPins, ["in 1", "out"])
+			await load(drawing.destination)
+			assert.deepEqual((await save()).data, drawing.data)
+			await page.screenshot({ path: path.join(output, "gate-bubbles.png") })
+			await pick("Flip-flop")
+			await page.keyboard.press("r")
+			await page.mouse.click(750, 350)
+			await page.keyboard.press("Escape")
+			const clock = await page
+				.locator('#canvas use[href="#node_flipflop-SR"], #canvas use[*|href="#node_flipflop-SR"]')
+				.last()
+				.evaluate((use) => {
+					const p = new DOMPoint((-3 * 96) / 2.54 / 4, 0).matrixTransform(use.getScreenCTM())
+					return [p.x, p.y]
+				})
+			await pick("Inversion bubble", "Digital")
+			await page.mouse.click(...clock)
+			await page.keyboard.press("Escape")
+			for (const y of [580, 685]) {
+				await pick("Resistor")
+				await page.mouse.click(350, y)
+				await page.mouse.click(480, y)
+				await page.keyboard.press("Escape")
+			}
+			const labels = await save()
+			assert.deepEqual(labels.data.drawing.components[1].toggledPins, ["pin 2"])
+			assert.ok(labels.data.drawing.components[1].rotation)
+			assert.deepEqual(
+				labels.data.drawing.components.slice(2).map((c) => c.label.value),
+				["R_{1}", "R_{2}"]
+			)
+			assert.match(labels.markup, /MJX-/)
+			await load(labels.destination)
+			assert.deepEqual((await save()).data, labels.data)
+			assert.deepEqual(errors, [])
+			console.log(
+				"PASS: 2–8 input gate curves, input/output bubbles, rotated flip-flop clock bubble, numbered labels, and editable SVG round trips."
+			)
+			return
+		}
 		if (pickerReview) {
 			await openComponentMenu()
 			const items = page.locator("#componentMenuList > .component-menu-item")
@@ -568,6 +644,7 @@ async function main() {
 			"AND",
 			"Buffer",
 			"Flip-flop",
+			"Inversion bubble",
 			"Latch",
 			"NAND",
 			"NOR",

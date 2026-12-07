@@ -17,6 +17,7 @@ import {
 	keepPolarityUpright,
 	SelectionController,
 	PathComponent,
+	GroupComponent,
 	ChoiceEntry,
 	ChoiceProperty,
 	EnumOption,
@@ -27,10 +28,7 @@ import {
 	CircuitComponent,
 	PropertyCategories,
 	Nameable,
-	TikzPathCommand,
-	CircuitikzTo,
 	SaveController,
-	buildTikzStringFromPathCommand,
 	Voltageable,
 	Currentable,
 	EnvironmentVariableController,
@@ -44,15 +42,28 @@ import {
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
 
 //TODO: add "line join" to poles, i.e. dot (.): this is essentially just a square with side length = line width (chapter 6.4 in documentation)
-export type PoleEntry = { key: string; name: string; shortcut: string }
+const referencePrefixes: Record<string, string> = {
+	"american resistor": "R",
+	"variable american resistor": "R",
+	"american inductor": "L",
+	"variable american inductor": "L",
+	"capacitor": "C",
+	"variable capacitor": "C",
+	"empty diode": "D",
+	"battery": "V",
+	"american voltage source": "V",
+	"american current source": "I",
+}
+
+export type PoleEntry = { key: string; name: string }
 export const poleChoices: PoleEntry[] = [
-	{ key: "none", name: "none", shortcut: "" },
-	{ key: "circ", name: "circ", shortcut: "*" },
-	{ key: "ocirc", name: "ocirc", shortcut: "o" },
-	{ key: "diamondpole", name: "diamond", shortcut: "d" },
-	{ key: "odiamondpole", name: "odiamond", shortcut: null },
-	{ key: "squarepole", name: "square", shortcut: null },
-	{ key: "osquarepole", name: "osquare", shortcut: null },
+	{ key: "none", name: "None" },
+	{ key: "circ", name: "Filled circle" },
+	{ key: "ocirc", name: "Open circle" },
+	{ key: "diamondpole", name: "Filled diamond" },
+	{ key: "odiamondpole", name: "Open diamond" },
+	{ key: "squarepole", name: "Filled square" },
+	{ key: "osquarepole", name: "Open square" },
 ]
 
 export type Pole = {
@@ -121,7 +132,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	/**
 	 * the scale of the component, i.e. how much it is scaled compared to the original symbol size. this also includes mirroring and inverting.
-	 * It is greatly discouraged to use this property to scale the component, since an elegant solution in tikz does not exist for that.
 	 */
 	protected scaleState: SVG.Point
 
@@ -174,7 +184,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.properties.add(
 			PropertyCategories.options,
-			new SectionHeaderProperty("Poles", undefined, "options:poles_header")
+			new SectionHeaderProperty("Endpoint markers", undefined, "options:poles_header")
 		)
 		this.poleStart = new ChoiceProperty<PoleEntry>(
 			"Start",
@@ -213,7 +223,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 				this.properties.add(PropertyCategories.options, property)
 			}
 			for (const enumOption of symbol.possibleEnumOptions) {
-				let choices: ChoiceEntry[] = enumOption.selectNone ? [{ key: "-", name: "--default--" }] : []
+				let choices: ChoiceEntry[] = enumOption.selectNone ? [{ key: "-", name: "Default" }] : []
 				enumOption.options.forEach((option) => {
 					choices.push({ key: option.name, name: option.displayName ?? option.name })
 				})
@@ -893,52 +903,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		return data
 	}
 
-	public toTikzString(): string {
-		let command: TikzPathCommand = {
-			options: ["draw"],
-			additionalNodes: [],
-			coordinates: [],
-			connectors: [],
-		}
-		this.buildTikzCommand(command)
-		return buildTikzStringFromPathCommand(command)
-	}
-
-	protected buildTikzCommand(command: TikzPathCommand): void {
-		super.buildTikzCommand(command)
-		let options: string[] = [this.referenceSymbol.tikzName]
-		options.push(...this.referenceSymbol.optionsToStringArray(this.optionsFromProperties()))
-		if (this.mirror.value) {
-			options.push("mirror")
-		}
-		if (this.invert.value) {
-			options.push("invert")
-		}
-		if (this.colorProperty.value) {
-			options.push("color=" + this.colorProperty.value.toTikzString())
-		}
-
-		if (this.poleStartElement || this.poleEndElement) {
-			if (this.poleStart.value.shortcut != null && this.poleEnd.value.shortcut != null) {
-				options.push(this.poleStart.value.shortcut + "-" + this.poleEnd.value.shortcut)
-			} else {
-				options.push("bipole nodes={" + this.poleStart.value.key + "}{" + this.poleEnd.value.key + "}")
-			}
-		}
-
-		const scaleFactor =
-			this.scaleProperty.value.value != 1 ? new SVG.Number(this.scaleProperty.value.value * 1.4, "cm") : undefined
-		if (scaleFactor) {
-			options.push("/tikz/circuitikz/bipoles/length=" + scaleFactor.value.toPrecision(3) + scaleFactor.unit)
-		}
-
-		let to: CircuitikzTo = { options: options, name: this.name.value }
-		this.buildTikzPathLabel(to)
-		this.buildTikzVoltage(to)
-		this.buildTikzCurrent(to)
-		command.connectors.push(to)
-	}
-
 	public remove(): void {
 		SnapDragHandler.snapDrag(this, false)
 		this.resizable(false)
@@ -946,6 +910,27 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.visualization.remove()
 		this.selectionElement?.remove()
 		this.labelRendering?.remove()
+	}
+
+	public placeStep(pos: SVG.Point, ev?: Event): boolean {
+		const complete = super.placeStep(pos, ev)
+		if (complete && !this.mathJaxLabel.value && this.referencePoints.length > 2) {
+			const prefix = referencePrefixes[this.referenceSymbol.tikzName]
+			if (prefix) {
+				const used = new Set(
+					GroupComponent.leaves(MainController.instance.circuitComponents)
+						.filter(
+							(component): component is PathSymbolComponent => component instanceof PathSymbolComponent
+						)
+						.map((component) => component.mathJaxLabel.value)
+				)
+				let index = 1
+				while (used.has(prefix + "_{" + index + "}")) index++
+				this.mathJaxLabel.value = prefix + "_{" + index + "}"
+				this.generateLabelRender()
+			}
+		}
+		return complete
 	}
 
 	public copyForPlacement(): PathSymbolComponent {

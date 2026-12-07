@@ -22,6 +22,7 @@ const digitalNames = new Set([
 	"ieeestd xnor port",
 	"ieeestd buffer port",
 	"ieeestd not port",
+	"inversion bubble",
 	"flipflop SR",
 	"latch SR",
 ])
@@ -78,6 +79,7 @@ const tikzOrder = [
 	"ieeestd xnor port",
 	"ieeestd buffer port",
 	"ieeestd not port",
+	"inversion bubble",
 	"flipflop SR",
 	"latch SR",
 	"american voltage source",

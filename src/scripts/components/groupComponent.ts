@@ -58,6 +58,12 @@ export class GroupComponent extends CircuitComponent {
 		this.snappingPoints = this.groupedComponents.map((component) => component.snappingPoints).flat()
 	}
 
+	public static leaves(components: CircuitComponent[]): CircuitComponent[] {
+		return components.flatMap((component) =>
+			component instanceof GroupComponent ? GroupComponent.leaves(component.groupedComponents) : [component]
+		)
+	}
+
 	public static group(circuitComponents: CircuitComponent[]) {
 		new GroupComponent(circuitComponents)
 		Undo.addState()
@@ -191,13 +197,6 @@ export class GroupComponent extends CircuitComponent {
 		group.finishedPlacing = false
 		group.draggable(false)
 		return group
-	}
-	public toTikzString(): string {
-		let outStr = []
-		for (const component of this.groupedComponents) {
-			outStr.push(component.toTikzString())
-		}
-		return outStr.join("\n\t")
 	}
 	public toSVG(defs: Map<string, SVG.Element>): SVG.Element {
 		let group = new SVG.G()

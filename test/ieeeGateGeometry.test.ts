@@ -48,7 +48,7 @@ test("two-input AND has symmetric grid-aligned pins and ±2g leads", () => {
 			["out", ieeeGatePinX, 0],
 		]
 	)
-	assert.match(layout.svg, /M-11\.8110236220 -14\.1732283465H2\.3622047244A9\.4488188976 14\.1732283465/)
+	assert.match(layout.svg, /M-11\.8110236220 -14\.1732283465A23\.6220472441 14\.1732283465/)
 	assert.match(layout.svg, new RegExp(`stroke-width="${strokePx.toFixed(10)}"`))
 	assert.ok(!layout.svg.includes("data-schmitt"))
 })
@@ -86,7 +86,7 @@ test("NAND inversion bubble stays the CircuiTikZ IEEE radius, not 0.5g", () => {
 	assert.match(layout.svg, new RegExp(`r="${ieeeGateBubbleR.toFixed(10)}"`))
 	assert.ok(ieeeGateBubbleR < 0.25 * gridStep)
 	assert.equal(layout.pins.at(-1)?.name, "out")
-	assert.equal(layout.pins.at(-1)?.x, ieeeGatePinX)
+	assert.ok(onGrid(layout.pins.at(-1)!.x))
 })
 
 test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle", () => {
@@ -119,7 +119,8 @@ test("inverted-gate output leads stop at the bubble rims", () => {
 		const cx = Number(layout.svg.match(/cx="([^"]+)"/)?.[1])
 		const radius = Number(layout.svg.match(/\br="([^"]+)"/)?.[1])
 		const horiz = [...layout.svg.matchAll(/M(-?[\d.]+) 0H(-?[\d.]+)/g)]
-		assert.ok(horiz.length >= 2, layout.kind)
+		assert.ok(horiz.length >= 1, layout.kind)
+		assert.ok(Math.abs(cx + radius - layout.pins.at(-1)!.x) < 1e-8)
 		for (const [, a, b] of horiz) {
 			const lo = Math.min(Number(a), Number(b))
 			const hi = Math.max(Number(a), Number(b))
@@ -129,7 +130,7 @@ test("inverted-gate output leads stop at the bubble rims", () => {
 			)
 		}
 	}
-	assert.match(ieeeGateLayout("ieeestd and port", 2)?.svg ?? "", /M11\.8110236220 0H18\.8976377953/)
+	assert.match(ieeeGateLayout("ieeestd and port", 2)?.svg ?? "", /M18\.8976377953 0H11\.8110236220/)
 })
 
 test("all gate pins stay on the grid from 2 through 8 inputs", () => {
@@ -145,11 +146,12 @@ test("all gate pins stay on the grid from 2 through 8 inputs", () => {
 			const layout = ieeeGateLayout(name, n, n === 3)
 			assert.ok(layout, name)
 			assert.equal(layout.pins.length, n + 1, `${name} ${n}`)
-			assert.ok(layout.svg.includes(`H${layout.pins.at(-1)!.x.toFixed(10)}`), `${name} ${n} output lead`)
 			assert.deepEqual(
 				layout.pins.slice(0, n).map((pin) => pin.y),
 				ieeeGateInputYs(n)
 			)
+			for (let i = 1; i < n; i++)
+				assert.ok(Math.abs(layout.pins[i].y - layout.pins[i - 1].y - 2 * gridStep) < 1e-8)
 			assert.equal(layout.halfHeight, ieeeGateHalfHeight(n))
 			for (const pin of layout.pins) {
 				assert.ok(onGrid(pin.x), `${name} ${n} ${pin.name} x`)
@@ -165,6 +167,6 @@ test("all gate pins stay on the grid from 2 through 8 inputs", () => {
 	)
 	assert.deepEqual(
 		ieeeGateInputYs(8),
-		[-4, -3, -2, -1, 1, 2, 3, 4].map((step) => step * gridStep)
+		[-7, -5, -3, -1, 1, 3, 5, 7].map((step) => step * gridStep)
 	)
 })

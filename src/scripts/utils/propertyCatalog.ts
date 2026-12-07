@@ -39,7 +39,7 @@ export type PropertyDefinition = {
 const color = { attribute: "color", groupName: "Color" }
 const opacity = { attribute: "opacity", groupName: "Opacity" }
 const arrowhead = { attribute: "arrowhead", groupName: "Arrowheads" }
-const pole = { attribute: "pole", groupName: "Poles" }
+const pole = { attribute: "pole", groupName: "Endpoint markers" }
 const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	{
 		ids: ["stroke:color"],
@@ -81,8 +81,11 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 		ids: ["arrows:second"],
 		definition: { key: "arrows:second", name: "Arrowhead, right or upper end", ...arrowhead },
 	},
-	{ ids: ["options:poles_start"], definition: { key: "options:poles_start", name: "Pole, start", ...pole } },
-	{ ids: ["options:poles_end"], definition: { key: "options:poles_end", name: "Pole, end", ...pole } },
+	{
+		ids: ["options:poles_start"],
+		definition: { key: "options:poles_start", name: "Endpoint marker, start", ...pole },
+	},
+	{ ids: ["options:poles_end"], definition: { key: "options:poles_end", name: "Endpoint marker, end", ...pole } },
 	{ ids: ["manipulation:scale"], definition: { key: "manipulation:scale", name: "Symbol scale" } },
 ]
 

@@ -7,7 +7,6 @@ import {
 	ChoiceEntry,
 	ChoiceProperty,
 	CircuitComponent,
-	CircuitikzTo,
 	ColorProperty,
 	ComponentSaveObject,
 	defaultBasicDirection,
@@ -18,9 +17,7 @@ import {
 	SaveController,
 	SectionHeaderProperty,
 	SliderProperty,
-	TikzNodeCommand,
 } from "../internal"
-import { roundTikz } from "../utils/selectionHelper"
 
 /**
  * A type encompassing all information needed for the label
@@ -117,6 +114,7 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 				this.update()
 			})
 			this.properties.add(PropertyCategories.label, this.labelColor)
+			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
 		}
 
 		public toJson(): ComponentSaveObject {
@@ -177,55 +175,11 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 			}
 		}
 
-		protected buildTikzNodeLabel(reference: string | SVG.Point): null | TikzNodeCommand {
-			if (this.mathJaxLabel.value && reference) {
-				let labelDist = this.labelDistance.value.convertToUnit("cm")
-
-				if (!isNaN(this.anchorPos.direction.absSquared())) {
-					labelDist = labelDist.minus(0.12)
-				}
-
-				let labelShift = this.anchorPos.direction.mul(-labelDist.value)
-				let posShift = ""
-				if (labelShift.x !== 0) {
-					posShift += "xshift=" + roundTikz(labelShift.x) + "cm"
-				}
-				if (labelShift.y !== 0) {
-					posShift += posShift == "" ? "" : ", "
-					posShift += "yshift=" + roundTikz(-labelShift.y) + "cm"
-				}
-				posShift = posShift == "" ? "" : "[" + posShift + "]"
-
-				let posStr: string
-				if (typeof reference == "string") {
-					posStr =
-						this.positionChoice.value.key == defaultBasicDirection.key ?
-							reference + ".text"
-						:	reference + "." + this.labelPos.name
-				} else {
-					posStr = reference.toTikzString(true)
-				}
-				let latexStr = this.mathJaxLabel.value ? "$" + this.mathJaxLabel.value + "$" : ""
-				latexStr =
-					latexStr && this.labelColor.value ?
-						"\\textcolor" + this.labelColor.value.toTikzString() + "{" + latexStr + "}"
-					:	latexStr
-
-				let labelCommand: TikzNodeCommand = {
-					position: "(" + posShift + posStr + ")",
-					options: ["anchor=" + this.anchorPos.name],
-					additionalNodes: [],
-					content: latexStr,
-				}
-				return labelCommand
-			}
-			return null
-		}
-
 		/**
 		 * Generate a label visualization via mathjax
 		 */
 		protected generateLabelRender() {
+			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
 			// if a previous label was rendered, remove everything concerning that rendering
 			this.labelRendering = generateLabelRender(this.labelRendering, this.mathJaxLabel)
 			// add the label rendering to the visualization element
@@ -282,6 +236,7 @@ export function PathLabelable<TBase extends AbstractConstructor<CircuitComponent
 			this.labelSide = new BooleanProperty("Switch side", undefined, undefined, undefined, "label:side")
 			this.labelSide.addChangeListener((ev) => this.updatePathLabel())
 			this.properties.add(PropertyCategories.label, this.labelSide)
+			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
 		}
 
 		public toJson(): ComponentSaveObject {
@@ -329,30 +284,12 @@ export function PathLabelable<TBase extends AbstractConstructor<CircuitComponent
 		 * Generate a label visualization via mathjax
 		 */
 		protected generateLabelRender(): void {
+			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
 			this.labelRendering = generateLabelRender(this.labelRendering, this.mathJaxLabel)
 			// add the label rendering to the visualization element
 			this.visualization.add(this.labelRendering)
 			this.update()
 			this.updateTheme()
-		}
-
-		protected buildTikzPathLabel(to: CircuitikzTo) {
-			if (this.mathJaxLabel.value) {
-				let distVal = this.labelDistance.value.convertToUnit("cm").minus(0.12).value
-				let distStr = roundTikz(distVal) + "cm"
-				let shouldDist = this.labelDistance.value && Math.abs(distVal) > 0.0001
-
-				let latexStr = this.mathJaxLabel.value ? "$" + this.mathJaxLabel.value + "$" : ""
-				latexStr =
-					latexStr && this.labelColor.value ?
-						"\\textcolor" + this.labelColor.value.toTikzString() + "{" + latexStr + "}"
-					:	latexStr
-
-				to.options.push("l" + (this.labelSide.value ? "_" : "") + "={" + latexStr + "}")
-				if (shouldDist) {
-					to.options.push("label distance=" + distStr)
-				}
-			}
 		}
 
 		protected abstract updatePathLabel(): void
@@ -373,10 +310,10 @@ export function generateLabelRender(labelRendering: SVG.Element, mathJaxLabel: M
 		}
 		labelRendering.remove()
 	}
-	const transformGroup = renderMathJax(mathJaxLabel.value)
+
 	// remove the current label and substitute with a new group element
 	labelRendering = new SVG.G()
 	labelRendering.addClass("pointerNone")
-	labelRendering.add(transformGroup.element)
+	if (mathJaxLabel.value) labelRendering.add(renderMathJax(mathJaxLabel.value, 7).element)
 	return labelRendering
 }

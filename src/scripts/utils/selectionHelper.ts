@@ -105,13 +105,6 @@ export function resizeSVG(): SVG.Element {
 	return g
 }
 
-export function roundTikz(n: number): string {
-	return n.toLocaleString("en", {
-		maximumFractionDigits: 3,
-		notation: "standard",
-	})
-}
-
 /**
  *
  * @param {[[number,number], [number,number]]|SVG.line} line1

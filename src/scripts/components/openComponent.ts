@@ -17,9 +17,6 @@ import {
 	PathLabelable,
 	CircuitComponent,
 	PropertyCategories,
-	TikzPathCommand,
-	CircuitikzTo,
-	buildTikzStringFromPathCommand,
 	EnvironmentVariableController,
 	Pole,
 	PoleEntry,
@@ -84,7 +81,7 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 
 		this.properties.add(
 			PropertyCategories.options,
-			new SectionHeaderProperty("Poles", undefined, "options:poles_header")
+			new SectionHeaderProperty("Endpoint markers", undefined, "options:poles_header")
 		)
 		this.poleStart = new ChoiceProperty<PoleEntry>(
 			"Start",
@@ -346,44 +343,6 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 		}
 
 		return data
-	}
-
-	public toTikzString(): string {
-		let command: TikzPathCommand = {
-			options: ["draw"],
-			additionalNodes: [],
-			coordinates: [],
-			connectors: [],
-		}
-		this.buildTikzCommand(command)
-		return buildTikzStringFromPathCommand(command)
-	}
-
-	protected buildTikzCommand(command: TikzPathCommand): void {
-		super.buildTikzCommand(command)
-		let options: string[] = ["open"]
-		if (this.colorProperty.value) {
-			options.push("color=" + this.colorProperty.value.toTikzString())
-		}
-
-		if (this.poleStartElement || this.poleEndElement) {
-			if (this.poleStart.value.shortcut != null && this.poleEnd.value.shortcut != null) {
-				options.push(this.poleStart.value.shortcut + "-" + this.poleEnd.value.shortcut)
-			} else {
-				options.push("bipole nodes={" + this.poleStart.value.key + "}{" + this.poleEnd.value.key + "}")
-			}
-		}
-
-		const scaleFactor =
-			this.scaleProperty.value.value != 1 ? new SVG.Number(this.scaleProperty.value.value * 1.4, "cm") : undefined
-		if (scaleFactor) {
-			options.push("/tikz/circuitikz/bipoles/length=" + scaleFactor.value.toPrecision(3) + scaleFactor.unit)
-		}
-
-		let to: CircuitikzTo = { options: options }
-		this.buildTikzPathLabel(to)
-		this.buildTikzVoltage(to)
-		command.connectors.push(to)
 	}
 
 	public remove(): void {

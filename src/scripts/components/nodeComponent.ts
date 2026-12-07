@@ -7,10 +7,6 @@ import {
 	PositionLabelable,
 	Nameable,
 	PositionedLabel,
-	simpifyRotationAndScale,
-	buildTikzStringFromNodeCommand,
-	TikzNodeCommand,
-	SaveController,
 } from "../internal"
 import { CircuitComponent } from "./circuitComponent"
 
@@ -67,6 +63,10 @@ export abstract class NodeComponent extends PositionLabelable(Nameable(CircuitCo
 	protected isResizing: boolean = false
 
 	// where the text should go by default in local coordinates
+	protected labelBoundsCenter(): SVG.Point {
+		return this.size.div(2)
+	}
+
 	protected defaultTextPosition: SVG.Point
 
 	constructor() {
@@ -194,38 +194,6 @@ export abstract class NodeComponent extends PositionLabelable(Nameable(CircuitCo
 		}
 	}
 
-	public toTikzString(): string {
-		let command: TikzNodeCommand = {
-			additionalNodes: [],
-			options: [],
-		}
-		this.buildTikzCommand(command)
-		return buildTikzStringFromNodeCommand(command)
-	}
-
-	protected buildTikzCommand(command: TikzNodeCommand) {
-		super.buildTikzCommand(command)
-		command.position = this.position
-
-		let [rotation, scale] = simpifyRotationAndScale(this.rotationDeg, this.scaleState)
-
-		if (rotation !== 0) {
-			command.options.push("rotate=" + rotation)
-		}
-		if (scale.x != 1) {
-			command.options.push("xscale=" + scale.x)
-		}
-		if (scale.y != 1) {
-			command.options.push("yscale=" + scale.y)
-		}
-
-		const shouldAddLabel = this.mathJaxLabel.value !== ""
-		command.name = this.buildTikzName(shouldAddLabel)
-		if (shouldAddLabel) {
-			command.additionalNodes.push(this.buildTikzNodeLabel(command.name))
-		}
-	}
-
 	public updatePositionedLabel(): void {
 		if (!this.mathJaxLabel.value || !this.labelRendering) {
 			return
@@ -240,7 +208,9 @@ export abstract class NodeComponent extends PositionLabelable(Nameable(CircuitCo
 		if (this.positionChoice.value.key == defaultBasicDirection.key) {
 			textPos = this.defaultTextPosition.transform(transformMatrix)
 			this.labelPos = undefined
-			textDir = closestBasicDirection(this.defaultTextPosition.sub(halfSize).div(halfSize)).direction
+			textDir = closestBasicDirection(
+				this.defaultTextPosition.sub(this.labelBoundsCenter()).div(halfSize)
+			).direction
 		} else {
 			if (this.labelReferenceProperty.value.key == "canvas") {
 				// the component should be placed absolute to the canvas
@@ -259,7 +229,7 @@ export abstract class NodeComponent extends PositionLabelable(Nameable(CircuitCo
 				this.labelPos = this.positionChoice.value
 			}
 			textDir = this.labelPos.direction
-			textPos = halfSize.add(textDir.mul(halfSize)).transform(transformMatrix)
+			textPos = this.labelBoundsCenter().add(textDir.mul(halfSize)).transform(transformMatrix)
 		}
 
 		let labelBBox = labelSVG.bbox()

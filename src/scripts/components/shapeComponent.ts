@@ -22,7 +22,6 @@ import {
 	ChoiceProperty,
 	ColorProperty,
 	convertTextToNativeSVGText,
-	MathjaxParser,
 	PropertyCategories,
 	RadioButtonProperty,
 	SectionHeaderProperty,
@@ -32,10 +31,9 @@ import {
 	defaultTextPlaceholder,
 	textConverter,
 	themeInkColor,
-	TikzNodeCommand,
 } from "../internal"
 import { drawingFonts, drawingFont, DrawingFont } from "../utils/drawingFonts"
-import { resizeSVG, roundTikz } from "../utils/selectionHelper"
+import { resizeSVG } from "../utils/selectionHelper"
 
 export type FontSize = ChoiceEntry & {
 	size: number
@@ -484,95 +482,6 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			this.textSVG.node.style.pointerEvents = "none"
 
 			this.visualization.add(this.textSVG)
-		}
-	}
-
-	protected buildTikzCommand(command: TikzNodeCommand): void {
-		super.buildTikzCommand(command)
-
-		if (this.textAreaProperty.value) {
-			let options: string[] = []
-			const frame = this.textFrame()
-
-			//treat justify like left aligned
-			let alignDir =
-				this.textAreaAlign.value.numberID == TextAlign.JUSTIFY ? -1 : this.textAreaAlign.value.numberID - 1
-			let dir = new SVG.Point(alignDir, this.textAreaJustify.value.numberID)
-
-			// which anchor and position corresponds to the direction?
-			let anchor = basicDirections.find((item) => item.direction.eq(dir)).name
-			let pos = this.position.add(dir.mul(frame.halfSize).rotate(this.rotationDeg))
-			options.push("anchor=" + anchor)
-
-			switch (this.textAreaAlign.value.numberID) {
-				case TextAlign.LEFT:
-					options.push("align=left")
-					break
-				case TextAlign.CENTER:
-					options.push("align=center")
-					break
-				case TextAlign.RIGHT:
-					options.push("align=right")
-					break
-				default:
-					options.push("align=justify")
-					break
-			}
-
-			// text dimensions
-			let innerSep = this.textInnerSep.value.plus(frame.inset)
-			let textWidth = new SVG.Number(2 * frame.halfSize.x, "px").minus(innerSep.times(2)).convertToUnit("cm")
-
-			options.push(`text width=${roundTikz(textWidth.value)}cm`)
-			options.push(`inner sep=${innerSep.toString()}`)
-
-			// shape rotation
-			if (this.rotationDeg != 0) {
-				options.push("rotate=" + this.rotationDeg)
-			}
-
-			//escape special characters
-			const replaceDict = {
-				"#": "\\#",
-				"$": "\\$",
-				"%": "\\%",
-				"&": "\\&",
-				"_": "\\_",
-				"{": "\\{",
-				"}": "\\}",
-				"~": "\\textasciitilde",
-				"^": "\\textasciicircum",
-				"\\": "\\textbackslash",
-				"\n": "\\\\",
-			}
-			const mathjaxParser = new MathjaxParser()
-			const lineSections: string[] = []
-			const explicitInputLines = this.textAreaProperty.value.split("\n").map((line) => line.trim())
-			for (const inputLine of explicitInputLines) {
-				const parsedLine = mathjaxParser.parse(inputLine)
-				const lineElements = []
-				for (const element of parsedLine) {
-					if (element.type == "text") {
-						lineElements.push(
-							element.text.replaceAll(/[\#\%\$\&\_\{\}\~\^\\\n]/g, (match) => replaceDict[match])
-						)
-					} else {
-						lineElements.push("$" + element.text + "$")
-					}
-				}
-				lineSections.push(lineElements.join(" "))
-			}
-			let escapedText = lineSections.join("\\\\")
-
-			let fontSizePt = this.textFontSize.value.value
-			let fontStr = fontSizePt == 10 ? "" : `\\fontsize{${fontSizePt}pt}{${fontSizePt * 1.2}pt}\\selectfont `
-			let latexStr = `${this.textFontFamily.value.tikz} ${fontStr}${escapedText}`
-			latexStr =
-				this.textColor.value ?
-					"\\textcolor" + this.textColor.value.toTikzString() + "{" + latexStr + "}"
-				:	latexStr
-
-			command.additionalNodes.push({ options: options, position: pos, content: latexStr, additionalNodes: [] })
 		}
 	}
 

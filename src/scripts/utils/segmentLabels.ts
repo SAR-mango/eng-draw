@@ -44,7 +44,7 @@ export type LabelGap = { edges: Set<number>; vertical: boolean; from: number; to
 export const segmentLabelFontSize = "8pt"
 /** 8pt in canvas units (px). */
 const fontPx = (8 * 96) / 72
-/** Distance between baselines: 1.2 times the font size (9.6pt), the same as the TikZ export. */
+/** Distance between baselines: 1.2 times the font size (9.6pt). */
 const lineHeightPx = 1.2 * fontPx
 /** Clearance between upright text on a vertical run and the stroke ends above and below it. */
 const uprightClearancePx = 0.25 * fontPx
@@ -137,9 +137,7 @@ export function labelRuns(points: XY[], closed: boolean): LabelRun[] {
 	let start = 0
 	if (closed) {
 		// start where the direction changes, so a run that passes point 0 is not split in two
-		const turns = kind
-			.map((value, edge) => ({ value, edge }))
-			.filter((item) => item.value != EdgeKind.ZeroLength)
+		const turns = kind.map((value, edge) => ({ value, edge })).filter((item) => item.value != EdgeKind.ZeroLength)
 		if (turns.length == 0) {
 			return []
 		}
@@ -319,65 +317,6 @@ export function nearestEdge(
 	return { edge: best, distance: bestDistance }
 }
 
-export function tikzPolyline(piece: XY[], options: string[]): string {
-	const drawOptions = options.filter((option) => option != "draw")
-	return (
-		"\\draw" +
-		(drawOptions.length > 0 ? "[" + drawOptions.join(", ") + "]" : "") +
-		" " +
-		piece.map((point) => new SVG.Point(point.x, point.y).toTikzString()).join(" -- ") +
-		";"
-	)
-}
-
-/**
- * A TikZ node for one label. `color` is the label color, or "default" for the document text color.
- * `turn` is the turn of the text on the canvas in degrees, clockwise (y points down); TikZ gets the
- * counterclockwise angle, so in-line text on a vertical run (turn -90) gets rotate=90.
- */
-export function tikzSegmentLabel(center: XY, text: string, color: string, turn = 0): string {
-	const options = ["inner sep=0pt", "anchor=center", "font=\\fontsize{8pt}{9.6pt}\\selectfont"]
-	// leading and trailing blank lines do not count when the block is centered on the canvas
-	const lines = splitLines(text)
-	while (lines.length > 1 && !hasInk(lines[0])) {
-		lines.shift()
-	}
-	while (lines.length > 1 && !hasInk(lines.at(-1))) {
-		lines.pop()
-	}
-	if (lines.length > 1) {
-		options.push("align=center")
-	}
-	const rotate = Math.round(-turn * 100) / 100
-	if (rotate != 0) {
-		options.push("rotate=" + rotate)
-	}
-	if (color !== "default") {
-		options.push("text=" + new SVG.Color(color).toTikzString())
-	}
-	const body =
-		lines.length > 1 ?
-			lines.map((line) => (hasInk(line) ? escapeTikzLabel(line) : "\\mbox{}")).join("\\\\")
-		:	escapeTikzLabel(lines[0])
-	return "\\node[" + options.join(", ") + "] at " + new SVG.Point(center.x, center.y).toTikzString() + " {" + body + "};"
-}
-
-function escapeTikzLabel(text: string): string {
-	const replacements: Record<string, string> = {
-		"\\": "\\textbackslash{}",
-		"{": "\\{",
-		"}": "\\}",
-		$: "\\$",
-		"%": "\\%",
-		"&": "\\&",
-		_: "\\_",
-		"#": "\\#",
-		"^": "\\textasciicircum{}",
-		"~": "\\textasciitilde{}",
-	}
-	return text.replace(/[\\{}$%&_#^~]/g, (ch) => replacements[ch] ?? ch)
-}
-
 /**
  * Baselines of the lines, one line height apart, with the ink of the block centered on `centerY`.
  * Lines without ink do not count for centering, so for one line this is the ink of that line centered on
@@ -466,7 +405,11 @@ function edgeDirection(nodes: XY[], edge: number): XY {
  * or a sloped edge, normal text stays level and upright; in-line text turns with the edge, in [-120°, 60°) so
  * it never reads upside down and, within 30° of vertical, reads from bottom to top like a vertical label.
  */
-function textTurn(spot: LabelSpot, direction: XY, orientation: VerticalLabelOrientation): { turn: number; along: boolean } {
+function textTurn(
+	spot: LabelSpot,
+	direction: XY,
+	orientation: VerticalLabelOrientation
+): { turn: number; along: boolean } {
 	if (spot.run && !spot.run.vertical) {
 		return { turn: 0, along: true }
 	}
@@ -846,7 +789,12 @@ export class SegmentLabels {
 	 * edgeSegment(edge) gives the wire segment of each edge. `nodes` are the same points before arrowheads
 	 * shorten the stroke; each label is centered between the nodes of its edge.
 	 */
-	public layout(points: XY[], closed: boolean, edgeSegment: (edge: number) => number, nodes: XY[] = points): LabelGap[] {
+	public layout(
+		points: XY[],
+		closed: boolean,
+		edgeSegment: (edge: number) => number,
+		nodes: XY[] = points
+	): LabelGap[] {
 		this.analysis = analyzeOutline(points, closed, edgeSegment)
 		const centers = nodes.length == points.length ? nodes : points
 		const orientation = this.host.verticalOrientation()

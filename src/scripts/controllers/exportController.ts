@@ -6,7 +6,6 @@ import {
 	SaveController,
 	defaultStroke,
 	defaultFill,
-	TextProperty,
 	outlineSvgText,
 } from "../internal"
 import { buildDrawingFile, embedDrawing, svgFileText } from "../utils/drawingFile"
@@ -67,33 +66,6 @@ export class ExportController {
 	/** Removes the Copy, Save, and close listeners of the export the dialog shows, if it is open. */
 	private detachDialog: (() => void) | null = null
 
-	private usedIDs: Map<string, number>
-	public createExportID(prefix = "N"): string {
-		let currentID: number
-		if (this.usedIDs.has(prefix)) {
-			currentID = this.usedIDs.get(prefix)
-			currentID++
-		} else {
-			currentID = 1
-		}
-		while (this.isIDUsed(prefix + currentID)) currentID++
-		this.usedIDs.set(prefix, currentID)
-		return prefix + currentID
-	}
-
-	private isIDUsed(id: string): boolean {
-		for (const component of MainController.instance.circuitComponents) {
-			// check if another component with the same name already exists
-			if ("name" in component) {
-				let name = component.name as TextProperty
-				if (name.value == id) {
-					return true
-				}
-			}
-		}
-		return false
-	}
-
 	/**
 	 * Init the ExportController
 	 */
@@ -124,8 +96,6 @@ export class ExportController {
 		this.copyButton.setAttribute("data-bs-toggle", "tooltip")
 		this.copyButton.setAttribute("data-bs-title", copyButtonDefaultTooltipText)
 		this.copyTooltip = new Tooltip(this.copyButton)
-
-		this.usedIDs = new Map<string, number>()
 	}
 
 	/**

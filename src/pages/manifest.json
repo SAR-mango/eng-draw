@@ -1,6 +1,6 @@
 {
 	"background_color": "#fff",
-	"description": "Create drawings and export them for LaTeX and CircuiTikZ.",
+	"description": "Create engineering drawings and save them as editable SVGs.",
 	"display": "standalone",
 	"name": "eng-draw",
 	"start_url": ".",

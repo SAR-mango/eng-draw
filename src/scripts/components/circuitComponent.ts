@@ -490,17 +490,6 @@ export abstract class CircuitComponent {
 		}
 		return saveObject
 	}
-	/**
-	 * convert this component into a draw command for CircuiTikz
-	 */
-	public abstract toTikzString(): string
-
-	/**
-	 * Override this in subclasses if it should provide a way of building (parts of) a tikz node or path command (remember to always call the superclass via super.buildTikzCommand)
-	 * @param command an object representing the components of a tikz command
-	 * @param contextData the context needed to build (parts of) the command
-	 */
-	protected buildTikzCommand(command: {}): void {}
 
 	/**
 	 * convert this component to be used with the svg export, i.e. clones the visualization and handles all use elements. override this to add custom functionality like removing additional elements.
@@ -696,15 +685,5 @@ export abstract class CircuitComponent {
 	/**
 	 * Called by ComponentPlacer after {@link placeStep}==true to clean up the component placement. Also instantly finishes the placement when called
 	 */
-	public abstract placeFinish(): void // call this to force the placement to finish
-
-	/**
-	 * Returns the list of TikZ libraries which are required for this component to work. This is used to automatically include the libraries in the generated code.
-	 *
-	 * Override this to add libraries
-	 * @returns a list of tikz library names (strings)
-	 */
-	public requiredTikzLibraries(): string[] {
-		return []
-	}
+	public abstract placeFinish(): void
 }

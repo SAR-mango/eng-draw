@@ -5,7 +5,6 @@ import {
 	SelectionMode,
 	SaveFileFormat,
 	currentSaveVersion,
-	GlobalTikzSettings,
 	EnvironmentVariableController,
 } from "../internal"
 

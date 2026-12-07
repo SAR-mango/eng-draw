@@ -99,12 +99,12 @@ test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt stroke
 	}
 })
 
-test("IEEE 2-input pins use CircuiTikZ spacing; sequential terminals stay at ±3g", () => {
+test("IEEE 2-input pins use uniform grid spacing; sequential terminals stay at ±3g", () => {
 	const pin = (name, id) => shapes[name].variants[0].pins.find((item) => item.name === id)
 	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
 	near(Number(pin("ieeestd and port", "in 1").x), -2 * step, "and in")
-	near(Number(pin("ieeestd and port", "in 1").y), -step / 2, "and in y")
-	near(Number(pin("ieeestd and port", "in 2").y) - Number(pin("ieeestd and port", "in 1").y), step, "and spacing")
+	near(Number(pin("ieeestd and port", "in 1").y), -step, "and in y")
+	near(Number(pin("ieeestd and port", "in 2").y) - Number(pin("ieeestd and port", "in 1").y), 2 * step, "and spacing")
 	near(Number(pin("ieeestd and port", "out").x), 2 * step, "and out")
 	near(Number(pin("ieeestd nand port", "out").x), 2 * step, "nand out")
 	near(Number(pin("ieeestd buffer port", "in").x), -2 * step, "buffer in")
@@ -212,7 +212,8 @@ print(json.dumps(out))
 		{ encoding: "utf8" }
 	)
 	for (const item of JSON.parse(xml)) {
-		assert.ok(item.segs.length >= 2, item.for)
+		assert.ok(item.segs.length >= 1, item.for)
+		assert.ok(Math.abs(item.cx + item.r - 2 * step) < 1e-6, item.for)
 		for (const [a, b] of item.segs) {
 			const lo = Math.min(a, b)
 			const hi = Math.max(a, b)

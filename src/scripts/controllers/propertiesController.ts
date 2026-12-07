@@ -35,6 +35,12 @@ export enum PropertyCategories {
 }
 
 export class PropertiesCollection extends Map<PropertyCategories, EditableProperty<any>[]> {
+	public showLabelSettings(category: PropertyCategories, label: EditableProperty<string>) {
+		for (const property of this.get(category) ?? []) {
+			if (property !== label && !(property instanceof SectionHeaderProperty)) property.hidden = !label.value
+		}
+	}
+
 	public add(category: PropertyCategories, property: EditableProperty<any>) {
 		if (this.has(category)) {
 			this.get(category).push(property)
@@ -263,7 +269,7 @@ export class PropertyController {
 
 		this.propertiesEntries.append(...rows)
 		this.appendEntries(
-			this.collectOverlapping(this.leafComponents(components)).map((property) => property.getHTMLElement())
+			this.collectOverlapping(GroupComponent.leaves(components)).map((property) => property.getHTMLElement())
 		)
 	}
 
@@ -273,15 +279,9 @@ export class PropertyController {
 		this.appendEntries(component.properties.sorted().map((property) => property.getHTMLElement()))
 		if (component instanceof GroupComponent) {
 			this.appendEntries(
-				this.collectOverlapping(this.leafComponents([component])).map((property) => property.getHTMLElement())
+				this.collectOverlapping(GroupComponent.leaves([component])).map((property) => property.getHTMLElement())
 			)
 		}
-	}
-
-	private leafComponents(components: CircuitComponent[]): CircuitComponent[] {
-		return components.flatMap((component) =>
-			component instanceof GroupComponent ? this.leafComponents(component.groupedComponents) : [component]
-		)
 	}
 
 	private collectOverlapping(components: CircuitComponent[]): EditableProperty<any>[] {

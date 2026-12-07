@@ -10,7 +10,6 @@ import {
 	PropertyCategories,
 	SectionHeaderProperty,
 	SliderProperty,
-	CircuitikzTo,
 	approxCompare,
 	interpolate,
 	BooleanProperty,
@@ -101,12 +100,15 @@ export function Currentable<TBase extends AbstractConstructor<PathComponent>>(Ba
 			)
 			this.currentDistance.addChangeListener((ev) => this.updateCurrentRender())
 			this.properties.add(PropertyCategories.current, this.currentDistance)
+			this.properties.showLabelSettings(PropertyCategories.current, this.currentLabel)
 		}
 
 		protected generateCurrentRender(): void {
+			this.properties.showLabelSettings(PropertyCategories.current, this.currentLabel)
 			this.currentLabelRendering = generateLabelRender(this.currentLabelRendering, this.currentLabel)
 			this.currentLabelRendering.fill(defaultStroke)
 
+			this.currentRendering?.remove()
 			this.currentRendering = new SVG.G()
 			this.currentRendering.add(this.currentLabelRendering)
 			this.visualization.add(this.currentRendering)
@@ -235,65 +237,6 @@ export function Currentable<TBase extends AbstractConstructor<PathComponent>>(Ba
 					this.currentLabelPosition.value = true
 				}
 				this.generateCurrentRender()
-			}
-		}
-
-		protected buildTikzCurrent(to: CircuitikzTo): void {
-			if (this.currentLabel.value != "") {
-				const options = to.options
-
-				// init default values
-				let directionBackwards = this.defaultDirectionIsBackwards
-				let positionStart = this.defaultPositionIsAtStart
-				let labelPositionBelow = this.currentLabelPosition.value
-
-				// overwrite default values for position and direction if set explicitly
-				if (this.currentPosition.value != null) {
-					positionStart = this.currentPosition.value
-				}
-				if (this.currentDirection.value != null) {
-					directionBackwards = this.currentDirection.value
-				}
-
-				let currentString = "i"
-				let labelPosString = labelPositionBelow ? "_" : "^"
-				let dirString = directionBackwards ? "<" : ">"
-
-				if (
-					positionStart == this.defaultPositionIsAtStart &&
-					directionBackwards == this.defaultDirectionIsBackwards
-				) {
-					// only the label is required if both the direction and the position are default
-					if (!labelPositionBelow) {
-						// if the label position is default above, the label is also not required
-						labelPosString = ""
-					}
-					currentString += labelPosString
-				} else {
-					// the direction and the label position are required with their order being determined by position
-
-					if (
-						!labelPositionBelow &&
-						directionBackwards == positionStart &&
-						positionStart == this.defaultPositionIsAtStart
-					) {
-						// exception: the label position is not required if the label position is default above and the direction is the same as the position
-						labelPosString = ""
-					}
-
-					if (positionStart) {
-						currentString += dirString + labelPosString
-					} else {
-						currentString += labelPosString + dirString
-					}
-				}
-
-				currentString += "=$" + this.currentLabel.value + "$"
-				options.push(currentString)
-
-				if (this.currentDistance.value.value != 0.5) {
-					options.push("current/distance=" + this.currentDistance.value.value.toString())
-				}
 			}
 		}
 	}

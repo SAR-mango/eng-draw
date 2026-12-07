@@ -22,7 +22,6 @@ import {
 	StrokeInfo,
 	TextAreaProperty,
 	themeInkColor,
-	TikzPathCommand,
 } from "../internal"
 import {
 	LabelSlot,
@@ -31,8 +30,6 @@ import {
 	piecesPathData,
 	SegmentLabels,
 	SegmentLabelSave,
-	tikzPolyline,
-	tikzSegmentLabel,
 	VerticalLabelOrientation,
 } from "../utils/segmentLabels"
 import {
@@ -249,8 +246,7 @@ export class WireComponent extends Strokable(PathComponent) {
 		this.segmentLabels = new SegmentLabels(this.visualization as SVG.G, {
 			redraw: () => this.update(),
 			labelStyle: () => this.labelTextStyle(),
-			verticalOrientation: () =>
-				(this.verticalLabelProperty?.value?.key ?? "normal") as VerticalLabelOrientation,
+			verticalOrientation: () => (this.verticalLabelProperty?.value?.key ?? "normal") as VerticalLabelOrientation,
 			labelsChanged: () => this.syncLabelControls(),
 		})
 
@@ -478,7 +474,8 @@ export class WireComponent extends Strokable(PathComponent) {
 		// earlier drag: its middle corner keeps its place as a fraction of the way between the ends (halfway after a
 		// first drag), with each end leg at least a stub long. A fixed middle corner let a moving end run back past
 		// it, over the object, and then counted that corner as attached to the object.
-		const jogAxis = keepEndAxes && startAxis && startAxis === endAxis ? this.middleJogAxis(touched, kinds, startAxis) : null
+		const jogAxis =
+			keepEndAxes && startAxis && startAxis === endAxis ? this.middleJogAxis(touched, kinds, startAxis) : null
 		if (jogAxis) {
 			const ends: XY[] = [startPoints[0], startPoints[2]]
 			const endPlan: WireNodeDragPlan = {
@@ -750,7 +747,10 @@ export class WireComponent extends Strokable(PathComponent) {
 					// change the wire direction if necessary
 					if (index > 0) {
 						// from the last point to this point
-						dirs[index - 1] = this.directionVecFromPos(pos.sub(this.referencePoints[index - 1]), dirs[index - 1])
+						dirs[index - 1] = this.directionVecFromPos(
+							pos.sub(this.referencePoints[index - 1]),
+							dirs[index - 1]
+						)
 						this.wireDirections[index - 1] = this.wireDirectionFromDirectionVec(dirs[index - 1], ev)
 					}
 					if (index < this.adjustmentPoints.length - 1) {
@@ -1169,42 +1169,6 @@ export class WireComponent extends Strokable(PathComponent) {
 		return new WireComponent(!!saveObject.onlyStraight)
 	}
 
-	protected buildTikzCommand(command: TikzPathCommand): void {
-		super.buildTikzCommand(command)
-
-		let arrowOptions: string[] = []
-		if (this.arrowStartOn.value) {
-			arrowOptions.push(stealthArrow.tikz)
-			arrowOptions.push("-")
-		}
-		if (this.arrowEndOn.value) {
-			if (arrowOptions.length == 0) {
-				arrowOptions.push("-")
-			}
-			arrowOptions.push(stealthArrow.tikz)
-		}
-		if (arrowOptions.length > 0) {
-			command.options.push(arrowOptions.join(""))
-		}
-
-		let pointArray = this.referencePoints.map((point) => point)
-		for (let index = 0; index < this.wireDirections.length; index++) {
-			const previousPoint = pointArray[index]
-			const point = pointArray[index + 1]
-			let dir = this.wireDirections[index]
-			if (dir == WireDirection.HV && previousPoint.y == point.y) {
-				dir = WireDirection.Straight
-			}
-			if (dir == WireDirection.VH && previousPoint.x == point.x) {
-				dir = WireDirection.Straight
-			}
-			if (!dir) {
-				dir = WireDirection.Straight
-			}
-			command.connectors.push(dir)
-		}
-	}
-
 	public copyForPlacement(): WireComponent {
 		return new WireComponent(this.onlyStraight, this.defaultArrowHead)
 	}
@@ -1245,46 +1209,6 @@ export class WireComponent extends Strokable(PathComponent) {
 		this.selectAlone()
 		this.update()
 		return this.segmentLabels.editEdge(edge)
-	}
-
-	public toTikzString(): string {
-		if (!this.segmentLabels.hasText()) {
-			return super.toTikzString()
-		}
-		const drawn = this.drawnPointsWithSegments()
-		const { gaps, labels } = this.segmentLabels.exportLayout(
-			drawn.points,
-			false,
-			(edge) => drawn.edgeSegments[edge] ?? -1
-		)
-		if (labels.length == 0) {
-			return super.toTikzString()
-		}
-		const command: TikzPathCommand = {
-			options: [],
-			additionalNodes: [],
-			connectors: [],
-			coordinates: [],
-		}
-		this.buildTikzCommand(command)
-		const style = command.options.filter((option) => !option.includes("stealth"))
-		const start = drawn.points[0]
-		const end = drawn.points[drawn.points.length - 1]
-		const pieces = outlinePieces(drawn.points, false, gaps)
-		const lines = pieces.map((piece, index) => {
-			const options = style.slice()
-			const startArrow = index == 0 && this.arrowStartOn.value && piece[0].x == start.x && piece[0].y == start.y
-			const endArrow =
-				index == pieces.length - 1 && this.arrowEndOn.value && piece.at(-1).x == end.x && piece.at(-1).y == end.y
-			if (startArrow || endArrow) {
-				options.push((startArrow ? "stealth" : "") + "-" + (endArrow ? "stealth" : ""))
-			}
-			return tikzPolyline(piece, options)
-		})
-		for (const label of labels) {
-			lines.push(tikzSegmentLabel(label.center, label.text, this.labelColorString(), label.turn))
-		}
-		return lines.join("\n")
 	}
 
 	public remove(): void {

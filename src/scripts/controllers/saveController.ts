@@ -7,7 +7,7 @@ import {
 	CircuitComponent,
 	SelectionMode,
 	MainController,
-	GlobalTikzSettings,
+	DrawingSettings,
 	EnvironmentVariableController,
 	invertMonochromeColorsInJson,
 } from "../internal"
@@ -32,13 +32,13 @@ export let currentSaveVersion = "0.1"
 
 export type SaveFileFormat = {
 	version: string
-	tikzSettings: GlobalTikzSettings
+	tikzSettings: DrawingSettings
 	components: ComponentSaveObject[]
 }
 
 export let emtpySaveState: SaveFileFormat = {
 	version: currentSaveVersion,
-	tikzSettings: {} as GlobalTikzSettings,
+	tikzSettings: {} as DrawingSettings,
 	components: [],
 }
 
@@ -202,10 +202,7 @@ export class SaveController {
 		} else {
 			this.currentlyLoadedSaveVersion = saveFile.version
 
-			if (saveFile.tikzSettings) {
-				// check if tikzSettings are present and load them
-				EnvironmentVariableController.instance.fromJson(saveFile.tikzSettings)
-			}
+			EnvironmentVariableController.instance.fromJson(saveFile.tikzSettings)
 
 			for (const component of saveFile.components) {
 				let c = SaveController.fromJson(component)

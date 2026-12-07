@@ -8,9 +8,8 @@ import {
 	ShapeSaveObject,
 	SnapPoint,
 	strokeStyleChoices,
-	TikzNodeCommand,
 } from "../internal"
-import { rectRectIntersection, roundTikz } from "../utils/selectionHelper"
+import { rectRectIntersection } from "../utils/selectionHelper"
 import { contactOutline, ContactOutline, XY } from "../snapDrag/connectedNodeMath"
 
 // the text fields are shared with ellipses and live in ShapeSaveObject
@@ -154,24 +153,6 @@ export class RectangleComponent extends ShapeComponent {
 
 			this.update()
 		}
-	}
-
-	protected buildTikzCommand(command: TikzNodeCommand): void {
-		command.options.push("shape=rectangle")
-		super.buildTikzCommand(command)
-
-		let strokeWidth = this.strokeInfo.width.convertToUnit("px").value
-
-		command.options.push(
-			"minimum width=" +
-				roundTikz(new SVG.Number(this.size.x - strokeWidth, "px").convertToUnit("cm").value) +
-				"cm"
-		)
-		command.options.push(
-			"minimum height=" +
-				roundTikz(new SVG.Number(this.size.y - strokeWidth, "px").convertToUnit("cm").value) +
-				"cm"
-		)
 	}
 
 	public copyForPlacement(): CircuitComponent {

@@ -31,9 +31,7 @@ export const ieeeGateInputChoices: { key: string; name: string }[] = Array.from(
 export const ieeeGatePinX = 2 * gridStep
 export const ieeeGateBubbleR = 0.2 * gridStep
 const andLeft = -1.25 * gridStep
-const andJoin = 0.25 * gridStep
-const andRx = gridStep
-const andRight = andJoin + andRx
+const andRight = -andLeft
 const bufLeft = -1.1 * gridStep
 const bufTip = 1.1 * gridStep
 const bufHalf = 1.25 * gridStep
@@ -97,13 +95,10 @@ export function clampIeeeGateInputs(count: number): number {
 	return Math.min(ieeeGateInputMax, Math.max(ieeeGateInputMin, Math.round(count)))
 }
 
-/** Keep inputs symmetric and on-grid, leaving the center free for even input counts. */
+/** A two-step pitch puts the midpoint and every terminal on the grid for either parity. */
 export function ieeeGateInputYs(inputs: number): number[] {
 	const n = clampIeeeGateInputs(inputs)
-	return Array.from({ length: n }, (_, index) => {
-		const offset = index - Math.floor(n / 2)
-		return (n % 2 === 0 && offset >= 0 ? offset + 1 : offset) * gridStep
-	})
+	return Array.from({ length: n }, (_, index) => (2 * index - (n - 1)) * gridStep)
 }
 
 export function ieeeGateHalfHeight(inputs: number): number {
@@ -225,31 +220,25 @@ function xorLeftX(halfHeight: number, y: number): number {
 	return cubicXAtY(x, H, cx, orUnit.cBackY * H, cx, -orUnit.cBackY * H, x, -H, y)
 }
 
-function andBodyPath(halfHeight: number): string {
-	return [
-		`M${fmt(andLeft)} ${fmt(-halfHeight)}`,
-		`H${fmt(andJoin)}`,
-		`A${fmt(andRx)} ${fmt(halfHeight)} 0 0 1 ${fmt(andJoin)} ${fmt(halfHeight)}`,
-		`H${fmt(andLeft)}`,
-		"Z",
-	].join("")
+function andBodyPath(halfHeight: number, scaleX: number): string {
+	const left = fmt(andLeft * scaleX)
+	return `M${left} ${fmt(-halfHeight)}A${fmt((andRight - andLeft) * scaleX)} ${fmt(halfHeight)} 0 0 1 ${left} ${fmt(halfHeight)}Z`
 }
 
-function bubbleCx(bodyRight: number): number {
-	return bodyRight + 2 * ieeeGateBubbleR
+/** The outer rim is the wire terminal. Trim the lead to the opposite rim. */
+function terminal(bodyX: number, pinX: number, y: number, inverted: boolean): string {
+	const direction = Math.sign(pinX - bodyX)
+	const end = inverted ? pinX - direction * 2 * ieeeGateBubbleR : pinX
+	const lead = `<path fill="none" d="M${fmt(end)} ${fmt(y)}H${fmt(bodyX)}"/>`
+	if (!inverted) return lead
+	return (
+		lead +
+		`<circle class="fillable" fill="white" cx="${fmt(pinX - direction * ieeeGateBubbleR)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"/>`
+	)
 }
 
-function outputParts(bodyRight: number, inverted: boolean, pinX = ieeeGatePinX): string[] {
-	if (!inverted) {
-		return [`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(pinX)}"/>`]
-	}
-	const cx = bubbleCx(bodyRight)
-	const left = cx - ieeeGateBubbleR
-	const right = cx + ieeeGateBubbleR
-	return [
-		`<path fill="none" d="M${fmt(bodyRight)} 0H${fmt(left)}M${fmt(right)} 0H${fmt(pinX)}"/>`,
-		`<circle class="fillable" fill="currentFill" cx="${fmt(cx)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`,
-	]
+export function isDigitalGate(name: string): boolean {
+	return isMultiInputIeeeGate(name) || name === "ieeestd buffer port" || name === "ieeestd not port"
 }
 
 function hitRect(viewBox: IeeeGateLayout["viewBox"]): string {
@@ -270,7 +259,14 @@ function boxFor(halfHeight: number, pinX = ieeeGatePinX): IeeeGateLayout["viewBo
 	}
 }
 
-export function ieeeGateLayout(tikzName: string, inputs: number, schmitt = false): IeeeGateLayout | null {
+export function ieeeGateLayout(
+	tikzName: string,
+	inputs: number,
+	schmitt = false,
+	toggled: readonly string[] = []
+): IeeeGateLayout | null {
+	if (tikzName === "ieeestd buffer port" || tikzName === "ieeestd not port")
+		return ieeeBufferNotLayout(tikzName === "ieeestd not port", schmitt, toggled)
 	const kind = ieeeGateKind(tikzName)
 	if (!kind) return null
 	const n = clampIeeeGateInputs(inputs)
@@ -279,27 +275,30 @@ export function ieeeGateLayout(tikzName: string, inputs: number, schmitt = false
 	const inverted = kind === "nand" || kind === "nor" || kind === "xnor"
 	const orLike = kind === "or" || kind === "nor" || kind === "xor" || kind === "xnor"
 	const xorLike = kind === "xor" || kind === "xnor"
-	const scaleX = orLike ? Math.sqrt(halfHeight / (1.5 * gridStep)) : 1
-	const bodyRight = orLike ? orX(orUnit.tip) * scaleX : andRight
-	const pinX = orLike ? Math.ceil((bodyRight + 3 * ieeeGateBubbleR) / gridStep) * gridStep : ieeeGatePinX
+	const scaleX = halfHeight / (1.5 * gridStep)
+	const bodyRight = orLike ? orX(orUnit.tip) * scaleX : andRight * scaleX
+	const pinX = Math.ceil((bodyRight + 2 * ieeeGateBubbleR) / gridStep) * gridStep
 	const attachX = (y: number) =>
 		xorLike ? xorLeftX(halfHeight, y) * scaleX
 		: orLike ? orLeftX(halfHeight, y) * scaleX
-		: andLeft
+		: andLeft * scaleX
 
 	const parts: string[] = []
 	if (orLike) {
-		parts.push(`<path class="fillable" fill="currentFill" d="${orBodyPath(halfHeight, scaleX)}"/>`)
+		parts.push(`<path class="fillable" fill="white" d="${orBodyPath(halfHeight, scaleX)}"/>`)
 	} else {
-		parts.push(`<path class="fillable" fill="currentFill" d="${andBodyPath(halfHeight)}"/>`)
+		parts.push(`<path class="fillable" fill="white" d="${andBodyPath(halfHeight, scaleX)}"/>`)
 	}
 	if (xorLike) {
 		parts.push(`<path fill="none" d="${xorBarPath(halfHeight, scaleX)}"/>`)
 	}
-	parts.push(`<path fill="none" d="${ys.map((y) => `M${fmt(-pinX)} ${fmt(y)}H${fmt(attachX(y))}`).join("")}"/>`)
-	parts.push(...outputParts(bodyRight, inverted, pinX))
+	ys.forEach((y, i) => parts.push(terminal(attachX(y), -pinX, y, toggled.includes(`in ${i + 1}`))))
+	parts.push(terminal(bodyRight, pinX, 0, inverted !== toggled.includes("out")))
 	if (schmitt) {
-		parts.push(`<path data-schmitt="true" fill="none" d="${schmittPath}"/>`)
+		const center = (attachX(0) + bodyRight) / 2
+		parts.push(
+			`<path data-schmitt="true" transform="translate(${fmt(center + 2.6)} 0)" fill="none" d="${schmittPath}"/>`
+		)
 	}
 
 	const viewBox = boxFor(halfHeight, pinX)
@@ -322,11 +321,15 @@ export function ieeeGateLayout(tikzName: string, inputs: number, schmitt = false
 	}
 }
 
-export function ieeeBufferNotLayout(inverted: boolean, schmitt = false): IeeeGateLayout {
+export function ieeeBufferNotLayout(
+	inverted: boolean,
+	schmitt = false,
+	toggled: readonly string[] = []
+): IeeeGateLayout {
 	const parts = [
-		`<path class="fillable" fill="currentFill" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(bufTip)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
-		`<path fill="none" d="M${fmt(-ieeeGatePinX)} 0H${fmt(bufLeft)}"/>`,
-		...outputParts(bufTip, inverted),
+		`<path class="fillable" fill="white" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(bufTip)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
+		terminal(bufLeft, -ieeeGatePinX, 0, toggled.includes("in")),
+		terminal(bufTip, ieeeGatePinX, 0, inverted !== toggled.includes("out")),
 	]
 	if (schmitt) {
 		parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)

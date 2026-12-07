@@ -1,5 +1,5 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { Button as _bootstrapButton, Collapse as _bootstrapCollapse, Dropdown, Tooltip, Modal } from "bootstrap"
+import { Dropdown, Tooltip } from "bootstrap"
 import "../utils/impSVGNumber"
 import { waitForElementLoaded } from "../utils/domWatcher"
 import { setUpAboutCard } from "../utils/aboutCard"
@@ -33,7 +33,6 @@ import {
 	memorySizeOf,
 	SaveFileFormat,
 	emtpySaveState,
-	currentSaveVersion,
 	loadTextConverter,
 	TextProperty,
 	PropertyEditorController,
@@ -1084,7 +1083,7 @@ export class MainController {
 	private renderLibraryIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol) {
 		const gate = ieeeGateLayout(symbol.tikzName, 2)
 		if (gate) {
-			svgIcon.node.innerHTML = gate.svg.replaceAll("currentFill", defaultFill)
+			svgIcon.node.innerHTML = gate.svg
 			svgIcon.node.style.color = defaultStroke
 			svgIcon.viewbox(gate.viewBox.x, gate.viewBox.y, gate.viewBox.w, gate.viewBox.h)
 			svgIcon.size(gate.viewBox.w * uiScale, gate.viewBox.h * uiScale)

@@ -13,7 +13,6 @@ import {
 	SnappingInfo,
 	themeInkColor,
 	SnapPoint,
-	TikzNodeCommand,
 } from "../internal"
 import { rotationHandleSVG } from "../utils/selectionHelper"
 
@@ -128,10 +127,7 @@ export class ScissorsComponent extends NodeComponent {
 
 	protected recalculateSelectionVisuals(): void {
 		if (this.selectionElement) {
-			this.selectionElement
-				.size(this.size.x, this.size.y)
-				.move(0, 0)
-				.transform(this.getTransformMatrix())
+			this.selectionElement.size(this.size.x, this.size.y).move(0, 0).transform(this.getTransformMatrix())
 		}
 	}
 
@@ -212,35 +208,6 @@ export class ScissorsComponent extends NodeComponent {
 
 	public static fromJson(_saveObject: ScissorsSaveObject): ScissorsComponent {
 		return new ScissorsComponent()
-	}
-
-	protected buildTikzCommand(command: TikzNodeCommand): void {
-		super.buildTikzCommand(command)
-		command.options = command.options.filter(
-			(option) => !option.startsWith("xscale=") && !option.startsWith("yscale=")
-		)
-		const scaleX = this.scaleState.x * SCISSORS_GEOMETRY_SCALE
-		const scaleY = this.scaleState.y * SCISSORS_GEOMETRY_SCALE
-		if (scaleX != 1) {
-			command.options.push("xscale=" + scaleX)
-		}
-		if (scaleY != 1) {
-			command.options.push("yscale=" + scaleY)
-		}
-		command.options.push("inner sep=0")
-		const color = this.fillColorProperty.value ? this.fillColorProperty.value.toTikzString() : "white"
-		const shiftX = (-SCISSORS_VIEWBOX.w / 2).toFixed(2)
-		const shiftY = (SCISSORS_VIEWBOX.h / 2).toFixed(2)
-		command.content =
-			"\\tikz{\\fill[even odd rule, fill=" +
-			color +
-			", yscale=-1, shift={(" +
-			shiftX +
-			"pt," +
-			shiftY +
-			"pt)}] svg {" +
-			SCISSORS_PATH +
-			"};}"
 	}
 
 	public copyForPlacement(): CircuitComponent {

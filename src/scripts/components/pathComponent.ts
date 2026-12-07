@@ -1,20 +1,12 @@
 import * as SVG from "@svgdotjs/svg.js"
 import {
 	AdjustDragHandler,
-	buildTikzStringFromPathCommand,
 	CircuitComponent,
 	ComponentSaveObject,
 	MainController,
 	SnapCursorController,
-	TikzPathCommand,
 } from "../internal"
-import {
-	ConnectedNodeDrag,
-	ConnectionContacts,
-	hasContacts,
-	planPathNodeDrag,
-	XY,
-} from "../snapDrag/connectedNodeMath"
+import { ConnectedNodeDrag, ConnectionContacts, hasContacts, planPathNodeDrag, XY } from "../snapDrag/connectedNodeMath"
 import { resizeSVG } from "../utils/selectionHelper"
 
 export type PathSaveObject = ComponentSaveObject & {
@@ -246,22 +238,5 @@ export abstract class PathComponent extends CircuitComponent {
 		}
 		this.finishedPlacing = true
 		this.update()
-	}
-
-	public toTikzString(): string {
-		let command: TikzPathCommand = {
-			options: [],
-			additionalNodes: [],
-			connectors: [],
-			coordinates: [],
-		}
-		this.buildTikzCommand(command)
-		return buildTikzStringFromPathCommand(command)
-	}
-
-	protected buildTikzCommand(command: TikzPathCommand): void {
-		super.buildTikzCommand(command)
-
-		command.coordinates.push(...this.referencePoints)
 	}
 }

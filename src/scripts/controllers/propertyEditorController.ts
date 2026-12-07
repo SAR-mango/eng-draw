@@ -50,13 +50,6 @@ function isValueProperty(property: EditableProperty<any>) {
 	)
 }
 
-/** The components of the drawing or the selection, with each group replaced by the components in it. */
-function leaves(components: CircuitComponent[]): CircuitComponent[] {
-	return components.flatMap((component) =>
-		component instanceof GroupComponent ? leaves(component.groupedComponents) : [component]
-	)
-}
-
 /** Whether a setting counts for this component: a text or label setting only while that text or label exists. */
 function applies(component: CircuitComponent, id: string): boolean {
 	const content = contentIdFor(id)
@@ -171,7 +164,7 @@ export class PropertyEditorController {
 		const roots = selected.length ? selected : MainController.instance.circuitComponents
 		return {
 			selection: selected.length > 0,
-			components: leaves(roots).filter((component) => component.isPlaced),
+			components: GroupComponent.leaves(roots).filter((component) => component.isPlaced),
 		}
 	}
 

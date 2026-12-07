@@ -1,7 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
 import {
 	BooleanProperty,
-	buildTikzStringFromNodeCommand,
 	CanvasController,
 	ChoiceEntry,
 	ChoiceProperty,
@@ -28,12 +27,15 @@ import {
 	SnappingInfo,
 	SnapPoint,
 	SymbolOption,
-	TikzNodeCommand,
 	Variant,
 	familyChoiceForTikz,
 	familyForTikz,
 	FamilyChoice,
 	isMultiInputIeeeGate,
+	isDigitalGate,
+	ieeeGateBubbleR,
+	gridStep,
+	pickerDisplayName,
 	ieeeGateInputChoices,
 	ieeeGateLayout,
 	clampIeeeGateInputs,
@@ -49,6 +51,7 @@ export type NodeSymbolSaveObject = NodeSaveObject & {
 	color?: string
 	corners?: Partial<JunctionCornerSigns>
 	inputs?: number
+	toggledPins?: string[]
 }
 
 /**
@@ -73,11 +76,13 @@ export class NodeSymbolComponent extends NodeComponent {
 	protected colorProperty: ColorProperty | null = null
 	private polarityMarks: SVG.Element[] = []
 	private cornerSigns: CornerSignsProperty | null = null
+	private sequentialBubbles: SVG.G | null = null
+	private toggledPins: string[] = []
 	private inputCountProperty: ChoiceProperty<ChoiceEntry> | null = null
 
 	constructor(symbol: ComponentSymbol) {
 		super()
-		this.displayName = familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
+		this.displayName = pickerDisplayName(symbol)
 		this.referenceSymbol = symbol
 
 		this.optionProperties = new Map()
@@ -137,7 +142,7 @@ export class NodeSymbolComponent extends NodeComponent {
 				this.properties.add(PropertyCategories.options, property)
 			}
 			for (const enumOption of symbol.possibleEnumOptions) {
-				let choices: ChoiceEntry[] = enumOption.selectNone ? [{ key: "-", name: "--default--" }] : []
+				let choices: ChoiceEntry[] = enumOption.selectNone ? [{ key: "-", name: "Default" }] : []
 				enumOption.options.forEach((option) => {
 					choices.push({ key: option.name, name: option.displayName ?? option.name })
 				})
@@ -168,7 +173,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (symbol.tikzName === "op amp" || isJunctionSymbol(symbol.tikzName)) {
 			this.componentVisualization.remove()
 			this.componentVisualization = this.cloneInlineSymbol(symbol.tikzName)
-		} else if (isMultiInputIeeeGate(symbol.tikzName)) {
+		} else if (isDigitalGate(symbol.tikzName)) {
 			this.componentVisualization.remove()
 			this.componentVisualization = CanvasController.instance.canvas
 				.group()
@@ -210,7 +215,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		this.updateTheme()
 
-		if (!isMultiInputIeeeGate(symbol.tikzName)) {
+		if (!isDigitalGate(symbol.tikzName)) {
 			this.snappingPoints = this.componentVariant.pins.map(
 				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 			)
@@ -247,8 +252,21 @@ export class NodeSymbolComponent extends NodeComponent {
 	private applyIeeeGateArtwork() {
 		const tikzName = this.referenceSymbol.tikzName
 		const schmitt = this.optionsFromProperties().some((option) => option.name == "schmitt")
-		const layout = ieeeGateLayout(tikzName, this.gateInputCount(), schmitt)
+		const layout = ieeeGateLayout(tikzName, this.gateInputCount(), schmitt, this.toggledPins)
 		if (!layout) return
+		const opposite = {
+			and: "NAND",
+			nand: "AND",
+			or: "NOR",
+			nor: "OR",
+			xor: "XNOR",
+			xnor: "XOR",
+			buffer: "NOT",
+			not: "Buffer",
+		}
+		this.displayName =
+			this.toggledPins.includes("out") ? opposite[layout.kind] : pickerDisplayName(this.referenceSymbol)
+		this.toggledPins = this.toggledPins.filter((name) => layout.pins.some((pin) => pin.name === name))
 		this.componentVisualization.node.innerHTML = layout.svg
 		this.componentVisualization.node.setAttribute("data-gate-inputs", String(layout.inputs))
 		this.componentVisualization.stroke({
@@ -269,13 +287,85 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 		this.referencePosition = this.componentVariant.mid
 		this.size = new SVG.Point(layout.viewBox.w, layout.viewBox.h)
-		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
+		this.defaultTextPosition = new SVG.Point(0, -layout.halfHeight)
 		for (const point of this.snappingPoints ?? []) {
 			point.show(false)
 		}
 		this.snappingPoints = this.componentVariant.pins.map(
 			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 		)
+	}
+
+	private acceptsBubbles(): boolean {
+		return isDigitalGate(this.referenceSymbol.tikzName) || this.referenceSymbol.componentClass === "flipflops"
+	}
+
+	private refreshBubbles() {
+		if (isDigitalGate(this.referenceSymbol.tikzName)) {
+			this.applyIeeeGateArtwork()
+			return
+		}
+		this.sequentialBubbles?.remove()
+		this.sequentialBubbles = null
+		const pins = this.componentVariant.pins.filter((pin) => this.toggledPins.includes(pin.name))
+		this.toggledPins = pins.map((pin) => pin.name)
+		if (!pins.length) return
+		this.sequentialBubbles = new SVG.G().attr("pointer-events", "none")
+		this.visualization.add(this.sequentialBubbles)
+		for (const { point } of pins) {
+			this.sequentialBubbles
+				.circle(2 * ieeeGateBubbleR)
+				.center(point.x - Math.sign(point.x) * ieeeGateBubbleR, point.y)
+				.fill("white")
+				.stroke({ color: "currentColor", width: strokePx })
+		}
+	}
+
+	/** A bubble dropped at a logic pin belongs to the gate, including after rotation or copying. */
+	private bubbleTarget(pos: SVG.Point) {
+		if (this.referenceSymbol.tikzName !== "inversion bubble") return null
+		let closest: { gate: NodeSymbolComponent; index: number; pin: SnapPoint } | null = null
+		let distance = gridStep / 2
+		for (const gate of MainController.instance.circuitComponents) {
+			if (!(gate instanceof NodeSymbolComponent) || !gate.acceptsBubbles()) continue
+			gate.snappingPoints.forEach((pin, index) => {
+				const d = Math.hypot(pin.x - pos.x, pin.y - pos.y)
+				if (d < distance) {
+					distance = d
+					closest = { gate, index, pin }
+				}
+			})
+		}
+		return closest
+	}
+
+	public placeMove(pos: SVG.Point) {
+		const target = this.bubbleTarget(pos)
+		if (!target) return super.placeMove(pos)
+		this.moveTo(target.pin)
+		const localPin = target.gate.componentVariant.pins[target.index]
+		const direction = Math.sign(localPin.point.x)
+		const matrix = target.gate.getTransformMatrix()
+		this.componentVisualization.transform(
+			matrix.multiply(
+				new SVG.Matrix({ translate: [localPin.point.x, localPin.point.y], scaleX: direction, origin: [0, 0] })
+			)
+		)
+	}
+
+	public placeStep(pos: SVG.Point): boolean {
+		const target = this.bubbleTarget(pos)
+		if (!target) return super.placeStep(pos)
+		const { gate, index } = target
+		const name = gate.componentVariant.pins[index].name
+		gate.toggledPins =
+			gate.toggledPins.includes(name) ?
+				gate.toggledPins.filter((pin) => pin !== name)
+			:	[...gate.toggledPins, name]
+		gate.refreshBubbles()
+		gate.update()
+		MainController.instance.removeComponent(this)
+		return true
 	}
 
 	private addFamilyProperties(symbol: ComponentSymbol) {
@@ -342,8 +432,13 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.snappingPoints = this.componentVariant.pins.map(
 			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 		)
+		if (this.sequentialBubbles) this.refreshBubbles()
 		this.update()
 		this.updateTheme()
+	}
+
+	protected labelBoundsCenter(): SVG.Point {
+		return new SVG.Point(this.componentVariant.viewBox.cx, this.componentVariant.viewBox.cy)
 	}
 
 	public resizable(resize: boolean): void {}
@@ -395,7 +490,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.componentVariant =
 			this.referenceSymbol.getVariant(this.optionsFromProperties()) ?? this.referenceSymbol.getVariant([])
 		this.referencePosition = this.componentVariant.mid
-		if (isMultiInputIeeeGate(this.referenceSymbol.tikzName)) {
+		if (isDigitalGate(this.referenceSymbol.tikzName)) {
 			this.applyIeeeGateArtwork()
 		} else if (this.componentVisualization.node.tagName.toLowerCase() === "use") {
 			this.componentVisualization.node.setAttribute("href", "#" + this.componentVariant.symbol.id())
@@ -437,6 +532,7 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.componentVisualization.fill("none")
 			this.componentVisualization.stroke(ink)
 			applyCurrentColor(this.componentVisualization, ink)
+			applyCurrentColor(this.sequentialBubbles, ink)
 		}
 	}
 
@@ -483,6 +579,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	public update() {
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
+		this.sequentialBubbles?.transform(m)
 		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
 		this._bbox = this.componentVariant.viewBox.transform(m)
 
@@ -526,9 +623,6 @@ export class NodeSymbolComponent extends NodeComponent {
 		if (this.componentVariant.options.length > 0) {
 			data.options = this.componentVariant.options.map((option) => option.displayName ?? option.name)
 		}
-		if (this.name.value) {
-			data.name = this.name.value
-		}
 		if (this.fillColorProperty?.value) {
 			data.color = this.fillColorProperty.value.toRgb()
 		} else if (this.colorProperty?.value) {
@@ -541,28 +635,8 @@ export class NodeSymbolComponent extends NodeComponent {
 			data.inputs = this.gateInputCount()
 		}
 
+		if (this.toggledPins.length) data.toggledPins = [...this.toggledPins]
 		return data
-	}
-
-	public toTikzString(): string {
-		let command: TikzNodeCommand = {
-			options: [this.referenceSymbol.tikzName],
-			additionalNodes: [],
-		}
-		this.buildTikzCommand(command)
-		return buildTikzStringFromNodeCommand(command)
-	}
-
-	protected buildTikzCommand(command: TikzNodeCommand): void {
-		command.options.push(...this.referenceSymbol.optionsToStringArray(this.optionsFromProperties()))
-		if (isMultiInputIeeeGate(this.referenceSymbol.tikzName) && this.gateInputCount() != 2) {
-			command.options.push("number inputs=" + this.gateInputCount())
-		}
-		super.buildTikzCommand(command)
-		const ink = this.fillColorProperty?.value ?? this.colorProperty?.value
-		if (ink) {
-			command.options.push("color=" + ink.toTikzString())
-		}
 	}
 
 	protected applyJson(saveObject: NodeSymbolSaveObject): void {
@@ -584,6 +658,10 @@ export class NodeSymbolComponent extends NodeComponent {
 			const entry = this.inputCountProperty.entries.find((choice) => choice.key == count)
 			if (entry) this.inputCountProperty.value = entry
 			this.applyIeeeGateArtwork()
+		}
+		if (Array.isArray(saveObject.toggledPins) && this.acceptsBubbles()) {
+			this.toggledPins = [...new Set(saveObject.toggledPins)]
+			this.refreshBubbles()
 		}
 		this.update()
 		this.updateTheme()
@@ -625,6 +703,9 @@ export class NodeSymbolComponent extends NodeComponent {
 			newComponent.inputCountProperty.value = this.inputCountProperty.value
 			newComponent.applyIeeeGateArtwork()
 		}
+		newComponent.toggledPins = [...this.toggledPins]
+		newComponent.setPropertiesFromOptions(this.optionsFromProperties())
+		if (newComponent.toggledPins.length) newComponent.refreshBubbles()
 		return newComponent
 	}
 }

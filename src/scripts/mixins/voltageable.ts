@@ -10,7 +10,6 @@ import {
 	PropertyCategories,
 	SectionHeaderProperty,
 	SliderProperty,
-	CircuitikzTo,
 	ChoiceProperty,
 	ChoiceEntry,
 	approxCompare,
@@ -48,10 +47,10 @@ const voltagePositionChoices: ChoiceEntry[] = [
 
 const voltageStyleChoices: ChoiceEntry[] = [
 	{ key: "", name: "default" },
-	{ key: "american", name: "american" },
-	{ key: "raised", name: "raised" },
-	{ key: "straight", name: "straight" },
-	{ key: "european", name: "european" },
+	{ key: "american", name: "Polarity signs" },
+	{ key: "raised", name: "Raised signs" },
+	{ key: "straight", name: "Straight arrow" },
+	{ key: "european", name: "Curved arrow" },
 ]
 
 const arrowStrokeWidth = 0.5
@@ -129,7 +128,7 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 			this.properties.add(PropertyCategories.voltage, this.voltageDirection)
 
 			this.voltageBumpB = new SliderProperty(
-				"Bump",
+				"Arrow curvature",
 				0,
 				5,
 				0.1,
@@ -166,12 +165,15 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 			)
 			this.voltageShift.addChangeListener((ev) => this.updateVoltageRender())
 			this.properties.add(PropertyCategories.voltage, this.voltageShift)
+			this.properties.showLabelSettings(PropertyCategories.voltage, this.voltageLabel)
 		}
 
 		protected generateVoltageRender(): void {
+			this.properties.showLabelSettings(PropertyCategories.voltage, this.voltageLabel)
 			this.voltageLabelRendering = generateLabelRender(this.voltageLabelRendering, this.voltageLabel)
 			this.voltageLabelRendering.fill(defaultStroke)
 
+			this.voltageRendering?.remove()
 			this.voltageRendering = new SVG.G()
 			this.voltageRendering.add(this.voltageLabelRendering)
 			this.visualization.add(this.voltageRendering)
@@ -599,38 +601,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 					this.voltageStyle.value = voltageStyleChoices.find((value) => value.key == saveObject.voltage.style)
 				}
 				this.generateVoltageRender()
-			}
-		}
-
-		protected buildTikzVoltage(to: CircuitikzTo): void {
-			if (this.voltageLabel.value != "") {
-				const options = to.options
-
-				let voltageString = "v"
-				if (this.voltagePosition.value.key != voltagePositionChoices[0].key) {
-					voltageString += this.voltagePosition.value.key
-				}
-				if (this.voltageDirection.value.key != voltageDirectionChoices[0].key) {
-					voltageString += this.voltageDirection.value.key
-				}
-				voltageString += "=$" + this.voltageLabel.value + "$"
-				options.push(voltageString)
-
-				if (this.voltageDistanceFromNode.value.value != 0.5) {
-					options.push("voltage/distance from node=" + this.voltageDistanceFromNode.value.value.toString())
-				}
-
-				if (this.voltageBumpB.value.value != 1.5) {
-					options.push("voltage/bump b=" + this.voltageBumpB.value.value.toString())
-				}
-
-				if (this.voltageShift.value.value != 0) {
-					options.push("voltage/shift=" + this.voltageShift.value.value.toString())
-				}
-
-				if (this.voltageStyle.value.key != voltageStyleChoices[0].key) {
-					options.push("voltage=" + this.voltageStyle.value.key)
-				}
 			}
 		}
 	}

@@ -47,15 +47,17 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 ## Current status
 
-The light-only engineering editor preserves editable SVG compatibility and legacy symbol definitions. Its library is a toolbar transistor dropdown with Passive, Active, Digital, Sources/wiring/switches, and RF flyouts; Junction is a separate toolbar tool. Digital gates use IEEE styling and adjustable input counts; flip-flop and latch types and Schmitt options are available. NPN/PNP use compact CircuiTikZ styling. Detailed symbol dimensions and behavior are in the implementation, tests, and Git history.
+The light-only engineering editor preserves editable SVG compatibility and legacy symbol definitions. Its library is a toolbar transistor dropdown with Passive, Active, Digital, Sources/wiring/switches, and RF flyouts; Junction is a separate toolbar tool. Digital gates use a two-grid-step input pitch, continuous AND/NAND arcs, and pin-attached inversion bubbles; flip-flop and latch types and Schmitt options are available. NPN/PNP use compact CircuiTikZ styling. Detailed symbol dimensions and behavior are in the implementation, tests, and Git history.
 
-The latest application validation passed production build, typecheck, 122 unit tests, picker review (42 uncropped previews), and Chromium drawing/export checks.
+The latest application validation passed production build, typecheck, 122 unit tests, picker review (43 uncropped previews), and Chromium drawing/export checks.
 
 ## Remaining work and next step
 
-User review is pending for the updated gate shapes and sequential symbols. Use `--picker` to inspect flyouts and rectangle/ellipse defaults, and `npm run test:browser` for drawing and export checks. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
+User review is pending for gate shapes, inversion bubbles, and the smaller component labels. Older multi-input gate pins can move when reopened; check wires on those gates. Use `--picker` to inspect flyouts and rectangle/ellipse defaults, and `--gates` for digital placement and labels in the Chromium harness. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-06: Rebuilt AND/NAND with continuous arcs, set a uniform two-step pin pitch for 2–8 inputs, and added Digital inversion bubbles that attach to logic and sequential pins or stand alone. Set component math labels to 7 pt, added numbered reference labels for common path symbols, simplified endpoint and label options, and removed unused TikZ export builders. Build, typecheck, all 122 tests, Chromium drawing/export, 43 picker previews, and focused gate/bubble/label round trips passed, including placement on a rotated flip-flop. The local editor was rebuilt and restarted on port 8080. Older multi-input gates may require wire adjustments. Next: user visual review.
 
 - 2026-12-06: Condensed repository instructions and historical entries to leave room under the project instruction limit. Preserved the full previous log in Git at `4a17e83` (`git show 4a17e83:AGENTS.md`). Validation: checked file sizes, historical retrieval, and `git diff --check`; `./eng-draw` built and served successfully. Application tests were not run for this documentation change. Remaining: gate and sequential-symbol visual review and offline assets. Next: commit and push this change.
 - 2026-12-06: Matched the toolbar BJT to the NPN template, aligned multi-input gate pins to the default grid, curved and widened OR-family bodies, and corrected flip-flop clock and latch enable markings. Build, typecheck, 122 tests, 42 picker previews, Chromium drawing/save/load/export, and an eight-input OR placement passed. Existing saved gate geometry changes on reload; attached wires may need adjustment. Next: user visual review. Committed and pushed as `4a17e83`.

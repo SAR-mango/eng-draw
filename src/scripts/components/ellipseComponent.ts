@@ -8,9 +8,8 @@ import {
 	ShapeSaveObject,
 	SnapPoint,
 	TextFrame,
-	TikzNodeCommand,
 } from "../internal"
-import { pointInsideRect, roundTikz } from "../utils/selectionHelper"
+import { pointInsideRect } from "../utils/selectionHelper"
 import { contactOutline, ContactOutline, XY } from "../snapDrag/connectedNodeMath"
 
 const ellipseOutlinePoints = 128
@@ -153,34 +152,6 @@ export class EllipseComponent extends ShapeComponent {
 
 	public static fromJson(saveObject: EllipseSaveObject): EllipseComponent {
 		return new EllipseComponent()
-	}
-
-	protected buildTikzCommand(command: TikzNodeCommand): void {
-		if (this.isCircle) {
-			command.options.push("shape=circle")
-		} else {
-			command.options.push("shape=ellipse")
-		}
-		super.buildTikzCommand(command)
-
-		let strokeWidth = this.strokeInfo.width.convertToUnit("px").value
-
-		command.options.push(
-			"minimum width=" +
-				roundTikz(new SVG.Number(this.size.x - strokeWidth, "px").convertToUnit("cm").value) +
-				"cm"
-		)
-		if (!this.isCircle) {
-			command.options.push(
-				"minimum height=" +
-					roundTikz(new SVG.Number(this.size.y - strokeWidth, "px").convertToUnit("cm").value) +
-					"cm"
-			)
-		}
-	}
-
-	public requiredTikzLibraries(): string[] {
-		return this.isCircle ? [] : ["shapes.geometric"]
 	}
 
 	public isInsideSelectionRectangle(selectionRectangle: SVG.Box): boolean {

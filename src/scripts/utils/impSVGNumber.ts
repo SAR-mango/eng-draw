@@ -5,7 +5,6 @@
  */
 
 import * as SVG from "@svgdotjs/svg.js"
-import { roundTikz } from "./selectionHelper"
 
 declare module "@svgdotjs/svg.js" {
 	interface Number {
@@ -158,16 +157,8 @@ declare module "@svgdotjs/svg.js" {
 		 * @returns true if the points are equal
 		 */
 		eq(other: Point, eps?: number): boolean
-		toTikzString(noParantheses?: boolean): string
 		toSVGPathString(precision?: number): string
 		simplifyForJson(): Point
-	}
-
-	interface Color {
-		/**
-		 * convert the color to tikz format
-		 */
-		toTikzString(): string
 	}
 }
 
@@ -610,35 +601,12 @@ SVG.extend(SVG.Point, {
 		}
 		return false
 	},
-
-	/**
-	 * Formats the point for usage with (Circui)TikZ.
-	 *
-	 * Converts from px to cm and rounds to 2 digits after the decimal point.
-	 *
-	 * @this {SVG.Point}
-	 * @returns {string} the TikZ representation, e.g. "(0.1, 1.23)"
-	 */
-	toTikzString(noParantheses = false): string {
-		if (noParantheses) {
-			return `${roundTikz(this.x * unitConvertMap.px.cm)}, ${roundTikz(-this.y * unitConvertMap.px.cm)}`
-		} else {
-			return `(${roundTikz(this.x * unitConvertMap.px.cm)}, ${roundTikz(-this.y * unitConvertMap.px.cm)})`
-		}
-	},
 	toSVGPathString() {
 		return this.x + " " + this.y
 	},
 	simplifyForJson(digits: 2 | 3 | 4 | 5 = 3): SVG.Point {
 		let factor = 10 ** digits
 		return new SVG.Point(Math.round(this.x * factor) / factor, Math.round(this.y * factor) / factor)
-	},
-})
-
-SVG.extend(SVG.Color, {
-	toTikzString(): string {
-		let color: SVG.Color = this.rgb()
-		return `{rgb,255:red,${color.r.toFixed(0)};green,${color.g.toFixed(0)};blue,${color.b.toFixed(0)}}`
 	},
 })
 

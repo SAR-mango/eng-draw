@@ -248,19 +248,14 @@ export class ComponentSymbol extends SVG.Symbol {
 	 * @returns {TikZAnchor} the parsed anchor
 	 */
 	private parseAnchor(anchorElement: Element): TikZAnchor {
-		const numberRegEx = /^(\d*\.)?\d+$/ // "1", ".1", "1.1"; but not "1."
-		let anchor: TikZAnchor = {
+		const anchor: TikZAnchor = {
 			name: anchorElement.getAttribute("name") || anchorElement.getAttribute("anchorname") || undefined,
 			x: new SVG.Number(anchorElement.getAttribute("x") ?? "0"),
 			y: new SVG.Number(anchorElement.getAttribute("y") ?? "0"),
 			isDefault:
-				Boolean(anchorElement.getAttribute("isDefault")) ||
-				Boolean(anchorElement.getAttribute("isdefault")) ||
-				false,
+				(anchorElement.getAttribute("isDefault") ?? anchorElement.getAttribute("isdefault"))?.toLowerCase() ===
+				"true",
 		}
-		if (typeof anchor.x === "string" && numberRegEx.test(anchor.x)) anchor.x = new SVG.Number(anchor.x)
-		if (typeof anchor.y === "string" && numberRegEx.test(anchor.y)) anchor.y = new SVG.Number(anchor.y)
-		if (typeof anchor.isDefault !== "boolean") anchor.isDefault = anchor.isDefault === "true"
 
 		anchor.point = new SVG.Point(ensureInPx(anchor.x), ensureInPx(anchor.y))
 

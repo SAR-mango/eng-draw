@@ -19,7 +19,5 @@ test("each font and fractional point size survives an editable SVG round trip", 
 		const file = buildDrawingFile(drawing, "Font specimen", "light")
 		const markup = embedDrawing('<svg xmlns="http://www.w3.org/2000/svg"></svg>', file)
 		assert.deepEqual(readDrawingFile(markup, ownDrawingText), { svg: true, file })
-		assert.ok(font.tikz.startsWith("\\"))
-		assert.ok(!font.tikz.startsWith("\\\\"), "font selection must be a LaTeX command, not a line break")
 	}
 })

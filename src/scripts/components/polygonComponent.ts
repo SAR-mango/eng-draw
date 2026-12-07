@@ -19,7 +19,6 @@ import {
 	bboxFromPoints,
 	closestBasicDirection,
 	SelectionController,
-	TikzPathCommand,
 	SaveController,
 } from "../internal"
 import { lineRectIntersection } from "../utils/selectionHelper"
@@ -177,19 +176,6 @@ export class PolygonComponent extends PositionLabelable(Strokable(Fillable(PathC
 		}
 
 		this.labelRendering?.fill(labelColor)
-	}
-
-	protected buildTikzCommand(command: TikzPathCommand): void {
-		super.buildTikzCommand(command)
-		if (this.mathJaxLabel.value !== "" && this.textPos) {
-			command.additionalNodes.push(this.buildTikzNodeLabel(this.textPos))
-		}
-		this.referencePoints.forEach(() => command.connectors.push("--"))
-		command.coordinates.push("cycle")
-	}
-
-	public requiredTikzLibraries(): string[] {
-		return []
 	}
 
 	public isInsideSelectionRectangle(selectionRectangle: SVG.Box): boolean {
