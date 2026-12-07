@@ -6,7 +6,7 @@ import { Undo } from "../controllers/undoController"
 import { PropertyCategories } from "../controllers/propertiesController"
 import { SectionHeaderProperty } from "../properties/sectionHeaderProperty"
 import { TextAreaProperty } from "../properties/textAreaProperty"
-import { designatorPrefix, formatSiunitx, readingOrder } from "../utils/designators"
+import { annotationPrefix, formatSiunitx, readingOrder } from "../utils/designators"
 import { gridStep } from "../utils/rfGeometry"
 import { defaultStroke } from "../utils/utils"
 import { setAnnotationInstaller, type AnnotationRole } from "./annotationHooks"
@@ -47,10 +47,12 @@ export class AnnotationText extends RectangleComponent {
 		this.finishedPlacing = true
 		this.size = new SVG.Point(36, 18)
 		this.referencePosition = this.size.div(2)
-		this.strokeOpacityProperty.value = new SVG.Number(0, "%")
-		this.strokeInfo.opacity = 0
-		this.fillOpacityProperty.value = new SVG.Number(0, "%")
-		this.fillInfo.opacity = 0
+		// A fresh SVG rect paints black until a fill is written. No fill, and no stroke, until the user sets one.
+		// Opacity stays at 1 so choosing a color actually shows; a 0% opacity never reached updateTheme and left the black rect.
+		this.strokeInfo.width = new SVG.Number(0)
+		this.strokeWidthProperty.value = this.strokeInfo.width
+		this.fillInfo.color = "default"
+		this.fillInfo.opacity = 1
 		this.leader = CanvasController.instance.canvas
 			.line()
 			.stroke({
@@ -79,6 +81,7 @@ export class AnnotationText extends RectangleComponent {
 		this.leader.node.style.pointerEvents = "none"
 		this.draggable(true)
 		this.update()
+		this.updateTheme()
 		this.componentVisualization.show()
 	}
 
@@ -145,6 +148,7 @@ function worldTop(host: CircuitComponent): { cx: number; top: number; bottom: nu
 function install(host: CircuitComponent) {
 	const symbolHost = host as SymbolHost & { _annotation?: HostApi }
 	if (symbolHost._annotation) return
+	if (!annotationPrefix(symbolHost.referenceSymbol?.tikzName ?? "")) return
 	let labelBox: AnnotationText | null = null
 	let valueBox: AnnotationText | null = null
 	let syncing = false
@@ -296,11 +300,15 @@ function install(host: CircuitComponent) {
 	}
 }
 
-export function annotateSymbols(components: CircuitComponent[], mode: "rows" | "columns") {
-	const symbols = components.filter((component): component is SymbolHost => {
+function annotatable(components: CircuitComponent[]): SymbolHost[] {
+	return components.filter((component): component is SymbolHost => {
 		const symbol = (component as SymbolHost).referenceSymbol
-		return !!symbol && symbol.tikzName !== "inversion bubble" && !(component as AnnotationText).annotationRole
+		return !!symbol && !!annotationPrefix(symbol.tikzName) && !(component as AnnotationText).annotationRole
 	})
+}
+
+export function annotateSymbols(components: CircuitComponent[], mode: "rows" | "columns") {
+	const symbols = annotatable(components)
 	const ordered = readingOrder(
 		symbols.map((host) => ({ host, x: host.position.x, y: host.position.y })),
 		mode,
@@ -308,11 +316,17 @@ export function annotateSymbols(components: CircuitComponent[], mode: "rows" | "
 	)
 	const counts = new Map<string, number>()
 	for (const item of ordered) {
-		const prefix = designatorPrefix(item.host.referenceSymbol?.tikzName ?? "", item.host.displayName)
+		const prefix = annotationPrefix(item.host.referenceSymbol?.tikzName ?? "") ?? "X"
 		const index = (counts.get(prefix) ?? 0) + 1
 		counts.set(prefix, index)
 		item.host._annotation?.setText("label", `$${prefix}_{${index}}$`)
 	}
+	Undo.addState()
+}
+
+/** Remove annotation labels. Values the user typed stay. */
+export function clearAnnotations(components: CircuitComponent[]) {
+	for (const host of annotatable(components)) host._annotation?.setText("label", "")
 	Undo.addState()
 }
 

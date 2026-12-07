@@ -37,6 +37,7 @@ import {
 	TextProperty,
 	PropertyEditorController,
 	annotateDrawing,
+	clearAnnotations,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
 import { ieeeGateLayout } from "../utils/ieeeGateGeometry"
@@ -207,11 +208,26 @@ export class MainController {
 			passive: true,
 		})
 
+		const annotationModes = ["annotateRows", "annotateColumns", "annotateOff"]
+		const setAnnotationMode = (id: string) => {
+			for (const buttonId of annotationModes) {
+				const button = document.getElementById(buttonId)
+				const on = buttonId === id
+				button?.classList.toggle("active", on)
+				button?.setAttribute("aria-pressed", on ? "true" : "false")
+			}
+		}
 		document.getElementById("annotateRows")?.addEventListener("click", () => {
 			annotateDrawing("rows")
+			setAnnotationMode("annotateRows")
 		})
 		document.getElementById("annotateColumns")?.addEventListener("click", () => {
 			annotateDrawing("columns")
+			setAnnotationMode("annotateColumns")
+		})
+		document.getElementById("annotateOff")?.addEventListener("click", () => {
+			clearAnnotations(MainController.instance.circuitComponents)
+			setAnnotationMode("annotateOff")
 		})
 
 		canvasPromise.then(() => {

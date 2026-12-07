@@ -100,14 +100,17 @@ test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle",
 		buffer.pins.map((pin) => [pin.name, pin.x, pin.y]),
 		[
 			["in", -1.1 * gridStep, 0],
-			["out", 1.1 * gridStep, 0],
+			["out", -1.1 * gridStep + 3 * gridStep, 0],
 		]
 	)
-	assert.ok(!/M-18\.897/.test(buffer.svg), "buffer has no stub leads")
+	assert.ok(
+		buffer.svg.includes(`H${(-1.1 * gridStep + 3 * gridStep).toFixed(10)}`),
+		"buffer output reaches the next grid point"
+	)
 	assert.match(notGate.svg, /<circle class="fillable"/)
 	assert.match(notGate.svg, new RegExp(`r="${ieeeGateBubbleR.toFixed(10)}"`))
 	assert.equal(notGate.pins[0].x, -1.1 * gridStep)
-	assert.ok(Math.abs(notGate.pins[1].x - (1.1 * gridStep + 2 * ieeeGateBubbleR)) < 1e-8)
+	assert.ok(Math.abs(notGate.pins[1].x - (-1.1 * gridStep + 4 * gridStep)) < 1e-8)
 	assert.ok(!buffer.svg.includes("<circle"))
 })
 
@@ -126,7 +129,7 @@ test("inverted-gate output leads stop at the bubble rims", () => {
 		const pinX = layout.pins.at(-1)!.x
 		if (layout.kind === "not") {
 			assert.ok(Math.abs(cx + radius - pinX) < 1e-6, "NOT pin is the bubble rim")
-			assert.ok(Math.abs(cx - radius - 1.1 * gridStep) < 1e-6, "NOT bubble touches the tip")
+			assert.ok(cx - radius > 1.1 * gridStep, "NOT bubble sits past the tip")
 		} else {
 			assert.ok(horiz.length >= 1, layout.kind)
 			assert.ok(Math.abs(cx + radius - pinX) > 0.2 * gridStep, layout.kind)

@@ -35,7 +35,12 @@ import {
 } from "../utils/propertyCatalog"
 
 /** One property of one component, within the scope of the editor; `definition`: the list item it belongs to. */
-type Entry = { component: CircuitComponent; type: string; property: EditableProperty<any>; definition: PropertyDefinition }
+type Entry = {
+	component: CircuitComponent
+	type: string
+	property: EditableProperty<any>
+	definition: PropertyDefinition
+}
 /** Every entry of one property of the catalog (for example Stroke width) within the scope. */
 type Found = { definition: PropertyDefinition; entries: Entry[] }
 
@@ -162,9 +167,15 @@ export class PropertyEditorController {
 	private scope() {
 		const selected = SelectionController.instance.currentlySelectedComponents
 		const roots = selected.length ? selected : MainController.instance.circuitComponents
+		// Annotation text is a rectangle. In the drawing-wide list its empty fill and zero stroke
+		// showed up as extra fill rows, and "all" could paint or clear real shapes.
+		const leaves = GroupComponent.leaves(roots).filter((component) => component.isPlaced)
 		return {
 			selection: selected.length > 0,
-			components: GroupComponent.leaves(roots).filter((component) => component.isPlaced),
+			components:
+				selected.length > 0 ?
+					leaves
+				:	leaves.filter((component) => !(component as { annotationRole?: string }).annotationRole),
 		}
 	}
 
@@ -223,14 +234,19 @@ export class PropertyEditorController {
 						"dd",
 						{
 							class: "pe-scope",
-							title: selection ? "Select nothing to list the whole drawing" : "Select components to list only those",
+							title:
+								selection ?
+									"Select nothing to list the whole drawing"
+								:	"Select components to list only those",
 						},
 						[(selection ? "Selection" : "Drawing") + " · " + countText(components.length, "component")]
 					),
 				]),
-				element("button", { type: "button", class: "btn btn-primary btn-sm", onClick: () => this.toggle(false) }, [
-					"Close",
-				]),
+				element(
+					"button",
+					{ type: "button", class: "btn btn-primary btn-sm", onClick: () => this.toggle(false) },
+					["Close"]
+				),
 			])
 		)
 		if (components.length == 0) {
@@ -244,10 +260,14 @@ export class PropertyEditorController {
 
 		// A top item for each attribute that several entries set (Color: stroke, fill, text color; Opacity: stroke,
 		// fill opacity; ...), with those entries under it.
-		const list = withGroups(all, (found) => this.attributeKey(found), (members): Found => ({
-			definition: { key: groupKey(members[0].definition.attribute), name: members[0].definition.groupName },
-			entries: members.flatMap((found) => found.entries),
-		}))
+		const list = withGroups(
+			all,
+			(found) => this.attributeKey(found),
+			(members): Found => ({
+				definition: { key: groupKey(members[0].definition.attribute), name: members[0].definition.groupName },
+				entries: members.flatMap((found) => found.entries),
+			})
+		)
 		const chosen = list.find(({ item }) => item.definition.key == this.chosenKey)?.item ?? list[0].item
 		this.chosenKey = chosen.definition.key
 		const grouped = chosen.definition.key.startsWith("group:")
@@ -264,10 +284,14 @@ export class PropertyEditorController {
 				},
 			},
 			list.map(({ item, sub }) =>
-				element("option", { value: item.definition.key, selected: item === chosen, class: sub ? "pe-sub" : null }, [
-					// an em space before a sub-item: select lists show no other indent
-					(sub ? "\u2003" : "") + item.definition.name + " (" + this.componentCount(item.entries) + ")",
-				])
+				element(
+					"option",
+					{ value: item.definition.key, selected: item === chosen, class: sub ? "pe-sub" : null },
+					[
+						// an em space before a sub-item: select lists show no other indent
+						(sub ? "\u2003" : "") + item.definition.name + " (" + this.componentCount(item.entries) + ")",
+					]
+				)
 			)
 		)
 		root.append(
@@ -276,7 +300,9 @@ export class PropertyEditorController {
 		)
 
 		// the component types that have it, and how many components of each
-		const typeCounts = countTypes([...new Set(chosen.entries.map((entry) => entry.component))].map((c) => c.typeName))
+		const typeCounts = countTypes(
+			[...new Set(chosen.entries.map((entry) => entry.component))].map((c) => c.typeName)
+		)
 		const types = activeTypes(
 			this.checkedTypes,
 			typeCounts.map(({ type }) => type)
@@ -295,7 +321,7 @@ export class PropertyEditorController {
 		root.append(
 			element(
 				"div",
-				{ class: "pe-types", role: "group", "aria-labelledby": "propertyEditorTypesLabel" },
+				{ "class": "pe-types", "role": "group", "aria-labelledby": "propertyEditorTypesLabel" },
 				typeCounts.flatMap(({ type, count }, index) => {
 					const id = "propertyEditorType" + index
 					return [
@@ -342,9 +368,11 @@ export class PropertyEditorController {
 		root.append(
 			element("div", { class: "form-label pe-label" }, [
 				"Values",
-				element("span", { class: "pe-label-note", title: "Each change applies to every listed component with that value" }, [
-					String(groups.length),
-				]),
+				element(
+					"span",
+					{ class: "pe-label-note", title: "Each change applies to every listed component with that value" },
+					[String(groups.length)]
+				),
 			])
 		)
 		const values = element("div", { class: "pe-values" })
@@ -447,28 +475,44 @@ export class PropertyEditorController {
 		const value = property.value
 		if (property instanceof ColorProperty) {
 			const hex = value ? value.toHex() : null
-			const swatch = element("span", { class: "pe-swatch" + (hex ? "" : " pe-swatch-empty"), "aria-hidden": "true" })
+			const swatch = element("span", {
+				"class": "pe-swatch" + (hex ? "" : " pe-swatch-empty"),
+				"aria-hidden": "true",
+			})
 			if (hex) {
 				swatch.style.backgroundColor = hex
 			}
-			const name = colorName(hex, definition.emptyName) + (!hex && grouped ? " (" + definition.name.toLowerCase() + ")" : "")
+			const name =
+				colorName(hex, definition.emptyName) +
+				(!hex && grouped ? " (" + definition.name.toLowerCase() + ")" : "")
 			return [swatch, element("span", { class: "pe-value-name" }, [name])]
 		}
 		if (property instanceof SliderProperty) {
 			return [element("span", { class: "pe-value-name" }, [formatNumber(value.value) + (value.unit ?? "")])]
 		}
 		if (property instanceof RadioButtonProperty) {
-			const name = definition.valueNames?.[value?.key] ?? (value?.isMaterialSymbol ? value.key.toLowerCase() : value?.name)
+			const name =
+				definition.valueNames?.[value?.key] ?? (value?.isMaterialSymbol ? value.key.toLowerCase() : value?.name)
 			const icon =
 				value?.isMaterialSymbol ?
-					[element("span", { class: "material-symbols-outlined pe-icon", "aria-hidden": "true" }, [value.name])]
+					[
+						element("span", { "class": "material-symbols-outlined pe-icon", "aria-hidden": "true" }, [
+							value.name,
+						]),
+					]
 				:	[]
 			return [...icon, element("span", { class: "pe-value-name" }, [name ?? "—"])]
 		}
 		if (property instanceof ChoiceProperty) {
 			return [element("span", { class: "pe-value-name" }, [value?.name ?? "—"])]
 		}
-		return [element("span", { class: "pe-value-name" }, [value == null ? "Mixed" : value ? "On" : "Off"])]
+		return [
+			element("span", { class: "pe-value-name" }, [
+				value == null ? "Mixed"
+				: value ? "On"
+				: "Off",
+			]),
+		]
 	}
 
 	/**
@@ -496,7 +540,13 @@ export class PropertyEditorController {
 			})
 		} else if (first instanceof RadioButtonProperty) {
 			// its buttons take their element ids and group name from the id, so each row needs an id of its own
-			editor = new RadioButtonProperty("Set to", first.options, same ? first.value : null, "", first.id + "-editor" + this.editorCount++)
+			editor = new RadioButtonProperty(
+				"Set to",
+				first.options,
+				same ? first.value : null,
+				"",
+				first.id + "-editor" + this.editorCount++
+			)
 			editor.addChangeListener((ev) => {
 				for (const property of properties) {
 					property.updateValue(ev.value, true, true)

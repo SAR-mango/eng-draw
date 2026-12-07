@@ -42,6 +42,7 @@ import {
 	clampIeeeGateInputs,
 	strokePx,
 } from "../internal"
+import { installAnnotations } from "./annotationHooks"
 import { XY } from "../snapDrag/connectedNodeMath"
 
 // TODO don't use <use> element as the component visualisation, but directly the symbol's children
@@ -220,6 +221,8 @@ export class NodeSymbolComponent extends NodeComponent {
 				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 			)
 		}
+		// The symbol is not assigned until after CircuitComponent's constructor, so annotation is installed here.
+		installAnnotations(this)
 	}
 
 	private addGateInputProperty(symbol: ComponentSymbol) {

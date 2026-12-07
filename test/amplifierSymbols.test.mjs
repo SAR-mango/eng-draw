@@ -42,11 +42,11 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	}
 	const pin = (name, id) => shapes[name].pins.find((item) => item.name === id)
 	near(Number(pin("buffer", "in").x), -2 * step, "buffer in")
-	near(Number(pin("buffer", "out").x), 2 * step, "buffer out")
+	near(Number(pin("buffer", "out").x), 3 * step, "buffer out")
 	near(Number(pin("op amp", "+").x), -2 * step, "non-inverting input")
 	near(Number(pin("op amp", "+").y), -step, "non-inverting input y")
 	near(Number(pin("op amp", "-").y), step, "inverting input")
-	near(Number(pin("op amp", "out").x), 2 * step, "output")
+	near(Number(pin("op amp", "out").x), 3 * step, "output")
 	const up = pin("op amp", "up")
 	const cross = (Number(up.x) + 2 * step) * (2 * step) - (Number(up.y) + 2 * step) * (4 * step)
 	assert.ok(Math.abs(cross) < 1e-4, "power pin leaves the op amp edge")
@@ -56,5 +56,13 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	assert.ok(Number(plus["data-cy"]) < Number(minus["data-cy"]), "plus is on the upper input")
 	assert.ok(shapes["op amp"].paths.some((path) => path["data-latex-glyph"] === "43"))
 	assert.ok(shapes["op amp"].paths.some((path) => path["data-latex-glyph"] === "8722"))
-	assert.equal(shapes.buffer.paths.length, 1)
+	assert.equal(shapes.buffer.paths.length, 2)
+	assert.ok(
+		shapes.buffer.paths.some((path) => /H28\.3464566929/.test(path.d)),
+		"buffer output lead"
+	)
+	assert.ok(
+		shapes["op amp"].paths.some((path) => /H28\.3464566929/.test(path.d)),
+		"op amp output lead"
+	)
 })

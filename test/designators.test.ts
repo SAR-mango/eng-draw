@@ -1,14 +1,22 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { designatorPrefix, formatSiunitx, readingOrder } from "../src/scripts/utils/designators.ts"
+import { annotationPrefix, formatSiunitx, readingOrder } from "../src/scripts/utils/designators.ts"
 
-test("designator prefixes follow the usual schematic letters", () => {
-	assert.equal(designatorPrefix("american resistor", "Resistor"), "R")
-	assert.equal(designatorPrefix("capacitor", "Capacitor"), "C")
-	assert.equal(designatorPrefix("npn", "NPN"), "Q")
-	assert.equal(designatorPrefix("nmos", "NMOS"), "M")
-	assert.equal(designatorPrefix("ieeestd and port", "AND"), "U")
-	assert.equal(designatorPrefix("op amp", "Operational amplifier"), "U")
+test("annotation letters cover passives, transistors, impedance, analog amplifiers, and sources", () => {
+	assert.equal(annotationPrefix("american resistor"), "R")
+	assert.equal(annotationPrefix("american inductor"), "L")
+	assert.equal(annotationPrefix("capacitor"), "C")
+	assert.equal(annotationPrefix("npn"), "Q")
+	assert.equal(annotationPrefix("nmos"), "Q")
+	assert.equal(annotationPrefix("generic"), "Z")
+	assert.equal(annotationPrefix("op amp"), "U")
+	assert.equal(annotationPrefix("buffer"), "U")
+	assert.equal(annotationPrefix("american voltage source"), "V")
+	assert.equal(annotationPrefix("american current source"), "I")
+	assert.equal(annotationPrefix("ieeestd buffer port"), null)
+	assert.equal(annotationPrefix("ieeestd and port"), null)
+	assert.equal(annotationPrefix("flipflop SR"), null)
+	assert.equal(annotationPrefix("empty diode"), null)
 })
 
 test("reading order is rows across, then columns down", () => {

@@ -200,6 +200,48 @@
 	color: var(--bs-body-bg);
 }
 
+.annotation-toggle {
+	display: inline-flex;
+	border: 1px solid var(--bs-emphasis-color);
+}
+
+.annotation-toggle button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 3.6rem;
+	height: 2.3rem;
+	padding: 0.2rem;
+	background: transparent;
+	color: var(--bs-emphasis-color);
+	border: 0;
+	border-right: 1px solid var(--bs-emphasis-color);
+}
+
+.annotation-toggle button svg {
+	width: 2.5rem;
+	height: 1.7rem;
+	stroke: currentColor;
+	fill: none;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.annotation-toggle button svg circle {
+	fill: currentColor;
+	stroke: none;
+}
+
+.annotation-toggle button:last-child {
+	border-right: 0;
+}
+
+.annotation-toggle button.active {
+	background: var(--bs-emphasis-color);
+	color: var(--bs-body-bg);
+}
+
 // Property editor (propertyEditorController.ts): drawn in the pane while the tune icon is on.
 .property-editor {
 	display: flex;

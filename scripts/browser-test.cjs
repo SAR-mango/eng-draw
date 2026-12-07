@@ -260,7 +260,7 @@ async function main() {
 			const saved = labels.data.drawing.components
 			assert.equal(saved[1].annotation, undefined)
 			assert.ok(saved[1].rotation)
-			await page.locator("#annotateButton").click()
+			await page.mouse.click(80, 900)
 			await page.locator("#annotateRows").click()
 			const numbered = await save()
 			const references = numbered.data.drawing.components

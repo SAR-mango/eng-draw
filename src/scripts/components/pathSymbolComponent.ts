@@ -38,6 +38,7 @@ import {
 	tlineBodyLength,
 	tlineHalfHeight,
 } from "../internal"
+import { installAnnotations } from "./annotationHooks"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
 
 export type PoleEntry = { key: string; name: string }
@@ -268,6 +269,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			this.update()
 		})
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value ? -1 : 1) * this.voltageConventionInvert()
+		// The symbol is not assigned until after CircuitComponent's constructor, so annotation is installed here.
+		installAnnotations(this)
 	}
 
 	private addFamilyProperties(symbol: ComponentSymbol) {

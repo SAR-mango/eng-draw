@@ -35,6 +35,10 @@ const andRight = -andLeft
 const bufLeft = -1.1 * gridStep
 const bufTip = 1.1 * gridStep
 const bufHalf = 1.25 * gridStep
+/** With the input on a grid point, the buffer tip sits 0.2 past a grid line. The output point is the next grid point. */
+const bufferOut = bufLeft + 3 * gridStep
+/** The inverter's circle already passes the grid line the buffer uses, so its right side meets the grid point after that. */
+const notOut = bufLeft + 4 * gridStep
 
 /**
  * IEEE OR proportions in grid steps. The outside follows a quarter ellipse;
@@ -335,14 +339,16 @@ export function ieeeBufferNotLayout(
 	schmitt = false,
 	_toggled: readonly string[] = []
 ): IeeeGateLayout {
-	const outX = inverted ? bufTip + 2 * ieeeGateBubbleR : bufTip
+	const outX = inverted ? notOut : bufferOut
 	const parts = [
 		`<path class="fillable" fill="white" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(bufTip)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
 	]
 	if (inverted) {
-		parts.push(
-			`<circle class="fillable" fill="white" cx="${fmt(bufTip + ieeeGateBubbleR)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`
-		)
+		const center = notOut - ieeeGateBubbleR
+		parts.push(`<path fill="none" d="M${fmt(center - ieeeGateBubbleR)} 0H${fmt(bufTip)}"/>`)
+		parts.push(`<circle class="fillable" fill="white" cx="${fmt(center)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`)
+	} else {
+		parts.push(`<path fill="none" d="M${fmt(bufTip)} 0H${fmt(outX)}"/>`)
 	}
 	if (schmitt) {
 		parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)

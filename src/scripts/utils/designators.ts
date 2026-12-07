@@ -1,30 +1,19 @@
-/** Reference-designator prefix for a library symbol. */
-export function designatorPrefix(tikzName: string, displayName = ""): string {
-	const name = `${tikzName} ${displayName}`.toLowerCase()
-	const rules: [RegExp, string][] = [
-		[/resistor|impedance|potentiometer/, "R"],
-		[/capacitor/, "C"],
-		[/inductor/, "L"],
-		[/diode/, "D"],
-		[/ammeter|voltmeter/, "M"],
-		[/nmos|pmos|nfet|pfet|mosfet|\bmos\b/, "M"],
-		[/npn|pnp|bjt|transistor/, "Q"],
-		[/op amp|operational amplifier|\bbuffer\b/, "U"],
-		[/port|flipflop|flip-flop|latch|gate|inversion/, "U"],
-		[/voltage|battery/, "V"],
-		[/current source/, "I"],
-		[/switch|spst|spdt|relay/, "S"],
-		[/ground|earth/, "G"],
-		[/antenna/, "E"],
-		[/tline|transmission|stub/, "T"],
-		[/junction/, "J"],
-		[/\bcirc\b|terminal/, "N"],
-	]
-	for (const [pattern, prefix] of rules) {
-		if (pattern.test(name)) return prefix
-	}
-	const letter = displayName.replace(/[^A-Za-z]/g, "").charAt(0)
-	return letter ? letter.toUpperCase() : "X"
+/**
+ * Reference prefix for the parts annotation numbers.
+ * Null for everything else: gates, the digital buffer, flip-flops, diodes, grounds, and so on.
+ * R L C, Q for MOS and BJT, Z impedance, U for the op amp and the analog buffer, V and I for sources.
+ */
+export function annotationPrefix(tikzName: string): string | null {
+	const name = tikzName.toLowerCase()
+	if (name === "generic" || name.includes("impedance")) return "Z"
+	if (name.includes("resistor") || name.includes("potentiometer")) return "R"
+	if (name.includes("capacitor")) return "C"
+	if (name.includes("inductor")) return "L"
+	if (/nmos|pmos|nfet|pfet|mosfet|(^|[^a-z])mos([^a-z]|$)|npn|pnp|bjt|transistor/.test(name)) return "Q"
+	if (name === "buffer" || name === "op amp") return "U"
+	if (name.includes("current")) return "I"
+	if (name.includes("voltage") || name.includes("battery")) return "V"
+	return null
 }
 
 export type AnnotationPoint = { x: number; y: number }

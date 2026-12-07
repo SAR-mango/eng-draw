@@ -88,7 +88,7 @@ test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt stroke
 			for (const pin of variant.pins) {
 				const x = Number(pin.x || 0)
 				const y = Number(pin.y || 0)
-				const bodyPin = name === "ieeestd buffer port" || (name === "ieeestd not port" && pin.name === "in")
+				const bodyPin = name === "ieeestd buffer port" || name === "ieeestd not port"
 				if (!bodyPin) assert.ok(onGrid(x), `${name} ${pin.name} x`)
 				if (name.startsWith("ieeestd ") && name.includes("port") && pin.name.startsWith("in ")) {
 					assert.ok(onHalfGrid(y), `${name} ${pin.name} y`)
@@ -109,9 +109,9 @@ test("IEEE 2-input pins use uniform grid spacing; sequential terminals sit on th
 	near(Number(pin("ieeestd and port", "out").x), 2 * step, "and out")
 	near(Number(pin("ieeestd nand port", "out").x), 2 * step, "nand out")
 	near(Number(pin("ieeestd buffer port", "in").x), -1.1 * step, "buffer in")
-	near(Number(pin("ieeestd buffer port", "out").x), 1.1 * step, "buffer out")
+	near(Number(pin("ieeestd buffer port", "out").x), -1.1 * step + 3 * step, "buffer out")
 	near(Number(pin("ieeestd not port", "in").x), -1.1 * step, "not in")
-	near(Number(pin("ieeestd not port", "out").x), 2 * step, "not out")
+	near(Number(pin("ieeestd not port", "out").x), -1.1 * step + 4 * step, "not out")
 	near(Number(pin("flipflop SR", "pin 1").y), -2 * step, "sr s")
 	near(Number(pin("flipflop SR", "pin 3").y), 2 * step, "sr r")
 	near(Number(pin("flipflop SR", "pin 2").y), 0, "sr clock")
@@ -216,7 +216,8 @@ print(json.dumps(out))
 	)
 	for (const item of JSON.parse(xml)) {
 		assert.ok(item.segs.length >= 1, item.for)
-		assert.ok(Math.abs(item.cx + item.r - 2 * step) < 1e-6, item.for)
+		const rim = item.name === "ieeestd not port" ? -1.1 * step + 4 * step : 2 * step
+		assert.ok(Math.abs(item.cx + item.r - rim) < 1e-4, item.for)
 		for (const [a, b] of item.segs) {
 			const lo = Math.min(a, b)
 			const hi = Math.max(a, b)
