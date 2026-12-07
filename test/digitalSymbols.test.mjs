@@ -88,7 +88,8 @@ test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt stroke
 			for (const pin of variant.pins) {
 				const x = Number(pin.x || 0)
 				const y = Number(pin.y || 0)
-				assert.ok(onGrid(x), `${name} ${pin.name} x`)
+				const bodyPin = name === "ieeestd buffer port" || (name === "ieeestd not port" && pin.name === "in")
+				if (!bodyPin) assert.ok(onGrid(x), `${name} ${pin.name} x`)
 				if (name.startsWith("ieeestd ") && name.includes("port") && pin.name.startsWith("in ")) {
 					assert.ok(onHalfGrid(y), `${name} ${pin.name} y`)
 				} else {
@@ -99,7 +100,7 @@ test("rebuilt digital pins sit on the quarter-centimeter grid with 0.4 pt stroke
 	}
 })
 
-test("IEEE 2-input pins use uniform grid spacing; sequential terminals stay at Â±3g", () => {
+test("IEEE 2-input pins use uniform grid spacing; sequential terminals sit on the body", () => {
 	const pin = (name, id) => shapes[name].variants[0].pins.find((item) => item.name === id)
 	const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`)
 	near(Number(pin("ieeestd and port", "in 1").x), -2 * step, "and in")
@@ -107,14 +108,16 @@ test("IEEE 2-input pins use uniform grid spacing; sequential terminals stay at Â
 	near(Number(pin("ieeestd and port", "in 2").y) - Number(pin("ieeestd and port", "in 1").y), 2 * step, "and spacing")
 	near(Number(pin("ieeestd and port", "out").x), 2 * step, "and out")
 	near(Number(pin("ieeestd nand port", "out").x), 2 * step, "nand out")
-	near(Number(pin("ieeestd buffer port", "in").x), -2 * step, "buffer in")
+	near(Number(pin("ieeestd buffer port", "in").x), -1.1 * step, "buffer in")
+	near(Number(pin("ieeestd buffer port", "out").x), 1.1 * step, "buffer out")
+	near(Number(pin("ieeestd not port", "in").x), -1.1 * step, "not in")
 	near(Number(pin("ieeestd not port", "out").x), 2 * step, "not out")
 	near(Number(pin("flipflop SR", "pin 1").y), -2 * step, "sr s")
 	near(Number(pin("flipflop SR", "pin 3").y), 2 * step, "sr r")
 	near(Number(pin("flipflop SR", "pin 2").y), 0, "sr clock")
-	near(Number(pin("flipflop JK", "pin 2").x), -3 * step, "jk clk")
+	near(Number(pin("flipflop JK", "pin 2").x), -2 * step, "jk clk")
 	near(Number(pin("flipflop JK", "pin 2").y), 0, "jk clk y")
-	near(Number(pin("latch SR", "pin 6").x), 3 * step, "latch q")
+	near(Number(pin("latch SR", "pin 6").x), 2 * step, "latch q")
 	near(Number(pin("latch SR", "pin 6").y), -2 * step, "latch q y")
 	assert.equal(pin("ieeestd and port", "bin 1"), undefined)
 	assert.equal(pin("ieeestd buffer port", "up"), undefined)

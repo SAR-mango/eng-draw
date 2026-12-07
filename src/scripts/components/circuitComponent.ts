@@ -36,6 +36,7 @@ import {
 	selectedBoxWidth,
 	selectionColor,
 } from "../utils/selectionHelper"
+import { installAnnotations, readAnnotations, writeAnnotations } from "./annotationHooks"
 
 type Constructor<T = {}> = new (...args: any[]) => T
 
@@ -182,6 +183,7 @@ export abstract class CircuitComponent {
 		this.properties = new PropertiesCollection()
 		this.addPositioning()
 		this.addZOrdering()
+		installAnnotations(this)
 	}
 
 	/**
@@ -488,6 +490,7 @@ export abstract class CircuitComponent {
 		let saveObject: ComponentSaveObject = {
 			type: "component",
 		}
+		writeAnnotations(this, saveObject)
 		return saveObject
 	}
 
@@ -542,6 +545,7 @@ export abstract class CircuitComponent {
 		if (component) {
 			// only apply the json if the component was created successfully
 			component.applyJson(saveObject)
+			readAnnotations(component, saveObject)
 			return component
 		}
 	}

@@ -69,7 +69,6 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 			this.update()
 			this.updatePoles()
 		})
-		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
 
 		this.colorProperty = new ColorProperty("Color", null, true, undefined, "stroke:color")
 		this.colorProperty.addChangeListener(() => {
@@ -79,10 +78,6 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 		this.properties.add(PropertyCategories.stroke, new SectionHeaderProperty("Stroke", undefined, "stroke:header"))
 		this.properties.add(PropertyCategories.stroke, this.colorProperty)
 
-		this.properties.add(
-			PropertyCategories.options,
-			new SectionHeaderProperty("Endpoint markers", undefined, "options:poles_header")
-		)
 		this.poleStart = new ChoiceProperty<PoleEntry>(
 			"Start",
 			poleChoices,
@@ -97,9 +92,6 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 		this.poleEnd.addChangeListener((ev) => {
 			this.updatePoles()
 		})
-		this.properties.add(PropertyCategories.options, this.poleStart)
-		this.properties.add(PropertyCategories.options, this.poleEnd)
-
 		this.componentVisualization = CanvasController.instance.canvas.line().fill("none").stroke("none")
 
 		this.displayName = "Short"
@@ -187,6 +179,7 @@ export class OpenComponent extends Voltageable(PathLabelable(PathComponent)) {
 		this.poleEndElement?.remove()
 		this.poleStartElement = null
 		this.poleEndElement = null
+		return
 
 		if (this.poleStart.value.key != "none") {
 			this.poleStartElement = CanvasController.instance.canvas.use("node_" + this.poleStart.value.key)

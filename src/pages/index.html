@@ -115,18 +115,9 @@
 						<ul class="dropdown-menu" id="componentMenuList"></ul>
 					</div>
 					<!--
-						Line, wire, rectangle, and arrow icons are drawn the way the canvas draws them: 24-unit box shown
+						Wire, arrow, line, and rectangle icons are drawn the way the canvas draws them: 24-unit box shown
 						at 32px. Their 1-unit strokes represent the default 0.4pt drawing strokes.
 					-->
-					<a
-						id="modeStraightLine"
-						class="toolbarButton toolbarIcon"
-						role="button"
-						data-bs-toggle="tooltip"
-						data-bs-placement="bottom"
-						data-bs-title="Draw a straight line"
-						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg
-					></a>
 					<a
 						id="modeDrawLine"
 						class="toolbarButton toolbarIcon"
@@ -135,16 +126,6 @@
 						data-bs-placement="bottom"
 						data-bs-title="Draw wires (W)"
 						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19H12V5H22" /></svg
-					></a>
-					<a
-						id="modeText"
-						class="toolbarButton toolbarIcon"
-						role="button"
-						data-bs-toggle="tooltip"
-						data-bs-placement="bottom"
-						data-bs-title="Place a rectangle/text"
-						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<rect x="3" y="5" width="18" height="14" stroke-width="1" /></svg
 					></a>
 					<!--
 						Arrow: the straight line icon (4,20 to 20,4) with the arrowhead tip on its end point.
@@ -165,6 +146,25 @@
 								href="#stealth"
 								transform="translate(20 4) rotate(-45) scale(5.475) translate(-1 -0.5)" /></svg
 					></a>
+					<a
+						id="modeStraightLine"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Draw a straight line"
+						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg
+					></a>
+					<a
+						id="modeText"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Place a rectangle/text"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<rect x="3" y="5" width="18" height="14" stroke-width="1" /></svg
+					></a>
 					<!-- Ellipse: the rectangle icon's box (x 3 to 21, y 5 to 19) and matching 1-unit stroke. -->
 					<a
 						id="modeEllipse"
@@ -175,6 +175,18 @@
 						data-bs-title="Place an ellipse"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
 							<ellipse cx="12" cy="12" rx="9" ry="7" stroke-width="1" /></svg
+					></a>
+					<!-- Junction: summing-junction circle with a plus, matching the 1-unit toolbar stroke. -->
+					<a
+						id="modeJunction"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Place a junction"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="7" stroke-width="1" />
+							<path d="M12 8.5v7M8.5 12h7" /></svg
 					></a>
 					<!--
 						Connected terminal: the terminal dot, centered. On the canvas the dot radius is 0.03 cm (~1.13 SVG units)
@@ -188,18 +200,6 @@
 						data-bs-placement="bottom"
 						data-bs-title="Place a connected terminal (.)"
 						><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="solid" cx="12" cy="12" r="2" /></svg
-					></a>
-					<!-- Junction: summing-junction circle with a plus, matching the 1-unit toolbar stroke. -->
-					<a
-						id="modeJunction"
-						class="toolbarButton toolbarIcon"
-						role="button"
-						data-bs-toggle="tooltip"
-						data-bs-placement="bottom"
-						data-bs-title="Place a junction"
-						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<circle cx="12" cy="12" r="7" stroke-width="1" />
-							<path d="M12 8.5v7M8.5 12h7" /></svg
 					></a>
 					<a
 						role="button"
@@ -324,6 +324,31 @@
 							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
 								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
 								<hr class="d-md-none my-2" />
+							</li>
+							<li class="nav-item dropdown col-12 col-md-auto">
+								<button
+									type="button"
+									class="dropdown-item dropdown-toggle"
+									id="annotateButton"
+									data-bs-toggle="dropdown"
+									aria-expanded="false"
+									data-bs-auto-close="true"
+									title="Number every component">
+									<span class="toolbarButton material-symbols-outlined">tag</span>
+									<span class="d-md-none fs-4"> Annotate </span>
+								</button>
+								<ul class="dropdown-menu dropdown-menu-end">
+									<li>
+										<button type="button" class="dropdown-item" id="annotateRows">
+											Left to right, then down
+										</button>
+									</li>
+									<li>
+										<button type="button" class="dropdown-item" id="annotateColumns">
+											Top to bottom, then right
+										</button>
+									</li>
+								</ul>
 							</li>
 							<li class="nav-item col-12 col-md-auto">
 								<button
@@ -668,15 +693,20 @@
 								</tr>
 								<tr>
 									<td>Cancel drawing</td>
-									<td>Press Esc</td>
+									<td>Right-click, or press Esc</td>
 								</tr>
 								<tr>
 									<td>Add a component</td>
 									<td>Click the transistor icon in the toolbar, then a category</td>
 								</tr>
 								<tr>
-									<td>Label a line or wire</td>
-									<td>Double-click a segment, then type; Shift+Enter starts a new line</td>
+									<td>Annotate components</td>
+									<td>
+										Use Annotate in the menu. Left to right, then down reads each row. Top to
+										bottom, then right reads each column. Run it again to renumber. Each component
+										also has Label and Value text you can drag; a dashed line shows while a value or
+										label is moving. A value such as 10k or 4.7uF is formatted like siunitx
+									</td>
 								</tr>
 								<tr>
 									<td>Edit a component's text or label</td>
@@ -745,7 +775,7 @@
 									<td>Move the selection with the pointer; click or press Esc to drop it</td>
 								</tr>
 								<tr>
-									<td>Esc</td>
+									<td>Esc or right-click</td>
 									<td>Cancel drawing or a paste not yet placed, and return to selecting</td>
 								</tr>
 								<tr>

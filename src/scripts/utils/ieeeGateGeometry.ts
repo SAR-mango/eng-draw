@@ -95,10 +95,19 @@ export function clampIeeeGateInputs(count: number): number {
 	return Math.min(ieeeGateInputMax, Math.max(ieeeGateInputMin, Math.round(count)))
 }
 
-/** A two-step pitch puts the midpoint and every terminal on the grid for either parity. */
+/**
+ * One grid step between inputs when that lands every pin on the grid (odd counts).
+ * Even counts use two steps so the pins stay centered and on the grid.
+ */
+export function ieeeGateInputPitch(inputs: number): number {
+	const n = clampIeeeGateInputs(inputs)
+	return n % 2 === 1 ? gridStep : 2 * gridStep
+}
+
 export function ieeeGateInputYs(inputs: number): number[] {
 	const n = clampIeeeGateInputs(inputs)
-	return Array.from({ length: n }, (_, index) => (2 * index - (n - 1)) * gridStep)
+	const pitch = ieeeGateInputPitch(n)
+	return Array.from({ length: n }, (_, index) => (index - (n - 1) / 2) * pitch)
 }
 
 export function ieeeGateHalfHeight(inputs: number): number {
@@ -225,15 +234,15 @@ function andBodyPath(halfHeight: number, scaleX: number): string {
 	return `M${left} ${fmt(-halfHeight)}A${fmt((andRight - andLeft) * scaleX)} ${fmt(halfHeight)} 0 0 1 ${left} ${fmt(halfHeight)}Z`
 }
 
-/** The outer rim is the wire terminal. Trim the lead to the opposite rim. */
+/** A bubble sits against the body. The lead runs from its outer rim to the pin. */
 function terminal(bodyX: number, pinX: number, y: number, inverted: boolean): string {
-	const direction = Math.sign(pinX - bodyX)
-	const end = inverted ? pinX - direction * 2 * ieeeGateBubbleR : pinX
-	const lead = `<path fill="none" d="M${fmt(end)} ${fmt(y)}H${fmt(bodyX)}"/>`
-	if (!inverted) return lead
+	const direction = Math.sign(pinX - bodyX) || 1
+	if (!inverted) return `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(bodyX)}"/>`
+	const center = bodyX + direction * ieeeGateBubbleR
+	const rim = center + direction * ieeeGateBubbleR
 	return (
-		lead +
-		`<circle class="fillable" fill="white" cx="${fmt(pinX - direction * ieeeGateBubbleR)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"/>`
+		`<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}"/>` +
+		`<circle class="fillable" fill="white" cx="${fmt(center)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"/>`
 	)
 }
 
@@ -324,17 +333,22 @@ export function ieeeGateLayout(
 export function ieeeBufferNotLayout(
 	inverted: boolean,
 	schmitt = false,
-	toggled: readonly string[] = []
+	_toggled: readonly string[] = []
 ): IeeeGateLayout {
+	const outX = inverted ? bufTip + 2 * ieeeGateBubbleR : bufTip
 	const parts = [
 		`<path class="fillable" fill="white" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(bufTip)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
-		terminal(bufLeft, -ieeeGatePinX, 0, toggled.includes("in")),
-		terminal(bufTip, ieeeGatePinX, 0, inverted !== toggled.includes("out")),
 	]
+	if (inverted) {
+		parts.push(
+			`<circle class="fillable" fill="white" cx="${fmt(bufTip + ieeeGateBubbleR)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`
+		)
+	}
 	if (schmitt) {
 		parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)
 	}
-	const viewBox = boxFor(bufHalf)
+	const reach = Math.max(Math.abs(bufLeft), Math.abs(outX), bufHalf)
+	const viewBox = boxFor(bufHalf, reach)
 	parts.push(hitRect(viewBox))
 	return {
 		kind: inverted ? "not" : "buffer",
@@ -342,8 +356,8 @@ export function ieeeBufferNotLayout(
 		halfHeight: bufHalf,
 		svg: wrapGateStroke(parts),
 		pins: [
-			{ name: "in", x: -ieeeGatePinX, y: 0 },
-			{ name: "out", x: ieeeGatePinX, y: 0 },
+			{ name: "in", x: bufLeft, y: 0 },
+			{ name: "out", x: outX, y: 0 },
 		],
 		viewBox,
 	}

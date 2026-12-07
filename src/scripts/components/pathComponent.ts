@@ -8,6 +8,7 @@ import {
 } from "../internal"
 import { ConnectedNodeDrag, ConnectionContacts, hasContacts, planPathNodeDrag, XY } from "../snapDrag/connectedNodeMath"
 import { resizeSVG } from "../utils/selectionHelper"
+import { shiftAnnotations } from "./annotationHooks"
 
 export type PathSaveObject = ComponentSaveObject & {
 	points: SVG.Point[]
@@ -53,6 +54,7 @@ export abstract class PathComponent extends CircuitComponent {
 		for (let index = 0; index < this.referencePoints.length; index++) {
 			this.referencePoints[index] = this.referencePoints[index].add(delta)
 		}
+		shiftAnnotations(this, delta.x, delta.y)
 		this.update()
 	}
 

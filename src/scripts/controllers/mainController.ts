@@ -36,6 +36,7 @@ import {
 	loadTextConverter,
 	TextProperty,
 	PropertyEditorController,
+	annotateDrawing,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
 import { ieeeGateLayout } from "../utils/ieeeGateGeometry"
@@ -206,6 +207,13 @@ export class MainController {
 			passive: true,
 		})
 
+		document.getElementById("annotateRows")?.addEventListener("click", () => {
+			annotateDrawing("rows")
+		})
+		document.getElementById("annotateColumns")?.addEventListener("click", () => {
+			annotateDrawing("columns")
+		})
+
 		canvasPromise.then(() => {
 			EraseController.instance
 			SelectionController.instance
@@ -218,9 +226,14 @@ export class MainController {
 			this.initShortcuts()
 
 			// Prevent "normal" browser menu
-			document
-				.getElementById("canvas")
-				.addEventListener("contextmenu", (evt) => evt.preventDefault(), { passive: false })
+			document.getElementById("canvas").addEventListener(
+				"contextmenu",
+				(evt) => {
+					evt.preventDefault()
+					if (this.mode == Modes.COMPONENT) this.switchMode(Modes.DRAG_PAN)
+				},
+				{ passive: false }
+			)
 
 			PropertyEditorController.instance
 			this.addSaveStateManagement()

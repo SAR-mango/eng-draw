@@ -88,15 +88,7 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 
 		constructor(...args: any[]) {
 			super(...args)
-			this.properties.add(
-				PropertyCategories.voltage,
-				new SectionHeaderProperty("Voltage label", undefined, "voltage:header")
-			)
-
 			this.voltageLabel = new MathJaxProperty(undefined, undefined, "voltage:label")
-			this.voltageLabel.addChangeListener((ev) => this.generateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltageLabel)
-
 			this.voltageStyle = new ChoiceProperty(
 				"Style",
 				voltageStyleChoices,
@@ -104,9 +96,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				undefined,
 				"voltage:style"
 			)
-			this.voltageStyle.addChangeListener((ev) => this.updateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltageStyle)
-
 			this.voltagePosition = new ChoiceProperty(
 				"Position",
 				voltagePositionChoices,
@@ -114,9 +103,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				undefined,
 				"voltage:position"
 			)
-			this.voltagePosition.addChangeListener((ev) => this.updateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltagePosition)
-
 			this.voltageDirection = new ChoiceProperty(
 				"Direction",
 				voltageDirectionChoices,
@@ -124,9 +110,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				undefined,
 				"voltage:direction"
 			)
-			this.voltageDirection.addChangeListener((ev) => this.updateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltageDirection)
-
 			this.voltageBumpB = new SliderProperty(
 				"Arrow curvature",
 				0,
@@ -137,9 +120,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				"How much the voltage arrow should bump away from the component",
 				"voltage:bump"
 			)
-			this.voltageBumpB.addChangeListener((ev) => this.updateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltageBumpB)
-
 			this.voltageDistanceFromNode = new SliderProperty(
 				"Distance from node",
 				0,
@@ -150,9 +130,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				"How far away from the component the voltage arrow should start/end",
 				"voltage:distance"
 			)
-			this.voltageDistanceFromNode.addChangeListener((ev) => this.updateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltageDistanceFromNode)
-
 			this.voltageShift = new SliderProperty(
 				"Voltage shift",
 				-1,
@@ -163,9 +140,6 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				undefined,
 				"voltage:shift"
 			)
-			this.voltageShift.addChangeListener((ev) => this.updateVoltageRender())
-			this.properties.add(PropertyCategories.voltage, this.voltageShift)
-			this.properties.showLabelSettings(PropertyCategories.voltage, this.voltageLabel)
 		}
 
 		protected generateVoltageRender(): void {
@@ -547,61 +521,11 @@ export function Voltageable<TBase extends AbstractConstructor<PathComponent>>(Ba
 		}
 
 		public toJson(): PathSaveObject {
-			const data = super.toJson() as PathSaveObject & { voltage?: VoltageLabel }
-
-			if (this.voltageLabel.value != "") {
-				const voltageLabel: VoltageLabel = { label: this.voltageLabel.value }
-				voltageLabel.bump = this.voltageBumpB.value.value != 1.5 ? this.voltageBumpB.value.value : undefined
-				voltageLabel.dist =
-					this.voltageDistanceFromNode.value.value != 0.5 ?
-						this.voltageDistanceFromNode.value.value
-					:	undefined
-				voltageLabel.shift = this.voltageShift.value.value != 0 ? this.voltageShift.value.value : undefined
-				voltageLabel.dir =
-					this.voltageDirection.value.key != voltageDirectionChoices[0].key ?
-						this.voltageDirection.value.key
-					:	undefined
-				voltageLabel.pos =
-					this.voltagePosition.value.key != voltagePositionChoices[0].key ?
-						this.voltagePosition.value.key
-					:	undefined
-				voltageLabel.style =
-					this.voltageStyle.value.key != voltageStyleChoices[0].key ? this.voltageStyle.value.key : undefined
-				data.voltage = voltageLabel
-			}
-
-			return data
+			return super.toJson()
 		}
 
 		protected applyJson(saveObject: PathSaveObject & { voltage?: VoltageLabel }): void {
 			super.applyJson(saveObject)
-
-			if (saveObject.voltage) {
-				this.voltageLabel.value = saveObject.voltage.label
-				if (saveObject.voltage.shift) {
-					this.voltageShift.value = new SVG.Number(saveObject.voltage.shift, "")
-				}
-				if (saveObject.voltage.bump) {
-					this.voltageBumpB.value = new SVG.Number(saveObject.voltage.bump, "")
-				}
-				if (saveObject.voltage.dist) {
-					this.voltageDistanceFromNode.value = new SVG.Number(saveObject.voltage.dist, "")
-				}
-				if (saveObject.voltage.dir) {
-					this.voltageDirection.value = voltageDirectionChoices.find(
-						(value) => value.key == saveObject.voltage.dir
-					)
-				}
-				if (saveObject.voltage.pos) {
-					this.voltagePosition.value = voltagePositionChoices.find(
-						(value) => value.key == saveObject.voltage.pos
-					)
-				}
-				if (saveObject.voltage.style) {
-					this.voltageStyle.value = voltageStyleChoices.find((value) => value.key == saveObject.voltage.style)
-				}
-				this.generateVoltageRender()
-			}
 		}
 	}
 	return Voltageable

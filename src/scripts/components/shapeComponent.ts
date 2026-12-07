@@ -111,6 +111,18 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 
 	// text inside the shape
 	private textAreaProperty: TextAreaProperty
+
+	public get textContent(): string {
+		return this.textAreaProperty.value ?? ""
+	}
+
+	public setTextContent(value: string) {
+		this.textAreaProperty.value = value
+	}
+
+	public onTextChange(listener: (value: string) => void) {
+		this.textAreaProperty.addChangeListener((ev) => listener(ev.value ?? ""))
+	}
 	private textAreaPlaceHolder: BooleanProperty
 	private textAreaHyphenation: BooleanProperty
 	private textAreaAlign: RadioButtonProperty<TextAlignOption>
@@ -157,6 +169,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			undefined,
 			"text:placeholder"
 		)
+		this.textAreaPlaceHolder.compact = true
 		this.textAreaPlaceHolder.addChangeListener((ev) => {
 			this.createAsText = ev.value
 			this.update()
@@ -170,6 +183,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			undefined,
 			"text:hyphenation"
 		)
+		this.textAreaHyphenation.compact = true
 		this.textAreaHyphenation.addChangeListener((ev) => {
 			this.useHyphenation = ev.value
 			this.update()

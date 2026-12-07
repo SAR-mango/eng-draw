@@ -9,6 +9,7 @@ import {
 	PositionedLabel,
 } from "../internal"
 import { CircuitComponent } from "./circuitComponent"
+import { shiftAnnotations } from "./annotationHooks"
 
 export const basicDirections: DirectionInfo[] = [
 	{ key: "default", name: "default", direction: new SVG.Point(NaN, NaN) },
@@ -135,7 +136,9 @@ export abstract class NodeComponent extends PositionLabelable(Nameable(CircuitCo
 	protected recalculateResizePoints(): void {}
 
 	public moveTo(position: SVG.Point) {
+		const delta = position.sub(this.position)
 		this.position = position.clone()
+		shiftAnnotations(this, delta.x, delta.y)
 		this.update()
 	}
 

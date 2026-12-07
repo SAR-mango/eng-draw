@@ -25,6 +25,7 @@ export class CopyPaste {
 		if (SelectionController.instance.hasSelection()) {
 			let components: ComponentSaveObject[] = []
 			for (const component of SelectionController.instance.currentlySelectedComponents) {
+				if ((component as { annotationRole?: string }).annotationRole) continue
 				let componentObject = component.toJson()
 				if ("name" in componentObject) {
 					componentObject.name = ""

@@ -212,14 +212,21 @@ async function main() {
 			}
 			await page.keyboard.press("Escape")
 			const pins = await gate.evaluate((group) => {
-				const step = 96 / 2.54 / 4
-				const circle = group.querySelector("circle")
-				const x = circle.cx.baseVal.value + circle.r.baseVal.value
-				return [
-					[-x, -7 * step],
-					[x, 0],
-				].map(([x, y]) => {
-					const p = new DOMPoint(x, y).matrixTransform(group.getScreenCTM())
+				const leads = [...group.querySelectorAll("path")]
+					.map((path) => path.getAttribute("d") || "")
+					.map((d) => d.match(/M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)/))
+					.filter(Boolean)
+					.map((match) => {
+						const x1 = Number(match[1])
+						const y = Number(match[2])
+						const x2 = Number(match[3])
+						const pinX = Math.abs(x1) > Math.abs(x2) ? x1 : x2
+						return { x: pinX, y }
+					})
+				const input = leads.filter((pin) => pin.x < 0).sort((a, b) => a.y - b.y)[0]
+				const output = leads.find((pin) => pin.x > 0 && Math.abs(pin.y) < 1e-6)
+				return [input, output].map((pin) => {
+					const p = new DOMPoint(pin.x, pin.y).matrixTransform(group.getScreenCTM())
 					return [p.x, p.y]
 				})
 			})
@@ -228,10 +235,10 @@ async function main() {
 				await page.mouse.click(...point)
 				await page.keyboard.press("Escape")
 			}
-			assert.equal(await gate.locator("circle").count(), 1)
+			assert.equal(await gate.locator("circle").count(), 2)
 			const drawing = await save()
 			assert.equal(drawing.data.drawing.components.length, 1)
-			assert.deepEqual(drawing.data.drawing.components[0].toggledPins, ["in 1", "out"])
+			assert.deepEqual(drawing.data.drawing.components[0].toggledPins, ["in 1"])
 			await load(drawing.destination)
 			assert.deepEqual((await save()).data, drawing.data)
 			await page.screenshot({ path: path.join(output, "gate-bubbles.png") })
@@ -239,16 +246,10 @@ async function main() {
 			await page.keyboard.press("r")
 			await page.mouse.click(750, 350)
 			await page.keyboard.press("Escape")
-			const clock = await page
+			const placedFlipFlop = page
 				.locator('#canvas use[href="#node_flipflop-SR"], #canvas use[*|href="#node_flipflop-SR"]')
 				.last()
-				.evaluate((use) => {
-					const p = new DOMPoint((-3 * 96) / 2.54 / 4, 0).matrixTransform(use.getScreenCTM())
-					return [p.x, p.y]
-				})
-			await pick("Inversion bubble", "Digital")
-			await page.mouse.click(...clock)
-			await page.keyboard.press("Escape")
+			assert.equal(await placedFlipFlop.count(), 1)
 			for (const y of [580, 685]) {
 				await pick("Resistor")
 				await page.mouse.click(350, y)
@@ -256,18 +257,21 @@ async function main() {
 				await page.keyboard.press("Escape")
 			}
 			const labels = await save()
-			assert.deepEqual(labels.data.drawing.components[1].toggledPins, ["pin 2"])
-			assert.ok(labels.data.drawing.components[1].rotation)
-			assert.deepEqual(
-				labels.data.drawing.components.slice(2).map((c) => c.label.value),
-				["R_{1}", "R_{2}"]
-			)
-			assert.match(labels.markup, /MJX-/)
-			await load(labels.destination)
-			assert.deepEqual((await save()).data, labels.data)
+			const saved = labels.data.drawing.components
+			assert.equal(saved[1].annotation, undefined)
+			assert.ok(saved[1].rotation)
+			await page.locator("#annotateButton").click()
+			await page.locator("#annotateRows").click()
+			const numbered = await save()
+			const references = numbered.data.drawing.components
+				.filter((component) => component.id === "american resistor")
+				.map((component) => component.annotation?.label?.text)
+			assert.deepEqual(references, ["$R_{1}$", "$R_{2}$"])
+			await load(numbered.destination)
+			assert.deepEqual((await save()).data, numbered.data)
 			assert.deepEqual(errors, [])
 			console.log(
-				"PASS: 2–8 input gate curves, input/output bubbles, rotated flip-flop clock bubble, numbered labels, and editable SVG round trips."
+				"PASS: 2–8 input gate curves, input bubbles on NAND, no flip-flop bubble, numbered labels, and editable SVG round trips."
 			)
 			return
 		}
@@ -719,16 +723,14 @@ async function main() {
 		await page.mouse.click(800, 350)
 		await page.keyboard.press("Escape")
 
-		// Draw, select and label a straight segment. Double-click must still edit it.
+		// Draw a straight segment. Line labels are gone; double-click does not open an editor.
 		await page.locator("#modeStraightLine").click()
 		await page.mouse.click(250, 520)
 		await page.mouse.click(450, 520)
 		await page.keyboard.press("Enter")
 		await page.keyboard.press("Escape")
 		await page.mouse.dblclick(350, 520)
-		await page.locator(".line-label-editor").fill("Gain = 10")
-		await page.keyboard.press("Enter")
-		await page.locator(".line-label-editor").waitFor({ state: "hidden" })
+		assert.equal(await page.locator(".line-label-editor").count(), 0)
 		await page.keyboard.press("Shift+a")
 		assert.equal(
 			await page.locator("#componentMenuList").evaluate((el) => el.classList.contains("show")),
@@ -745,7 +747,7 @@ async function main() {
 		const original = await save()
 		assert.equal(original.data.drawing.components.length, 8)
 		assert.equal(original.data.drawing.components.at(-1).endArrow, "stealth", "Shift+A draws an arrow")
-		console.log("PASS: Six symbols, Shift+A arrow, line drawing and double-click label editing.")
+		console.log("PASS: Six symbols, Shift+A arrow, and line drawing.")
 
 		const before = await box()
 		await page.mouse.move(500, 700)

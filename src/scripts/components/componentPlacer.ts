@@ -53,6 +53,11 @@ export class ComponentPlacer {
 	 * @param ev which event is responsible for the placement step
 	 */
 	public placeStep(ev: MouseEvent | TouchEvent) {
+		if (ev instanceof MouseEvent && ev.button === 2) {
+			ev.preventDefault()
+			MainController.instance.switchMode(Modes.DRAG_PAN)
+			return
+		}
 		if (ev instanceof MouseEvent && ev.button !== 0) {
 			return
 		}

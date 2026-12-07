@@ -93,7 +93,9 @@ export class SaveController {
 		return {
 			version: currentSaveVersion,
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
-			components: MainController.instance.circuitComponents.map((component) => component.toJson()),
+			components: MainController.instance.circuitComponents
+				.filter((component) => !(component as { annotationRole?: string }).annotationRole)
+				.map((component) => component.toJson()),
 		}
 	}
 

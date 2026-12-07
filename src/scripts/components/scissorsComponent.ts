@@ -62,7 +62,6 @@ export class ScissorsComponent extends NodeComponent {
 			)
 			this.update()
 		})
-		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
 
 		const defaultColor = themeInkColor()
 		this.properties.add(PropertyCategories.fill, new SectionHeaderProperty("Fill", undefined, "fill:header"))

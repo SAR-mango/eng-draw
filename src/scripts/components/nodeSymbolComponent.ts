@@ -32,6 +32,7 @@ import {
 	familyForTikz,
 	FamilyChoice,
 	isMultiInputIeeeGate,
+	ieeeGateKind,
 	isDigitalGate,
 	ieeeGateBubbleR,
 	gridStep,
@@ -106,7 +107,6 @@ export class NodeSymbolComponent extends NodeComponent {
 			)
 			this.update()
 		})
-		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
 
 		if (symbol.tikzName !== "circ") {
 			this.colorProperty = new ColorProperty("Color", null, true, undefined, "stroke:color")
@@ -297,7 +297,15 @@ export class NodeSymbolComponent extends NodeComponent {
 	}
 
 	private acceptsBubbles(): boolean {
-		return isDigitalGate(this.referenceSymbol.tikzName) || this.referenceSymbol.componentClass === "flipflops"
+		return isMultiInputIeeeGate(this.referenceSymbol.tikzName)
+	}
+
+	/** Inputs, and outputs that are not already an inverted gate. Not buffer, NOT, or sequential pins. */
+	private pinAcceptsBubble(name: string): boolean {
+		const kind = ieeeGateKind(this.referenceSymbol.tikzName)
+		if (!kind) return false
+		if (name === "out") return kind === "and" || kind === "or" || kind === "xor"
+		return name.startsWith("in")
 	}
 
 	private refreshBubbles() {
@@ -329,6 +337,8 @@ export class NodeSymbolComponent extends NodeComponent {
 		for (const gate of MainController.instance.circuitComponents) {
 			if (!(gate instanceof NodeSymbolComponent) || !gate.acceptsBubbles()) continue
 			gate.snappingPoints.forEach((pin, index) => {
+				const name = gate.componentVariant.pins[index]?.name
+				if (!name || !gate.pinAcceptsBubble(name)) return
 				const d = Math.hypot(pin.x - pos.x, pin.y - pos.y)
 				if (d < distance) {
 					distance = d
@@ -354,8 +364,15 @@ export class NodeSymbolComponent extends NodeComponent {
 	}
 
 	public placeStep(pos: SVG.Point): boolean {
-		const target = this.bubbleTarget(pos)
-		if (!target) return super.placeStep(pos)
+		if (this.referenceSymbol.tikzName === "inversion bubble") {
+			const target = this.bubbleTarget(pos)
+			if (!target) return false
+			return this.attachBubble(target)
+		}
+		return super.placeStep(pos)
+	}
+
+	private attachBubble(target: { gate: NodeSymbolComponent; index: number }): boolean {
 		const { gate, index } = target
 		const name = gate.componentVariant.pins[index].name
 		gate.toggledPins =

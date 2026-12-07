@@ -9,6 +9,7 @@ import {
 	Undo,
 } from "../internal"
 import { ConnectedNodeDragSession } from "./connectedNodeDrag"
+import { hideAnnotationLeader, showAnnotationLeader } from "../components/annotationHooks"
 
 export type DragCallbacks = {
 	dragStart?(pos: SVG.Point, ev?: MouseEvent | TouchEvent): void
@@ -222,6 +223,7 @@ export class SnapDragHandler {
 		SnapController.instance.showSnapPoints(!shiftKey)
 
 		moveDraggedObject(this.componentReference, destination, ctrl, this.connectedNodeDrag)
+		showAnnotationLeader(this.componentReference)
 	}
 	private dragEnd(ev: DragEvent, trackState = true) {
 		if (!this.startedDragging) {
@@ -229,6 +231,7 @@ export class SnapDragHandler {
 		}
 		currentlyDragging = null
 		this.connectedNodeDrag = null
+		hideAnnotationLeader(this.componentReference)
 
 		let parent: CircuitComponent = getHighestParentGroup(this.componentReference)
 
@@ -423,6 +426,7 @@ export class AdjustDragHandler {
 		if (this.dragCallbacks && this.dragCallbacks.dragMove) {
 			this.dragCallbacks.dragMove(destination, event.detail.event)
 		}
+		showAnnotationLeader(this.componentReference)
 		SnapController.instance.recalculateAdditionalSnapPoints()
 	}
 
@@ -436,6 +440,7 @@ export class AdjustDragHandler {
 		}
 		currentlyDragging = null
 		this.connectedNodeDrag = null
+		hideAnnotationLeader(this.componentReference)
 
 		// didn't move at all -> essentially clicked the component --> change the selection below; no Undo state
 		const moved = this.didDrag

@@ -12,10 +12,6 @@ import {
 	defaultBasicDirection,
 	DirectionInfo,
 	MathJaxProperty,
-	PropertyCategories,
-	renderMathJax,
-	SaveController,
-	SectionHeaderProperty,
 	SliderProperty,
 } from "../internal"
 
@@ -56,13 +52,7 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 
 		constructor(...args: any[]) {
 			super(...args)
-			//label section
-			this.properties.add(PropertyCategories.label, new SectionHeaderProperty("Label", undefined, "label:header"))
-
 			this.mathJaxLabel = new MathJaxProperty(undefined, undefined, "label:label")
-			this.mathJaxLabel.addChangeListener((ev) => this.generateLabelRender())
-			this.properties.add(PropertyCategories.label, this.mathJaxLabel)
-
 			this.labelReferenceProperty = new ChoiceProperty(
 				"Relative to",
 				this.labelReferenceChoices,
@@ -70,11 +60,6 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 				undefined,
 				"label:relative"
 			)
-			this.labelReferenceProperty.addChangeListener((ev) => {
-				this.updatePositionedLabel()
-			})
-			this.properties.add(PropertyCategories.label, this.labelReferenceProperty)
-
 			this.anchorChoice = new ChoiceProperty(
 				"Anchor",
 				basicDirections,
@@ -82,9 +67,6 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 				undefined,
 				"label:anchor"
 			)
-			this.anchorChoice.addChangeListener((ev) => this.updatePositionedLabel())
-			this.properties.add(PropertyCategories.label, this.anchorChoice)
-
 			this.positionChoice = new ChoiceProperty(
 				"Position",
 				basicDirections,
@@ -92,9 +74,6 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 				undefined,
 				"label:position"
 			)
-			this.positionChoice.addChangeListener((ev) => this.updatePositionedLabel())
-			this.properties.add(PropertyCategories.label, this.positionChoice)
-
 			this.labelDistance = new SliderProperty(
 				"Gap",
 				-0.5,
@@ -105,87 +84,20 @@ export function PositionLabelable<TBase extends AbstractConstructor<CircuitCompo
 				undefined,
 				"label:gap"
 			)
-			this.labelDistance.addChangeListener((ev) => this.updatePositionedLabel())
-			this.properties.add(PropertyCategories.label, this.labelDistance)
-
 			this.labelColor = new ColorProperty("Color", null, undefined, undefined, "label:color")
-			this.labelColor.addChangeListener((ev) => {
-				this.updateTheme()
-				this.update()
-			})
-			this.properties.add(PropertyCategories.label, this.labelColor)
-			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
 		}
 
 		public toJson(): ComponentSaveObject {
-			const data = super.toJson() as ComponentSaveObject & { label?: PositionedLabel }
-
-			if (this.mathJaxLabel.value) {
-				let labelWithoutRender: PositionedLabel = {
-					value: this.mathJaxLabel.value,
-					anchor: this.anchorChoice.value.key,
-					position: this.positionChoice.value.key,
-					relativeToComponent: this.labelReferenceProperty.value.key == "component" ? true : undefined,
-					distance: this.labelDistance.value.value != 0.12 ? this.labelDistance.value : undefined,
-					color: this.labelColor.value ? this.labelColor.value.toString() : undefined,
-				}
-				data.label = labelWithoutRender
-			}
-
-			return data
+			return super.toJson()
 		}
 
 		protected applyJson(saveObject: ComponentSaveObject & { label?: PositionedLabel }): void {
 			super.applyJson(saveObject)
-
-			if (saveObject.label) {
-				if (saveObject.label.distance) {
-					if (typeof saveObject.label.distance != "string") {
-						// SVG.Number as object
-						this.labelDistance.value = new SVG.Number(
-							saveObject.label.distance.value,
-							saveObject.label.distance.unit
-						)
-					} else {
-						// SVG.Number as string
-						this.labelDistance.value = new SVG.Number(saveObject.label.distance)
-					}
-				} else {
-					this.labelDistance.value = new SVG.Number(0.12, "cm")
-				}
-				this.anchorChoice.value =
-					saveObject.label.anchor ?
-						basicDirections.find((item) => item.key == saveObject.label.anchor)
-					:	defaultBasicDirection
-				this.positionChoice.value =
-					saveObject.label.position ?
-						basicDirections.find((item) => item.key == saveObject.label.position)
-					:	defaultBasicDirection
-				if (SaveController.instance.currentlyLoadedSaveVersion != "") {
-					this.labelReferenceProperty.value =
-						saveObject.label.relativeToComponent ?
-							this.labelReferenceChoices[1]
-						:	this.labelReferenceChoices[0]
-				} else {
-					this.labelReferenceProperty.value = this.labelReferenceChoices[1]
-				}
-				this.mathJaxLabel.value = saveObject.label.value
-				this.labelColor.value = saveObject.label.color ? new SVG.Color(saveObject.label.color) : null
-				this.generateLabelRender()
-			}
 		}
 
-		/**
-		 * Generate a label visualization via mathjax
-		 */
 		protected generateLabelRender() {
-			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
-			// if a previous label was rendered, remove everything concerning that rendering
-			this.labelRendering = generateLabelRender(this.labelRendering, this.mathJaxLabel)
-			// add the label rendering to the visualization element
-			this.visualization.add(this.labelRendering)
-			this.update()
-			this.updateTheme()
+			this.labelRendering?.remove()
+			this.labelRendering = null
 		}
 
 		protected anchorPos: DirectionInfo
@@ -205,14 +117,7 @@ export function PathLabelable<TBase extends AbstractConstructor<CircuitComponent
 
 		constructor(...args: any[]) {
 			super(...args)
-
-			//label section
-			this.properties.add(PropertyCategories.label, new SectionHeaderProperty("Label", undefined, "label:header"))
-
 			this.mathJaxLabel = new MathJaxProperty(undefined, undefined, "label:label")
-			this.mathJaxLabel.addChangeListener((ev) => this.generateLabelRender())
-			this.properties.add(PropertyCategories.label, this.mathJaxLabel)
-
 			this.labelDistance = new SliderProperty(
 				"Gap",
 				-0.5,
@@ -223,73 +128,21 @@ export function PathLabelable<TBase extends AbstractConstructor<CircuitComponent
 				undefined,
 				"label:gap"
 			)
-			this.labelDistance.addChangeListener((ev) => this.updatePathLabel())
-			this.properties.add(PropertyCategories.label, this.labelDistance)
-
 			this.labelColor = new ColorProperty("Color", null, undefined, undefined, "label:color")
-			this.labelColor.addChangeListener((ev) => {
-				this.updateTheme()
-				this.update()
-			})
-			this.properties.add(PropertyCategories.label, this.labelColor)
-
 			this.labelSide = new BooleanProperty("Switch side", undefined, undefined, undefined, "label:side")
-			this.labelSide.addChangeListener((ev) => this.updatePathLabel())
-			this.properties.add(PropertyCategories.label, this.labelSide)
-			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
 		}
 
 		public toJson(): ComponentSaveObject {
-			const data = super.toJson() as ComponentSaveObject & { label?: PathLabel }
-
-			if (this.mathJaxLabel.value) {
-				let label: PathLabel = {
-					value: this.mathJaxLabel.value,
-					otherSide: this.labelSide.value ? true : undefined,
-					distance: this.labelDistance.value.value != 0.12 ? this.labelDistance.value : undefined,
-					color: this.labelColor.value ? this.labelColor.value.toString() : undefined,
-				}
-				data.label = label
-			}
-
-			return data
+			return super.toJson()
 		}
 
 		protected applyJson(saveObject: ComponentSaveObject & { label?: PathLabel }): void {
 			super.applyJson(saveObject)
-
-			if (saveObject.label) {
-				this.labelSide.value = saveObject.label.otherSide ?? false
-				if (saveObject.label.distance) {
-					if (typeof saveObject.label.distance != "string") {
-						// SVG.Number as object
-						this.labelDistance.value = new SVG.Number(
-							saveObject.label.distance.value,
-							saveObject.label.distance.unit
-						)
-					} else {
-						// SVG.Number as string
-						this.labelDistance.value = new SVG.Number(saveObject.label.distance)
-					}
-				} else {
-					this.labelDistance.value = new SVG.Number(0.12, "cm")
-				}
-				this.mathJaxLabel.value = saveObject.label.value
-				this.labelColor.value = saveObject.label.color ? new SVG.Color(saveObject.label.color) : null
-				this.generateLabelRender()
-			}
 		}
 
-		/**
-		 * Generate a label visualization via mathjax
-		 */
 		protected generateLabelRender(): void {
-			this.properties.showLabelSettings(PropertyCategories.label, this.mathJaxLabel)
-			this.labelRendering = generateLabelRender(this.labelRendering, this.mathJaxLabel)
-			// add the label rendering to the visualization element
-			this.visualization.add(this.labelRendering)
-			this.update()
-			this.updateTheme()
+			this.labelRendering?.remove()
+			this.labelRendering = null
 		}
 
 		protected abstract updatePathLabel(): void
@@ -297,8 +150,7 @@ export function PathLabelable<TBase extends AbstractConstructor<CircuitComponent
 	return PathLabelable
 }
 
-export function generateLabelRender(labelRendering: SVG.Element, mathJaxLabel: MathJaxProperty): SVG.Element {
-	// if a previous label was rendered, remove everything concerning that rendering
+export function generateLabelRender(labelRendering: SVG.Element, _mathJaxLabel: MathJaxProperty): SVG.Element {
 	if (labelRendering) {
 		let removeIDs = new Set<string>()
 		for (const element of labelRendering.find("use")) {
@@ -311,9 +163,7 @@ export function generateLabelRender(labelRendering: SVG.Element, mathJaxLabel: M
 		labelRendering.remove()
 	}
 
-	// remove the current label and substitute with a new group element
 	labelRendering = new SVG.G()
 	labelRendering.addClass("pointerNone")
-	if (mathJaxLabel.value) labelRendering.add(renderMathJax(mathJaxLabel.value, 7).element)
 	return labelRendering
 }

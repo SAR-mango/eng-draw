@@ -17,7 +17,6 @@ import {
 	keepPolarityUpright,
 	SelectionController,
 	PathComponent,
-	GroupComponent,
 	ChoiceEntry,
 	ChoiceProperty,
 	EnumOption,
@@ -40,20 +39,6 @@ import {
 	tlineHalfHeight,
 } from "../internal"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
-
-//TODO: add "line join" to poles, i.e. dot (.): this is essentially just a square with side length = line width (chapter 6.4 in documentation)
-const referencePrefixes: Record<string, string> = {
-	"american resistor": "R",
-	"variable american resistor": "R",
-	"american inductor": "L",
-	"variable american inductor": "L",
-	"capacitor": "C",
-	"variable capacitor": "C",
-	"empty diode": "D",
-	"battery": "V",
-	"american voltage source": "V",
-	"american current source": "I",
-}
 
 export type PoleEntry = { key: string; name: string }
 export const poleChoices: PoleEntry[] = [
@@ -162,7 +147,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			this.update()
 			this.updatePoles()
 		})
-		this.properties.add(PropertyCategories.manipulation, this.scaleProperty)
 
 		this.colorProperty = new ColorProperty("Color", null, true, undefined, "stroke:color")
 		this.colorProperty.addChangeListener(() => {
@@ -182,10 +166,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.referenceSymbol = symbol
 		this.addFamilyProperties(symbol)
 
-		this.properties.add(
-			PropertyCategories.options,
-			new SectionHeaderProperty("Endpoint markers", undefined, "options:poles_header")
-		)
 		this.poleStart = new ChoiceProperty<PoleEntry>(
 			"Start",
 			poleChoices,
@@ -200,9 +180,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.poleEnd.addChangeListener((ev) => {
 			this.updatePoles()
 		})
-		this.properties.add(PropertyCategories.options, this.poleStart)
-		this.properties.add(PropertyCategories.options, this.poleEnd)
-
 		if (symbol.possibleOptions.length > 0 || symbol.possibleEnumOptions.length > 0) {
 			this.properties.add(
 				PropertyCategories.options,
@@ -278,18 +255,11 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.visualization.add(this.dragEndLine)
 		this.visualization.hide()
 
-		this.properties.add(
-			PropertyCategories.manipulation,
-			new SectionHeaderProperty("Symbol Orientation", undefined, "manipulation:header")
-		)
-
 		this.mirror = new BooleanProperty("Mirror", false, undefined, undefined, "manipulation:mirror")
 		this.mirror.addChangeListener((ev) => {
 			this.scaleState.y *= -1
 			this.update()
 		})
-		this.properties.add(PropertyCategories.manipulation, this.mirror)
-
 		this.invert = new BooleanProperty("Invert", false, undefined, undefined, "manipulation:invert")
 
 		this.invert.addChangeListener((ev) => {
@@ -298,7 +268,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			this.update()
 		})
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value ? -1 : 1) * this.voltageConventionInvert()
-		this.properties.add(PropertyCategories.manipulation, this.invert)
 	}
 
 	private addFamilyProperties(symbol: ComponentSymbol) {
@@ -436,6 +405,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	protected updateVoltageRender() {
 		this.voltageArrowRendering?.remove()
+		return
 
 		if (this.voltageLabel.value != "") {
 			let onlyLabel =
@@ -476,6 +446,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	protected updateCurrentRender(): void {
 		this.currentArrowRendering?.remove()
+		return
 		if (this.currentLabel.value != "") {
 			let currentArrow = this.generateCurrentArrow(
 				this.referencePoints[0],
@@ -588,6 +559,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.poleEndElement?.remove()
 		this.poleStartElement = null
 		this.poleEndElement = null
+		return
 
 		if (this.poleStart.value.key != "none") {
 			this.poleStartElement = CanvasController.instance.canvas.use("node_" + this.poleStart.value.key)
@@ -913,24 +885,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	}
 
 	public placeStep(pos: SVG.Point, ev?: Event): boolean {
-		const complete = super.placeStep(pos, ev)
-		if (complete && !this.mathJaxLabel.value && this.referencePoints.length > 2) {
-			const prefix = referencePrefixes[this.referenceSymbol.tikzName]
-			if (prefix) {
-				const used = new Set(
-					GroupComponent.leaves(MainController.instance.circuitComponents)
-						.filter(
-							(component): component is PathSymbolComponent => component instanceof PathSymbolComponent
-						)
-						.map((component) => component.mathJaxLabel.value)
-				)
-				let index = 1
-				while (used.has(prefix + "_{" + index + "}")) index++
-				this.mathJaxLabel.value = prefix + "_{" + index + "}"
-				this.generateLabelRender()
-			}
-		}
-		return complete
+		return super.placeStep(pos, ev)
 	}
 
 	public copyForPlacement(): PathSymbolComponent {

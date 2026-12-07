@@ -138,6 +138,36 @@
 	resize: none;
 }
 
+.property-chip-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0.15rem 0 0.35rem;
+}
+
+.property-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.1rem 0.45rem 0.1rem 0.3rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 1rem;
+	background: #fff;
+	font-size: 0.8125rem;
+	line-height: 1.2;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.property-chip .form-check-input {
+	flex: 0 0 auto;
+	width: 1.7em;
+	height: 0.95em;
+	margin: 0;
+}
+
 .arrow-checkbox-label {
 	flex: 0 0 auto;
 	width: auto;

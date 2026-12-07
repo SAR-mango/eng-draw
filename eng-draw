@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BIN = ROOT / "node_modules" / ".bin"
-TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts", "symbolTemplates", "symbolCatalog", "symbolFamilies", "terminalSnapPoints", "placementOrientation", "rfGeometry", "ieeeGateGeometry")
+TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts", "symbolTemplates", "symbolCatalog", "symbolFamilies", "terminalSnapPoints", "placementOrientation", "rfGeometry", "ieeeGateGeometry", "designators")
 PAGES = ("src/pages/index.html",)
 NODE_TESTS = ("fontAssets", "favicon", "sourceSymbols", "passiveSymbols", "diodeSymbols", "meterWiringSymbols", "amplifierSymbols", "rfSwitchSymbols", "junctionSymbols", "digitalSymbols")
 

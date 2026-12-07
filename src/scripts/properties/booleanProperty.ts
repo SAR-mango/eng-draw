@@ -2,10 +2,12 @@ import { EditableProperty, Undo } from "../internal"
 
 export class BooleanProperty extends EditableProperty<boolean> {
 	private checkBox: HTMLInputElement
-	private labelElement: HTMLLabelElement
+	private labelElement: HTMLElement
 	private label: string
 	private nullable: boolean
 	private plainCheckbox: boolean
+	/** A small chip, grouped with other chips on one row instead of a full switch. */
+	public compact = false
 	private checkBoxState: number = 0 //0=unchecked, 1=indeterminate, 2=checked
 
 	public constructor(
@@ -47,6 +49,17 @@ export class BooleanProperty extends EditableProperty<boolean> {
 	}
 
 	public buildHTML(): HTMLElement {
+		if (this.compact) {
+			const chip = document.createElement("label")
+			chip.classList.add("property-chip")
+			this.checkBox = this.makeCheckbox(true)
+			chip.appendChild(this.checkBox)
+			this.labelElement = document.createElement("span")
+			this.labelElement.textContent = this.label
+			chip.appendChild(this.labelElement)
+			return chip
+		}
+
 		if (this.plainCheckbox) {
 			const pair = document.createElement("label") as HTMLLabelElement
 			pair.classList.add("arrow-checkbox")
@@ -161,6 +174,7 @@ export class BooleanProperty extends EditableProperty<boolean> {
 			this.id,
 			this.plainCheckbox
 		)
+		result.compact = this.compact
 		result.addChangeListener((ev) => {
 			for (const property of properties) {
 				property.updateValue(ev.value, true, true)

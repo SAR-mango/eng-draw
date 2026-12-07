@@ -63,31 +63,10 @@ export function Currentable<TBase extends AbstractConstructor<PathComponent>>(Ba
 
 		constructor(...args: any[]) {
 			super(...args)
-			this.properties.add(
-				PropertyCategories.current,
-				new SectionHeaderProperty("Current label", undefined, "current:header")
-			)
-
 			this.currentLabel = new MathJaxProperty(undefined, undefined, "current:label")
-			this.currentLabel.addChangeListener((ev) => this.generateCurrentRender())
-			this.properties.add(PropertyCategories.current, this.currentLabel)
-
 			this.currentDirection = new BooleanProperty("Backwards", false, undefined, undefined, "current:backwards")
-			this.currentDirection.addChangeListener((ev) => {
-				this.updateCurrentRender()
-			})
-			this.properties.add(PropertyCategories.current, this.currentDirection)
-
 			this.currentLabelPosition = new BooleanProperty("Label below", false, undefined, undefined, "current:below")
-			this.currentLabelPosition.addChangeListener((ev) => {
-				this.updateCurrentRender()
-			})
-			this.properties.add(PropertyCategories.current, this.currentLabelPosition)
-
 			this.currentPosition = new BooleanProperty("At start", false, undefined, undefined, "current:start")
-			this.currentPosition.addChangeListener((ev) => this.updateCurrentRender())
-			this.properties.add(PropertyCategories.current, this.currentPosition)
-
 			this.currentDistance = new SliderProperty(
 				"Distance",
 				0,
@@ -98,9 +77,6 @@ export function Currentable<TBase extends AbstractConstructor<PathComponent>>(Ba
 				"How far along the line the current arrow is.",
 				"current:distance"
 			)
-			this.currentDistance.addChangeListener((ev) => this.updateCurrentRender())
-			this.properties.add(PropertyCategories.current, this.currentDistance)
-			this.properties.showLabelSettings(PropertyCategories.current, this.currentLabel)
 		}
 
 		protected generateCurrentRender(): void {
@@ -207,37 +183,11 @@ export function Currentable<TBase extends AbstractConstructor<PathComponent>>(Ba
 		}
 
 		public toJson(): PathSaveObject {
-			const data = super.toJson() as PathSaveObject & { current?: CurrentLabel }
-
-			if (this.currentLabel.value != "") {
-				const currentLabel: CurrentLabel = { label: this.currentLabel.value }
-				currentLabel.dist =
-					this.currentDistance.value.value != 0.5 ? this.currentDistance.value.value : undefined
-				currentLabel.backwards = this.currentDirection.value != null ? this.currentDirection.value : undefined
-				currentLabel.start = this.currentPosition.value != null ? this.currentPosition.value : undefined
-				currentLabel.below = this.currentLabelPosition.value ? true : undefined
-				data.current = currentLabel
-			}
-
-			return data
+			return super.toJson()
 		}
 
 		protected applyJson(saveObject: PathSaveObject & { current?: CurrentLabel }): void {
 			super.applyJson(saveObject)
-
-			if (saveObject.current) {
-				this.currentLabel.value = saveObject.current.label
-				if (saveObject.current.dist) {
-					this.currentDistance.value = new SVG.Number(saveObject.current.dist, "")
-				}
-				this.currentDirection.value =
-					saveObject.current.backwards != undefined ? saveObject.current.backwards : null
-				this.currentPosition.value = saveObject.current.start != undefined ? saveObject.current.start : null
-				if (saveObject.current.below) {
-					this.currentLabelPosition.value = true
-				}
-				this.generateCurrentRender()
-			}
 		}
 	}
 	return Currentable

@@ -250,8 +250,6 @@ export class WireComponent extends Strokable(PathComponent) {
 			labelsChanged: () => this.syncLabelControls(),
 		})
 
-		// laid out like an object's Text section: a heading, the same text area, then the color row
-		this.properties.add(PropertyCategories.text, new SectionHeaderProperty("Label", undefined, "wire:label_header"))
 		this.labelProperty = new TextAreaProperty("", undefined, "wire:label", "segment label")
 		this.labelProperty.addChangeListener((ev) => {
 			const next = ev.value ?? ""
@@ -262,14 +260,7 @@ export class WireComponent extends Strokable(PathComponent) {
 			this.segmentLabels.set(key, next)
 			this.update()
 		})
-		this.properties.add(PropertyCategories.text, this.labelProperty)
-
-		// same default as an object's text color: white on the dark canvas, black on the light canvas
 		this.labelColorProperty = new ColorProperty("Color", themeInkColor(), true, undefined, "wire:label_color")
-		this.labelColorProperty.addChangeListener(() => this.update())
-		this.properties.add(PropertyCategories.text, this.labelColorProperty)
-
-		// shown while a label sits on a vertical or sloped segment, where the text can run along the segment or level
 		this.verticalLabelProperty = new RadioButtonProperty<RadioButtonOption>(
 			"Orientation",
 			verticalLabelOptions,
@@ -278,8 +269,6 @@ export class WireComponent extends Strokable(PathComponent) {
 			"wire:vertical_label"
 		)
 		this.verticalLabelProperty.hidden = true
-		this.verticalLabelProperty.addChangeListener(() => this.update())
-		this.properties.add(PropertyCategories.text, this.verticalLabelProperty)
 		this.dragElement = this.draggableWire
 		this.selectionElement.remove()
 		this.selectionElement = CanvasController.instance.canvas.polyline().fill("none").hide()
@@ -287,21 +276,12 @@ export class WireComponent extends Strokable(PathComponent) {
 		this.selectionElement.node.style.pointerEvents = "none"
 		this.snappingPoints = []
 
-		this.properties.add(PropertyCategories.options, new SectionHeaderProperty("Arrows", undefined, "arrows:header"))
-		// ids name the end the checkbox labels (Left/Lower or Right/Upper); updateArrowChoiceLabels keeps them current
 		this.arrowStartOn = new BooleanProperty("Left", false, false, undefined, "arrows:first", true)
-		this.arrowStartOn.addChangeListener(() => {
-			this.updateArrowTypesAndColors()
-			this.update()
-		})
-		this.properties.add(PropertyCategories.options, this.arrowStartOn)
-
 		this.arrowEndOn = new BooleanProperty("Right", this.defaultArrowHead, false, undefined, "arrows:second", true)
 		this.arrowEndOn.addChangeListener(() => {
 			this.updateArrowTypesAndColors()
 			this.update()
 		})
-		this.properties.add(PropertyCategories.options, this.arrowEndOn)
 	}
 
 	/** Whether any segment has a label (the property editor lists the label settings only then). */
@@ -1183,32 +1163,9 @@ export class WireComponent extends Strokable(PathComponent) {
 		}
 	}
 
-	/**
-	 * Called by the double-click handler on the wire. Opens the label editor on the segment nearest the pointer:
-	 * a horizontal or vertical leg, or a sloped straight segment.
-	 */
-	public beginTextEdit(ev?: MouseEvent): boolean {
-		if (!this.finishedPlacing) {
-			return false
-		}
-		let edge: number
-		if (ev) {
-			const nearest = nearestEdge(this.pointsFromCornerPoints(), false, ev.clientX, ev.clientY)
-			if (!nearest) {
-				return false
-			}
-			edge = nearest.edge
-		} else {
-			const first = this.segmentLabels.primaryEdge()
-			if (first == null) {
-				return false
-			}
-			edge = first
-		}
-		SnapController.instance.showSnapPoints(false)
-		this.selectAlone()
-		this.update()
-		return this.segmentLabels.editEdge(edge)
+	/** Line and wire labels are text boxes, so a double-click does not open an editor on the wire. */
+	public beginTextEdit(_ev?: MouseEvent): boolean {
+		return false
 	}
 
 	public remove(): void {

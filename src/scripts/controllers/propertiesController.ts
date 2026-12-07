@@ -334,14 +334,17 @@ export class PropertyController {
 	private appendEntries(elements: HTMLElement[]) {
 		let line: HTMLDivElement = null
 		for (const element of elements) {
-			if (!element.classList.contains("arrow-checkbox")) {
+			const chip = element.classList.contains("property-chip")
+			const arrow = element.classList.contains("arrow-checkbox")
+			if (!chip && !arrow) {
 				line = null
 				this.propertiesEntries.append(element)
 				continue
 			}
-			if (!line) {
+			const lineClass = chip ? "property-chip-line" : "arrow-checkbox-line"
+			if (!line || !line.classList.contains(lineClass)) {
 				line = document.createElement("div")
-				line.classList.add("arrow-checkbox-line")
+				line.classList.add(lineClass)
 				this.propertiesEntries.append(line)
 			}
 			line.append(element)
