@@ -204,20 +204,28 @@ for c in r.findall('.//s:component',ns):
   circ=next(e for e in s.iter() if e.tag.endswith('circle') and e.get('r'))
   cx,rad=float(circ.get('cx')),float(circ.get('r'))
   segs=[]
+  apex=None
   for p in s.iter():
    if p.tag.endswith('path'):
     d=p.get('d') or ''
     segs += [[float(a),float(b)] for a,b in re.findall(r'M(-?[0-9.]+) 0H(-?[0-9.]+)', d)]
-  out.append({'name':c.get('tikz'),'for':v.get('for'),'cx':cx,'r':rad,'segs':segs})
+    m=re.search(r'L(-?[0-9.]+) 0 ', d)
+    if m: apex=float(m.group(1))
+  out.append({'name':c.get('tikz'),'for':v.get('for'),'cx':cx,'r':rad,'segs':segs,'apex':apex})
 print(json.dumps(out))
 `,
 		],
 		{ encoding: "utf8" }
 	)
 	for (const item of JSON.parse(xml)) {
-		assert.ok(item.segs.length >= 1, item.for)
 		const rim = item.name === "ieeestd not port" ? -1.1 * step + 4 * step : 2 * step
 		assert.ok(Math.abs(item.cx + item.r - rim) < 1e-4, item.for)
+		if (item.name === "ieeestd not port") {
+			assert.equal(item.segs.length, 0, item.for)
+			assert.ok(Math.abs(item.apex - (item.cx - item.r)) < 1e-4, `${item.for} tip touches the bubble`)
+			continue
+		}
+		assert.ok(item.segs.length >= 1, item.for)
 		for (const [a, b] of item.segs) {
 			const lo = Math.min(a, b)
 			const hi = Math.max(a, b)

@@ -33,12 +33,12 @@ export const ieeeGateBubbleR = 0.2 * gridStep
 const andLeft = -1.25 * gridStep
 const andRight = -andLeft
 const bufLeft = -1.1 * gridStep
-const bufTip = 1.1 * gridStep
 const bufHalf = 1.25 * gridStep
-/** With the input on a grid point, the buffer tip sits 0.2 past a grid line. The output point is the next grid point. */
-const bufferOut = bufLeft + 3 * gridStep
-/** The inverter's circle already passes the grid line the buffer uses, so its right side meets the grid point after that. */
+/** Input on a grid point: the old tip sat 0.2 past a grid line. The tip itself moves to the next grid point. */
+const bufferTip = bufLeft + 3 * gridStep
+/** The inverter circle's right side meets the following grid point, and the tip moves out to touch the circle. */
 const notOut = bufLeft + 4 * gridStep
+const notTip = notOut - 2 * ieeeGateBubbleR
 
 /**
  * IEEE OR proportions in grid steps. The outside follows a quarter ellipse;
@@ -339,16 +339,15 @@ export function ieeeBufferNotLayout(
 	schmitt = false,
 	_toggled: readonly string[] = []
 ): IeeeGateLayout {
-	const outX = inverted ? notOut : bufferOut
+	const apex = inverted ? notTip : bufferTip
+	const outX = inverted ? notOut : bufferTip
 	const parts = [
-		`<path class="fillable" fill="white" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(bufTip)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
+		`<path class="fillable" fill="white" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(apex)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
 	]
 	if (inverted) {
-		const center = notOut - ieeeGateBubbleR
-		parts.push(`<path fill="none" d="M${fmt(center - ieeeGateBubbleR)} 0H${fmt(bufTip)}"/>`)
-		parts.push(`<circle class="fillable" fill="white" cx="${fmt(center)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`)
-	} else {
-		parts.push(`<path fill="none" d="M${fmt(bufTip)} 0H${fmt(outX)}"/>`)
+		parts.push(
+			`<circle class="fillable" fill="white" cx="${fmt(notOut - ieeeGateBubbleR)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`
+		)
 	}
 	if (schmitt) {
 		parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)

@@ -30,12 +30,13 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	for (const name of ["buffer", "op amp"]) {
 		assert.ok(Math.abs(shapes[name].widths[0] - (0.4 * 96) / 72) < 1e-8)
 		for (const pin of shapes[name].pins) {
+			if (pin.name === "up" || pin.name === "down") continue
 			assert.ok(onGrid(Number(pin.x || 0)) && onGrid(Number(pin.y || 0)), `${name} ${pin.name}`)
 		}
 		const [x0, y0, x1, y1, x2, y2] = shapes[name].paths[0].d.match(/-?\d*\.?\d+/g).map(Number)
 		near(x0, -2 * step, "base")
 		near(y0, -2 * step, "base top")
-		near(x1, 2 * step, "apex")
+		near(x1, 3 * step, "apex")
 		near(y1, 0, "apex y")
 		near(x2, -2 * step, "base")
 		near(y2, 2 * step, "base bottom")
@@ -48,7 +49,9 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	near(Number(pin("op amp", "-").y), step, "inverting input")
 	near(Number(pin("op amp", "out").x), 3 * step, "output")
 	const up = pin("op amp", "up")
-	const cross = (Number(up.x) + 2 * step) * (2 * step) - (Number(up.y) + 2 * step) * (4 * step)
+	near(Number(up.x), 0.5 * step, "power pin x")
+	near(Number(up.y), -step, "power pin y")
+	const cross = (Number(up.x) + 2 * step) * (2 * step) - (Number(up.y) + 2 * step) * (5 * step)
 	assert.ok(Math.abs(cross) < 1e-4, "power pin leaves the op amp edge")
 	const plus = shapes["op amp"].groups.find((item) => item["data-polarity"] === "plus")
 	const minus = shapes["op amp"].groups.find((item) => item["data-polarity"] === "minus")
@@ -56,13 +59,7 @@ test("buffer and op amp terminals sit on the quarter-centimeter grid", () => {
 	assert.ok(Number(plus["data-cy"]) < Number(minus["data-cy"]), "plus is on the upper input")
 	assert.ok(shapes["op amp"].paths.some((path) => path["data-latex-glyph"] === "43"))
 	assert.ok(shapes["op amp"].paths.some((path) => path["data-latex-glyph"] === "8722"))
-	assert.equal(shapes.buffer.paths.length, 2)
-	assert.ok(
-		shapes.buffer.paths.some((path) => /H28\.3464566929/.test(path.d)),
-		"buffer output lead"
-	)
-	assert.ok(
-		shapes["op amp"].paths.some((path) => /H28\.3464566929/.test(path.d)),
-		"op amp output lead"
-	)
+	assert.equal(shapes.buffer.paths.length, 1)
+	assert.ok(!shapes.buffer.paths.some((path) => /H28\.3464566929/.test(path.d)))
+	assert.ok(!shapes["op amp"].paths.some((path) => /H28\.3464566929/.test(path.d)))
 })

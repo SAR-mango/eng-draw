@@ -95,17 +95,15 @@ test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle",
 	const notGate = ieeeBufferNotLayout(true)
 	assert.equal(buffer.halfHeight, 1.25 * gridStep)
 	assert.ok(buffer.halfHeight < 2 * gridStep)
-	assert.match(buffer.svg, /M-10\.3937007874 -11\.8110236220L10\.3937007874 0 -10\.3937007874 11\.8110236220Z/)
+	const bufferTip = (-1.1 * gridStep + 3 * gridStep).toFixed(10)
+	assert.match(buffer.svg, new RegExp(`L${bufferTip.replace(".", "\\.")} 0`))
+	assert.ok(!/H-?[\d.]+/.test(buffer.svg), "buffer has no output lead")
 	assert.deepEqual(
 		buffer.pins.map((pin) => [pin.name, pin.x, pin.y]),
 		[
 			["in", -1.1 * gridStep, 0],
 			["out", -1.1 * gridStep + 3 * gridStep, 0],
 		]
-	)
-	assert.ok(
-		buffer.svg.includes(`H${(-1.1 * gridStep + 3 * gridStep).toFixed(10)}`),
-		"buffer output reaches the next grid point"
 	)
 	assert.match(notGate.svg, /<circle class="fillable"/)
 	assert.match(notGate.svg, new RegExp(`r="${ieeeGateBubbleR.toFixed(10)}"`))
@@ -128,8 +126,9 @@ test("inverted-gate output leads stop at the bubble rims", () => {
 		const horiz = [...layout.svg.matchAll(/M(-?[\d.]+) 0H(-?[\d.]+)/g)]
 		const pinX = layout.pins.at(-1)!.x
 		if (layout.kind === "not") {
+			const apex = Number(layout.svg.match(/L(-?[\d.]+) 0/)?.[1])
 			assert.ok(Math.abs(cx + radius - pinX) < 1e-6, "NOT pin is the bubble rim")
-			assert.ok(cx - radius > 1.1 * gridStep, "NOT bubble sits past the tip")
+			assert.ok(Math.abs(cx - radius - apex) < 1e-6, "NOT bubble touches the tip")
 		} else {
 			assert.ok(horiz.length >= 1, layout.kind)
 			assert.ok(Math.abs(cx + radius - pinX) > 0.2 * gridStep, layout.kind)
