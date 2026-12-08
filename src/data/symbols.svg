@@ -9,7 +9,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_tlground" overflow="visible"><path d="M-8 0H8M-5 3H5M-2 6H2" fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+		<symbol id="node_tlground" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-3.77952756 0H3.77952756"/><path d="M-2.51968504 2.4H2.51968504"/><path d="M-1.25984252 4.8H1.25984252"/><circle cx="0" cy="7.2" r="0.75" fill="#000" stroke="none"/></g></symbol>
 		<symbol id="node_rground">
 			<g transform="translate(8.43034 0.26569) scale(1) translate(-8.43034 -0.26569)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -18,7 +18,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_sground" overflow="visible"><path d="M-6.299 0H6.299L0 6.299Z" fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+		<symbol id="node_sground" overflow="visible"><path d="M-3.77952756 0H3.77952756L0 3.77952756Z" fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 		<symbol id="node_tground">
 			<g transform="translate(8.696 0.75898) scale(1) translate(-8.696 -0.75898)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -17698,7 +17698,7 @@
 			</variant>
 		</component>
 		<component type="node" display="Earth ground" tikz="tlground" group="Grounds and supply voltages" class="grounds">
-			<variant x="0" y="0" viewBox="-10 -1 20 8" for="node_tlground">
+			<variant x="0" y="0" viewBox="-4.23 -0.45 8.46 8.85" for="node_tlground">
 				<pin name="center" isDefault="true"/>
 			</variant>
 		</component>
@@ -17708,7 +17708,7 @@
 			</variant>
 		</component>
 		<component type="node" display="Signal ground" tikz="sground" group="Grounds and supply voltages" class="grounds" fillable="True">
-			<variant x="0" y="0" viewBox="-6.6 -.3 13.2 6.9" for="node_sground">
+			<variant x="0" y="0" viewBox="-4.23 -0.4 8.46 4.63" for="node_sground">
 				<pin name="center" isDefault="true"/>
 			</variant>
 		</component>

@@ -59,6 +59,8 @@ User review is pending for the annotation order icons, the unfilled symbol bodie
 
 ## Continuity log (append newest on top)
 
+- 2026-12-07: Narrowed signal and earth grounds to the resistor zigzag width, 0.8 grid steps. Earth ground is three bars and a bottom dot. Next: user visual review.
+
 - 2026-12-07: Shrunk the transmission-line and stub barrels so their diameter matches the resistor zigzag width, 0.8 grid steps. The picker name is Transmission Line. Next: user visual review.
 
 - 2026-12-07: The annotation control that clears labels now says None. Next: user visual review.

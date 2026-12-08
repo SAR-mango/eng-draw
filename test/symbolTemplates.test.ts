@@ -75,11 +75,17 @@ test("BJT uses 0.4 pt strokes and bent collector/emitter leads", () => {
 })
 
 test("signal ground is a closed triangle with no tail and templates are independent", () => {
+	const g = 96 / 2.54 / 4
 	const ground = symbolTemplate("sground")!
 	assert.equal(ground.components.length, 1)
 	const points = ground.components[0].points
 	assert.deepEqual(points[0], points.at(-1))
 	assert.equal(new Set(points.map((p) => p.y)).size, 2)
+	const xs = points.map((p) => p.x)
+	assert.ok(
+		Math.abs(Math.max(...xs) - Math.min(...xs) - 0.8 * g) < 0.01,
+		"signal ground matches the resistor body width"
+	)
 	ground.components[0].points[0].x = 0
 	assert.notEqual(symbolTemplate("sground")!.components[0].points[0].x, 0)
 })
