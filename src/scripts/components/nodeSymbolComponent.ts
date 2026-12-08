@@ -201,6 +201,9 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.componentVisualization.fill("none")
 		this.componentVisualization.stroke(defaultStroke)
 		this.componentVisualization.node.style.color = defaultStroke
+		// Unfilled bodies are only painted on the stroke. The box still has to catch the pointer,
+		// including where a stretched symbol grows past its original click rectangle.
+		this.componentVisualization.node.style.pointerEvents = "bounding-box"
 		this.referencePosition = this.componentVariant.mid
 		this.visualization.add(this.componentVisualization)
 		this.dragElement = this.componentVisualization
@@ -462,6 +465,7 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.componentVisualization.fill("none")
 			this.componentVisualization.stroke(defaultStroke)
 			this.componentVisualization.node.style.color = defaultStroke
+			this.componentVisualization.node.style.pointerEvents = "bounding-box"
 			this.visualization.add(this.componentVisualization)
 			previous.remove()
 			this.dragElement = this.componentVisualization

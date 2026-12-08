@@ -55,13 +55,17 @@ Hovering an inversion bubble that was placed on a logic pin shows a red X, and c
 
 Signal and earth grounds are 33% wider than the resistor zigzag. Earth ground is three shortening lines.
 
-The latest application validation passed production build, typecheck, 127 unit tests, and a Chromium placement of earth ground with three lines. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
+Hovering an unfilled symbol, including a stretched transmission line, highlights the whole body. The pointer is no longer limited to the stroke outside the original click rectangle.
+
+The latest application validation passed production build, typecheck, 127 unit tests, and Chromium hover checks on a stretched transmission line, a resistor, an AND gate, and an op amp. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
 
 ## Remaining work and next step
 
 User review is pending for the wider signal and earth grounds, the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-07: Unfilled symbol bodies highlight across their interior, not only on the stroke. A stretched transmission line’s click rectangle stayed the original size, so the hollow barrel outside that rectangle dropped the highlight. The symbol box now catches the pointer. Build, typecheck, and 127 tests passed. Chromium hover checks passed for a long transmission line, a resistor, an AND gate, and an op amp. Next: user visual review.
 
 - 2026-12-07: Earth ground is three shortening lines again. The short bottom mark is gone. Signal ground is unchanged. Build, typecheck, and 127 tests passed. A Chromium placement shows the three lines. Next: user visual review.
 

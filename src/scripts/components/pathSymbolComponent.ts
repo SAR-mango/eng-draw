@@ -350,6 +350,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		drawing.fill("none")
 		drawing.stroke(defaultStroke)
 		drawing.node.style.color = defaultStroke
+		// The click rectangle stays the original symbol size. A stretched body, and any unfilled
+		// interior, still has to highlight when the pointer is inside it and not only on the stroke.
+		drawing.node.style.pointerEvents = "bounding-box"
 		return drawing
 	}
 
