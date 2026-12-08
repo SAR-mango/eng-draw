@@ -17,6 +17,17 @@ svg.mainCanvas {
 	--selection-width: 0.4px;
 	--selection-dash: 2px 1.5px;
 	--selection-reference-dash: 1px 1px;
+
+	// A placed inversion bubble shows its delete mark only while the pointer is over the circle.
+	[data-user-bubble] > .bubble-delete {
+		pointer-events: none;
+	}
+
+	[data-user-bubble]:hover > .bubble-delete {
+		visibility: visible;
+		pointer-events: auto;
+		cursor: pointer;
+	}
 }
 
 #selectionRectangle {

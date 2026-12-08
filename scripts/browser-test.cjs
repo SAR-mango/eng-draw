@@ -270,6 +270,43 @@ async function main() {
 			await load(numbered.destination)
 			assert.deepEqual((await save()).data, numbered.data)
 			assert.deepEqual(errors, [])
+			await pick("AND")
+			await page.mouse.click(900, 180)
+			await page.keyboard.press("Escape")
+			const andGate = page.locator('#canvas [data-symbol-id="ieeestd and port"]')
+			const input = await andGate.evaluate((group) => {
+				const lead = [...group.querySelectorAll("path")]
+					.map((path) => path.getAttribute("d") || "")
+					.map((d) => d.match(/M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)/))
+					.filter(Boolean)
+					.map((match) => ({ x: Number(match[1]), y: Number(match[2]) }))
+					.filter((pin) => pin.x < 0)
+					.sort((a, b) => a.y - b.y)[0]
+				const p = new DOMPoint(lead.x, lead.y).matrixTransform(group.getScreenCTM())
+				return [p.x, p.y]
+			})
+			await pick("Inversion bubble", "Digital")
+			await page.mouse.click(input[0], input[1])
+			await page.keyboard.press("Escape")
+			const bubble = andGate.locator('[data-user-bubble="in 1"]')
+			assert.equal(await bubble.count(), 1)
+			const center = await bubble.evaluate((el) => {
+				const circle = el.querySelector("circle")
+				const p = new DOMPoint(
+					Number(circle.getAttribute("cx")),
+					Number(circle.getAttribute("cy"))
+				).matrixTransform(el.getScreenCTM())
+				return [p.x, p.y]
+			})
+			await page.mouse.move(center[0], center[1])
+			assert.equal(
+				await bubble.locator(".bubble-delete").evaluate((el) => getComputedStyle(el).visibility),
+				"visible"
+			)
+			await page.screenshot({ path: path.join(output, "bubble-delete-hover.png") })
+			await page.mouse.click(center[0], center[1])
+			assert.equal(await andGate.locator("[data-user-bubble]").count(), 0)
+			assert.equal(await andGate.locator("circle").count(), 0)
 			console.log(
 				"PASS: 2–8 input gate curves, input bubbles on NAND, no flip-flop bubble, numbered labels, and editable SVG round trips."
 			)

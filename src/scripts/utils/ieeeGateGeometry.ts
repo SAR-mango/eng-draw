@@ -238,15 +238,38 @@ function andBodyPath(halfHeight: number, scaleX: number): string {
 	return `M${left} ${fmt(-halfHeight)}A${fmt((andRight - andLeft) * scaleX)} ${fmt(halfHeight)} 0 0 1 ${left} ${fmt(halfHeight)}Z`
 }
 
-/** A bubble sits against the body. The lead runs from its outer rim to the pin. */
-function terminal(bodyX: number, pinX: number, y: number, inverted: boolean): string {
+/**
+ * A bubble sits against the body. The lead runs from its outer rim to the pin.
+ * `removablePin` marks a bubble the user placed, so it can show a delete control.
+ */
+function terminal(bodyX: number, pinX: number, y: number, inverted: boolean, removablePin?: string): string {
 	const direction = Math.sign(pinX - bodyX) || 1
 	if (!inverted) return `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(bodyX)}"/>`
 	const center = bodyX + direction * ieeeGateBubbleR
 	const rim = center + direction * ieeeGateBubbleR
+	const lead = `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}"/>`
+	const circle =
+		`<circle class="fillable" fill="none" cx="${fmt(center)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"` +
+		(removablePin ? ` pointer-events="all"` : "") +
+		"/>"
+	if (!removablePin) return lead + circle
+	// Larger than the bubble so the mark reads as an X at the usual zoom.
+	const arm = 0.45 * gridStep
+	const x0 = fmt(center - arm)
+	const x1 = fmt(center + arm)
+	const y0 = fmt(y - arm)
+	const y1 = fmt(y + arm)
+	const hit = arm + strokePx
 	return (
-		`<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}"/>` +
-		`<circle class="fillable" fill="none" cx="${fmt(center)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"/>`
+		lead +
+		`<g data-user-bubble="${removablePin}">` +
+		circle +
+		`<g class="bubble-delete" visibility="hidden">` +
+		`<rect fill="transparent" stroke="none" x="${fmt(center - hit)}" y="${fmt(y - hit)}" ` +
+		`width="${fmt(2 * hit)}" height="${fmt(2 * hit)}"/>` +
+		`<path fill="none" stroke="#e00000" stroke-width="${fmt(strokePx * 2.25)}" stroke-linecap="round" ` +
+		`d="M${x0} ${y0}L${x1} ${y1}M${x0} ${y1}L${x1} ${y0}"/>` +
+		`</g></g>`
 	)
 }
 
@@ -296,7 +319,9 @@ export function ieeeGateLayout(
 		: orLike ? orLeftX(halfHeight, y) * scaleX
 		: andLeft * scaleX
 
-	const parts: string[] = []
+	const viewBox = boxFor(halfHeight, pinX)
+	// The hit target is underneath the pins so a placed bubble can receive hover.
+	const parts: string[] = [hitRect(viewBox)]
 	if (orLike) {
 		parts.push(`<path class="fillable" fill="none" d="${orBodyPath(halfHeight, scaleX)}"/>`)
 	} else {
@@ -305,17 +330,19 @@ export function ieeeGateLayout(
 	if (xorLike) {
 		parts.push(`<path fill="none" d="${xorBarPath(halfHeight, scaleX)}"/>`)
 	}
-	ys.forEach((y, i) => parts.push(terminal(attachX(y), -pinX, y, toggled.includes(`in ${i + 1}`))))
-	parts.push(terminal(bodyRight, pinX, 0, inverted !== toggled.includes("out")))
 	if (schmitt) {
 		const center = (attachX(0) + bodyRight) / 2
 		parts.push(
 			`<path data-schmitt="true" transform="translate(${fmt(center + 2.6)} 0)" fill="none" d="${schmittPath}"/>`
 		)
 	}
-
-	const viewBox = boxFor(halfHeight, pinX)
-	parts.push(hitRect(viewBox))
+	ys.forEach((y, i) => {
+		const name = `in ${i + 1}`
+		const placed = toggled.includes(name)
+		parts.push(terminal(attachX(y), -pinX, y, placed, placed ? name : undefined))
+	})
+	const outputPlaced = !inverted && toggled.includes("out")
+	parts.push(terminal(bodyRight, pinX, 0, inverted !== toggled.includes("out"), outputPlaced ? "out" : undefined))
 
 	const pins: IeeeGatePin[] = ys.map((y, index) => ({
 		name: `in ${index + 1}`,

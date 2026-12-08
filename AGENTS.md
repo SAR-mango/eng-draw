@@ -51,13 +51,17 @@ The light-only engineering editor preserves editable SVG compatibility and legac
 
 Annotation order buttons use KiCad’s serpentine arrows: rightward for left-to-right, then down, and downward for top-to-bottom, then right. Symbol bodies, bubbles, and open terminals are unfilled so the grid shows through. Connection dots, arrowheads, and glyph marks stay filled. The silicon and Schottky diode cathode bar matches the resistor zigzag height (0.4 grid units), and the triangle base is the same length as that bar. Zener wings remain a little taller.
 
-The latest application validation passed production build, typecheck, 125 unit tests, Chromium gate checks, and 43 picker previews. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
+Hovering an inversion bubble that was placed on a logic pin shows a red X, and clicking that X removes the bubble. The bubbles drawn with NAND, NOR, XNOR, and NOT stay as part of the symbol.
+
+The latest application validation passed production build, typecheck, 126 unit tests, and Chromium gate checks. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
 
 ## Remaining work and next step
 
-User review is pending for the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
+User review is pending for the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-07: Hovering an inversion bubble placed on a logic pin shows a red X, and clicking it removes that bubble. NAND, NOR, XNOR, and NOT bubbles are part of the symbol and do not show the mark. Build, typecheck, 126 tests, and the Chromium gate checks passed, including a hover and click on an AND input. Next: user visual review.
 
 - 2026-12-07: Narrowed signal and earth grounds to the resistor zigzag width, 0.8 grid steps. Earth ground is three bars and a bottom dot. Next: user visual review.
 

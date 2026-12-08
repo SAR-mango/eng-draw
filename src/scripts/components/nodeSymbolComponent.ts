@@ -41,6 +41,7 @@ import {
 	ieeeGateLayout,
 	clampIeeeGateInputs,
 	strokePx,
+	Undo,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
 import { XY } from "../snapDrag/connectedNodeMath"
@@ -297,6 +298,29 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.snappingPoints = this.componentVariant.pins.map(
 			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 		)
+		this.installBubbleDeletes()
+	}
+
+	/** Hovering a bubble the user placed shows an X; clicking that X removes it. */
+	private installBubbleDeletes() {
+		for (const mark of this.componentVisualization.node.querySelectorAll(".bubble-delete")) {
+			const remove = (event: Event) => {
+				event.preventDefault()
+				event.stopPropagation()
+				const pin = (event.currentTarget as Element).parentElement?.getAttribute("data-user-bubble")
+				if (!pin || !this.toggledPins.includes(pin)) return
+				this.toggledPins = this.toggledPins.filter((name) => name !== pin)
+				this.refreshBubbles()
+				this.update()
+				Undo.addState()
+			}
+			mark.addEventListener("mousedown", remove)
+			mark.addEventListener("touchstart", remove, { passive: false })
+			mark.addEventListener("click", (event) => {
+				event.preventDefault()
+				event.stopPropagation()
+			})
+		}
 	}
 
 	private acceptsBubbles(): boolean {
@@ -579,6 +603,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	public toSVG(defs: Map<string, SVG.Element>): SVG.Element {
 		const copiedSVG = super.toSVG(defs)
+		for (const mark of copiedSVG.node.querySelectorAll(".bubble-delete")) mark.remove()
 		if (this.referenceSymbol.tikzName === "circ") {
 			const circ = defs.get("node_circ")
 			if (circ) {
