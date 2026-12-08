@@ -15608,20 +15608,20 @@
 		</symbol>
 		<symbol id="path_empty-diode" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-4.9095-5.669V5.669L4.9095 0Z" class="fillable"/>
-				<path d="M4.9095-6.299V6.299"/>
+				<path d="M-2.94585019 -3.4015748V3.4015748L2.94585019 0Z" class="fillable"/>
+				<path d="M2.94585019 -3.77952756V3.77952756"/>
 			</g>
 		</symbol>
 		<symbol id="path_empty-Schottky-diode" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-4.9095-5.669V5.669L4.9095 0Z" class="fillable"/>
-				<path d="M2.3895 3.779V6.299H4.9095V-6.299H7.4295V-3.779"/>
+				<path d="M-2.94585019 -3.4015748V3.4015748L2.94585019 0Z" class="fillable"/>
+				<path d="M1.43403917 2.26771654V3.77952756H2.94585019V-3.77952756H4.45766122V-2.26771654"/>
 			</g>
 		</symbol>
 		<symbol id="path_empty-Zener-diode" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-4.9095-5.669V5.669L4.9095 0Z" class="fillable"/>
-				<path d="M2.3895 7.559L4.9095 5.669V-5.669L7.4295-7.559"/>
+				<path d="M-2.94585019 -3.4015748V3.4015748L2.94585019 0Z" class="fillable"/>
+				<path d="M1.43403917 4.53543307L2.94585019 3.4015748V-3.4015748L4.45766122 -4.53543307"/>
 			</g>
 		</symbol>
 		<symbol id="path_empty-ZZener-diode">
@@ -30463,21 +30463,21 @@
 			</variant>
 		</component>
 		<component type="path" display="Silicon diode" tikz="empty diode" group="Diodes" shape="emptydiodeshape" class="diodes" fillable="True">
-			<variant x="0" y="0" viewBox="-5.21 -6.6 10.42 13.2" for="path_empty-diode">
-				<pin name="START" x="-4.9095"/>
-				<pin name="END" x="4.9095"/>
+			<variant x="0" y="0" viewBox="-3.39585019 -4.22952756 6.79170038 8.45905512" for="path_empty-diode">
+				<pin name="START" x="-2.94585019"/>
+				<pin name="END" x="2.94585019"/>
 			</variant>
 		</component>
 		<component type="path" display="Schottky diode" tikz="empty Schottky diode" group="Diodes" shape="emptysdiodeshape" class="diodes" fillable="True">
-			<variant x="0" y="0" viewBox="-5.21 -6.6 12.94 13.2" for="path_empty-Schottky-diode">
-				<pin name="START" x="-4.9095"/>
-				<pin name="END" x="4.9095"/>
+			<variant x="0" y="0" viewBox="-3.39585019 -4.22952756 8.30351141 8.45905512" for="path_empty-Schottky-diode">
+				<pin name="START" x="-2.94585019"/>
+				<pin name="END" x="2.94585019"/>
 			</variant>
 		</component>
 		<component type="path" display="Zener diode" tikz="empty Zener diode" group="Diodes" shape="emptyzdiodeshape" class="diodes" fillable="True">
-			<variant x="0" y="0" viewBox="-5.21 -7.9 12.94 15.8" for="path_empty-Zener-diode">
-				<pin name="START" x="-4.9095"/>
-				<pin name="END" x="4.9095"/>
+			<variant x="0" y="0" viewBox="-3.39585019 -4.98543307 8.30351141 9.97086614" for="path_empty-Zener-diode">
+				<pin name="START" x="-2.94585019"/>
+				<pin name="END" x="2.94585019"/>
 			</variant>
 		</component>
 		<component type="path" display="Empty ZZener diode" tikz="empty ZZener diode" group="Diodes" shape="emptyzzdiodeshape" class="diodes" fillable="True">

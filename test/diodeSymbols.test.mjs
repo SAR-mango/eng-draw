@@ -45,5 +45,9 @@ test("standard diode families share compact bodies, connection pins and 0.4 pt s
 	const base = bottom - top
 	const side = Math.hypot(right - left, top)
 	assert.ok(Math.abs(side / base - 1) < 0.01, "Diode triangle sides should be approximately equal")
+	const g = 96 / 2.54 / 4
+	const barReach = Math.max(...diodes[0].paths[1].match(/-?\d*\.?\d+/g).map((n) => Math.abs(Number(n))))
+	assert.ok(Math.abs(barReach - 0.4 * g) < 1e-6, "cathode bar matches the resistor zigzag height")
+	assert.ok(Math.abs(Math.abs(Number(diodes[0].pins[0].x)) - Math.abs(left)) < 1e-6)
 	assert.equal(new Set(diodes.map((d) => d.paths[1])).size, 3)
 })
