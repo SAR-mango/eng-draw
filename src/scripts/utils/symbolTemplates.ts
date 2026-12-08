@@ -6,6 +6,7 @@ export type TemplateWire = {
 	startArrow?: string
 	endArrow?: string
 	stroke?: { width: { value: number; unit: string } }
+	arrowControls?: boolean
 }
 const WireDirection = { Straight: "--", HV: "-|" }
 
@@ -32,6 +33,8 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		directions,
 		// Legacy wire saves without a width load at 1 pt, so templates must be explicit.
 		stroke: { width: { value: 0.4, unit: "pt" } },
+		// The transistor arrow is part of the symbol. End checkboxes would add heads to every lead.
+		arrowControls: false,
 		...extra,
 	})
 

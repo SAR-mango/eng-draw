@@ -130,6 +130,8 @@ export class NodeSymbolComponent extends NodeComponent {
 				new SectionHeaderProperty("Options", undefined, "options:header")
 			)
 			for (const option of symbol.possibleOptions) {
+				// arrowmos scatters channel arrows over a MOSFET. That control stays off menu symbols.
+				if (option.name === "arrowmos") continue
 				const property = new BooleanProperty(
 					option.displayName ?? option.name,
 					false,

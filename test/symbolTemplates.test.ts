@@ -13,6 +13,7 @@ test("only the six redesigned symbols use wire templates", () => {
 		assert.ok(template.components.length > 0)
 		for (const wire of template.components) {
 			assert.equal(wire.directions.length, wire.points.length - 1)
+			assert.equal(wire.arrowControls, false)
 			assert.ok(wire.points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y)))
 		}
 		const file = buildDrawingFile({ version: "0.1", tikzSettings: {}, components: [template] }, name, "light")

@@ -101,6 +101,8 @@ export type WireSaveObject = PathSaveObject & {
 	endArrow?: string
 	stroke?: StrokeInfo
 	onlyStraight?: boolean
+	/** False on symbol artwork: the arrowheads stay, and the end checkboxes stay hidden. */
+	arrowControls?: boolean
 	/** labels on horizontal and vertical segments, keyed by wire segment (reference point i to i + 1) and leg */
 	segmentLabels?: SegmentLabelSave[]
 	/**
@@ -194,6 +196,7 @@ export class WireComponent extends Strokable(PathComponent) {
 	// the svg elements where adjusting the wire is possible
 	private adjustmentPoints: SVG.Element[] = []
 
+	private arrowHeader: SectionHeaderProperty
 	private arrowEndOn: BooleanProperty
 	private arrowStartOn: BooleanProperty
 	private startArrowElement: SVG.Element
@@ -276,12 +279,19 @@ export class WireComponent extends Strokable(PathComponent) {
 		this.selectionElement.node.style.pointerEvents = "none"
 		this.snappingPoints = []
 
+		this.arrowHeader = new SectionHeaderProperty("Arrows", undefined, "arrows:header")
+		this.properties.add(PropertyCategories.options, this.arrowHeader)
+		// ids name the end the checkbox labels (Left/Lower or Right/Upper); updateArrowChoiceLabels keeps them current
 		this.arrowStartOn = new BooleanProperty("Left", false, false, undefined, "arrows:first", true)
 		this.arrowEndOn = new BooleanProperty("Right", this.defaultArrowHead, false, undefined, "arrows:second", true)
-		this.arrowEndOn.addChangeListener(() => {
+		const refreshArrows = () => {
 			this.updateArrowTypesAndColors()
 			this.update()
-		})
+		}
+		this.arrowStartOn.addChangeListener(refreshArrows)
+		this.arrowEndOn.addChangeListener(refreshArrows)
+		this.properties.add(PropertyCategories.options, this.arrowStartOn)
+		this.properties.add(PropertyCategories.options, this.arrowEndOn)
 	}
 
 	/** Whether any segment has a label (the property editor lists the label settings only then). */
@@ -1118,6 +1128,10 @@ export class WireComponent extends Strokable(PathComponent) {
 			data.onlyStraight = true
 		}
 
+		if (this.arrowHeader.hidden) {
+			data.arrowControls = false
+		}
+
 		const labels = this.segmentLabels.toJson()
 		if (labels) {
 			data.segmentLabels = labels
@@ -1293,6 +1307,13 @@ export class WireComponent extends Strokable(PathComponent) {
 
 		if (saveObject.endArrow && saveObject.endArrow !== "none") {
 			this.arrowEndOn.value = true
+		}
+
+		// Symbol leads keep the arrowhead they were drawn with and do not offer the end checkboxes.
+		if (saveObject.arrowControls === false) {
+			this.arrowHeader.hidden = true
+			this.arrowStartOn.hidden = true
+			this.arrowEndOn.hidden = true
 		}
 
 		this.onlyStraight = !!saveObject.onlyStraight
