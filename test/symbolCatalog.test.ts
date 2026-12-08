@@ -113,7 +113,7 @@ test("only SPST and SPDT remain from the switches section", () => {
 })
 
 test("the toolbar menu splits Passive, Active, Digital, Sources, wiring, and switches, and RF", () => {
-	assert.deepEqual([...pickerGroupOrder], ["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"])
+	assert.deepEqual([...pickerGroupOrder], ["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"])
 	assert.equal(pickerGroupId("Sources, wiring, and switches"), "Sources-wiring-and-switches")
 	assert.equal(pickerGroupName(entry("american resistor", "", "resistors")), "Passive")
 	assert.equal(pickerGroupName(entry("npn", "Transistors")), "Active")

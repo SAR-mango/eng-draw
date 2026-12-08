@@ -47,7 +47,7 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 ## Current status
 
-The light-only engineering editor preserves editable SVG compatibility and legacy symbol definitions. Its library is a toolbar transistor dropdown with Passive, Active, Digital, Sources/wiring/switches, and RF flyouts. Drawing tools follow wire, arrow, line, rectangle, ellipse, junction, then the connected-node dot. Annotation lives in General settings and numbers resistors, inductors, capacitors, transistors, impedance, the op amp, the analog buffer, and sources. Gate inputs prefer one grid step and use two when that is what keeps them on the grid. Inversion bubbles attach only to logic-gate inputs and to outputs that are not already inverted, and they touch the body. NPN/PNP use compact CircuiTikZ styling. Detailed symbol dimensions and behavior are in the implementation, tests, and Git history.
+The light-only engineering editor preserves editable SVG compatibility and legacy symbol definitions. Its library is a toolbar transistor dropdown with Passive, Active, Sources/wiring/switches, Digital, and RF flyouts. Drawing tools follow wire, arrow, line, rectangle, ellipse, junction, then the connected-node dot. Annotation lives in General settings and numbers resistors, inductors, capacitors, transistors, impedance, the op amp, the analog buffer, and sources. Gate inputs prefer one grid step and use two when that is what keeps them on the grid. Inversion bubbles attach only to logic-gate inputs and to outputs that are not already inverted, and they touch the body. NPN/PNP use compact CircuiTikZ styling. Detailed symbol dimensions and behavior are in the implementation, tests, and Git history.
 
 Annotation order buttons use KiCad’s serpentine arrows: rightward for left-to-right, then down, and downward for top-to-bottom, then right. Symbol bodies, bubbles, and open terminals are unfilled so the grid shows through. Connection dots, arrowheads, and glyph marks stay filled. The silicon and Schottky diode cathode bar matches the resistor zigzag height (0.4 grid units), and the triangle base is the same length as that bar. Zener wings remain a little taller.
 
@@ -58,6 +58,8 @@ The latest application validation passed production build, typecheck, 125 unit t
 User review is pending for the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-07: Moved Sources, wiring, and switches above Digital in the transistor menu. Order is Passive, Active, Sources, Digital, RF. Next: user visual review.
 
 - 2026-12-07: Widened the diode triangle base to the cathode bar, so both span 0.4 grid units. Schottky hooks and Zener wings still meet that bar. Diode geometry test passed. Next: user visual review.
 

@@ -592,7 +592,7 @@ async function main() {
 					])
 				)
 			)
-		assert.deepEqual(Object.keys(catalog), ["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"])
+		assert.deepEqual(Object.keys(catalog), ["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"])
 		assert.equal(catalog.Miscellaneous, undefined)
 		assert.equal(catalog.Mechanical, undefined)
 		assert.equal(catalog.Instruments, undefined)
@@ -706,12 +706,12 @@ async function main() {
 			await page
 				.locator("#componentMenuList > .component-menu-item")
 				.evaluateAll((items) => items.map((item) => item.getAttribute("data-component-group"))),
-			["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"]
+			["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"]
 		)
 		await closeComponentMenu()
 		await page.mouse.click(300, 750)
 		console.log(
-			"PASS: Toolbar transistor menu lists Passive, Active, Digital, Sources, wiring, and switches, and RF."
+			"PASS: Toolbar transistor menu lists Passive, Active, Sources, wiring, and switches, Digital, and RF."
 		)
 
 		for (const [index, title] of ["NPN", "PNP", "NMOS", "PMOS", "Signal ground"].entries()) {

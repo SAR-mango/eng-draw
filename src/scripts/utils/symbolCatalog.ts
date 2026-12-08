@@ -57,7 +57,7 @@ const sourceNames = new Set([
 const supplyNames = new Set(["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"])
 const wiringNames = new Set(["ocirc", "jump crossing", "ammeter", "voltmeter"])
 
-export const pickerGroupOrder = ["Passive", "Active", "Digital", "Sources, wiring, and switches", "RF"] as const
+export const pickerGroupOrder = ["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"] as const
 export type PickerGroupName = (typeof pickerGroupOrder)[number]
 
 const tikzOrder = [
