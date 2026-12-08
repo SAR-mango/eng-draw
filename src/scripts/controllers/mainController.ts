@@ -1173,7 +1173,7 @@ export class MainController {
 				box = new SVG.Box(midX - half, box.y, 2 * half, box.height)
 			}
 		}
-		// Open terminal is a 0.03 cm ring; pad to one grid step so the picker stroke stays 0.4 pt, not a filled blob.
+		// Open terminal is a 0.0399 cm ring; pad to one grid step so the picker stroke stays 0.4 pt, not a filled blob.
 		if (symbol.tikzName === "ocirc") {
 			const step = 96 / 2.54 / 4
 			const cx = box.x + box.width / 2
@@ -1531,7 +1531,8 @@ export class MainController {
 			if (elem.getAttribute("fill") == "#000") {
 				elem.setAttribute("fill", "currentColor")
 			} else if (isWhite(elem.getAttribute("fill"))) {
-				elem.setAttribute("fill", "none")
+				// The open terminal's disk matches the paper so a wire underneath it disappears.
+				elem.setAttribute("fill", elem.getAttribute("data-wire-cover") == "true" ? defaultFill : "none")
 			}
 		})
 		node.querySelectorAll("[stroke]").forEach((elem) => {

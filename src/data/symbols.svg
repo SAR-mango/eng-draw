@@ -75,7 +75,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_circ" overflow="visible"><circle cx="0" cy="0" r="1.1338582677" fill="#000" stroke="none"/></symbol>
+		<symbol id="node_circ" overflow="visible"><circle cx="0" cy="0" r="1.5080314961" fill="#000" stroke="none"/></symbol>
 		<symbol id="node_currarrow">
 			<g transform="translate(2.58062 2.91132) scale(1) translate(-2.58062 -2.91132)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -106,7 +106,7 @@
 			</g>
 		</symbol>
 		<symbol id="inversion-bubble" overflow="visible"><circle cx="-1.8897637795" cy="0" r="1.8897637795" stroke="currentColor" stroke-width="0.5333333333" fill="none"/></symbol>
-		<symbol id="node_ocirc" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="1.1338582677" fill="#fff"/></g></symbol>
+		<symbol id="node_ocirc" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="1.5080314961" fill="#fff" data-wire-cover="true"/></g></symbol>
 		<symbol id="node_diamondpole">
 			<g transform="translate(3.25837 3.25837) scale(1) translate(-3.25837 -3.25837)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -17758,7 +17758,7 @@
 			</variant>
 		</component>
 		<component type="node" display="Connected terminal" tikz="circ" group="Wiring">
-			<variant x="0" y="0" viewBox="-1.4 -1.4 2.8 2.8" for="node_circ"/>
+			<variant x="0" y="0" viewBox="-1.862 -1.862 3.724 3.724" for="node_circ"/>
 		</component>
 		<component type="node" display="Arrow for current and voltage" tikz="currarrow" group="Wiring">
 			<variant x="2.58062" y="2.91132" viewBox="0 0 6.15332 5.82261" for="node_currarrow"/>
@@ -17775,7 +17775,7 @@
 			<variant x="13.49397" y="2.91132" viewBox="0 0 26.9879 5.82261" for="node_flowarrow"/>
 		</component>
 		<component type="node" display="Inversion bubble" tikz="inversion bubble" group="Logic gates"><variant x="0" y="0" viewBox="-4.05 -2.17 4.33 4.34" for="inversion-bubble"><pin name="out" isDefault="true"/></variant></component>
-		<component type="node" display="Unconnected terminal" tikz="ocirc" group="Wiring"><variant x="0" y="0" viewBox="-1.6 -1.6 3.2 3.2" for="node_ocirc"><pin name="center" isDefault="true"/></variant></component>
+		<component type="node" display="Unconnected terminal" tikz="ocirc" group="Wiring"><variant x="0" y="0" viewBox="-2.128 -2.128 4.256 4.256" for="node_ocirc"><pin name="center" isDefault="true"/></variant></component>
 		<component type="node" display="Diamond-square terminal" tikz="diamondpole" group="Wiring">
 			<variant x="3.25837" y="3.25837" viewBox="0 0 6.5167 6.5167" for="node_diamondpole"/>
 		</component>

@@ -34,8 +34,8 @@ test("meters match compact source diameter and stroke; wiring terminals align wi
 	assert.equal(Number(shapes.ocirc.circles[0].cy), 0)
 })
 
-test("connected and open terminals share the 0.03 cm radius at the origin", () => {
-	const r = (96 / 2.54) * 0.03
+test("connected and open terminals share the enlarged radius at the origin", () => {
+	const r = (96 / 2.54) * 0.03 * 1.33
 	for (const name of ["circ", "ocirc"]) {
 		assert.equal(Number(shapes[name].circles[0].cx), 0, name)
 		assert.equal(Number(shapes[name].circles[0].cy), 0, name)

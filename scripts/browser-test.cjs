@@ -1178,7 +1178,8 @@ async function main() {
 		await pick("SPDT")
 		await worldClick(36, -12)
 		await page.keyboard.press("Escape")
-		const terminalR = (96 / 2.54) * 0.03
+		const contactR = (96 / 2.54) * 0.03
+		const terminalR = contactR * 1.33
 		const terminals = await page.evaluate(() => {
 			const rOf = (sel) => Number(document.querySelector(sel)?.getAttribute("r"))
 			const dots = [...document.querySelectorAll("[data-contact-dot]")].map((el) => Number(el.getAttribute("r")))
@@ -1205,8 +1206,8 @@ async function main() {
 		assert.ok(Math.abs(terminals.ocirc - terminalR) < 1e-6, "ocirc r " + terminals.ocirc)
 		assert.ok(terminals.dots.length >= 5, "switch contact dots " + terminals.dots.length)
 		assert.ok(
-			terminals.dots.every((r) => Math.abs(r - terminalR) < 1e-6),
-			"switch dots match terminals: " + terminals.dots.join(",")
+			terminals.dots.every((r) => Math.abs(r - contactR) < 1e-6),
+			"switch dots stay at 0.03 cm: " + terminals.dots.join(",")
 		)
 		assert.ok(
 			terminals.hrefs.some((href) => href.includes("node_circ")) &&
@@ -1228,7 +1229,7 @@ async function main() {
 			},
 		})
 		await page.screenshot({ path: path.join(output, "terminal-radii.png") })
-		console.log("PASS: Connected and open terminals share the 0.03 cm radius; switch dots match.")
+		console.log("PASS: Connected and open terminals are a third larger than 0.03 cm; switch dots stay put.")
 
 		await page.locator("#exportPNGButton").click()
 		await exportDialogReady()

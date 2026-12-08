@@ -59,13 +59,17 @@ Hovering an unfilled symbol, including a stretched transmission line, highlights
 
 Wires, straight lines, and the arrow tool have Left/Right or Lower/Upper arrowhead checkboxes again, including in the property editor. NPN, PNP, NMOS, and PMOS keep the arrow drawn on the symbol and do not list those checkboxes. The MOSFET arrowmos option is not offered.
 
-The latest application validation passed production build, typecheck, 127 unit tests, and a Chromium check of line, wire, and arrow arrowheads, the property editor, and NMOS, PMOS, and NPN property panes. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
+Connected and unconnected terminals are a third larger than 0.03 cm. The toolbar dot and the menu ring match. The unconnected ring is filled with the paper color, so a wire under it is covered. Switch contact dots stay at 0.03 cm.
+
+The latest application validation passed production build, 127 unit tests, and a Chromium check that the terminals are enlarged, the toolbar dot and menu ring match, and the open ring covers a wire. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
 
 ## Remaining work and next step
 
-User review is pending for wire, line, and arrow arrowheads, the wider signal and earth grounds, the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
+User review is pending for the larger terminals, wire, line, and arrow arrowheads, the wider signal and earth grounds, the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-08: Enlarged the connected dot and the unconnected ring by a third, including the toolbar dot and the menu ring. The open ring is filled with the paper color, so it covers a wire underneath. Switch contact dots stay at 0.03 cm. Build and 127 tests passed. Chromium measured the new radius, the toolbar icon, and a white gap in a wire under the open ring. Next: user visual review.
 
 - 2026-12-08: Restored Left/Right and Lower/Upper arrowheads on wires, straight lines, and the arrow tool, including the property editor. NPN, PNP, NMOS, and PMOS keep the arrow that belongs to the symbol and do not list those checkboxes; the MOSFET arrowmos option stays off. Build, typecheck, and 127 tests passed. Chromium toggled a line arrowhead, opened Arrowheads in the property editor, and reloaded the checked end. NMOS, PMOS, and NPN panes did not offer it. Next: user visual review.
 
