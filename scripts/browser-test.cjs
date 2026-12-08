@@ -153,7 +153,6 @@ async function main() {
 		"Battery": "Sources, wiring, and switches",
 		"Signal ground": "Sources, wiring, and switches",
 		"Earth ground": "Sources, wiring, and switches",
-		"Chassis ground": "Sources, wiring, and switches",
 		"VCC/VDD": "Sources, wiring, and switches",
 		"VEE/VSS": "Sources, wiring, and switches",
 		"Supply (bar)": "Sources, wiring, and switches",
@@ -651,7 +650,6 @@ async function main() {
 		assert.deepEqual([...catalog["Sources, wiring, and switches"]].sort(), [
 			"Ammeter",
 			"Battery",
-			"Chassis ground",
 			"Controlled current source",
 			"Controlled voltage source",
 			"Current source",

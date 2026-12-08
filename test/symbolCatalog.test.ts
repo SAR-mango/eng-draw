@@ -179,10 +179,10 @@ test("Digital keeps IEEE gates plus one flip-flop and one latch", () => {
 		assert.equal(symbolInPicker(entry(name, group)), false)
 })
 
-test("grounds and supplies are limited to three tailless grounds and three supply markers", () => {
-	for (const name of ["sground", "tlground", "cground", "vcc", "vee", "supply-up-flat"])
+test("grounds and supplies are signal, earth, and three supply markers", () => {
+	for (const name of ["sground", "tlground", "vcc", "vee", "supply-up-flat"])
 		assert.ok(symbolInPicker(entry(name, "Grounds and supply voltages")))
-	for (const name of ["ground", "rground", "nground", "pground", "tground", "supply-down-flat"])
+	for (const name of ["cground", "ground", "rground", "nground", "pground", "tground", "supply-down-flat"])
 		assert.equal(symbolInPicker(entry(name, "Grounds and supply voltages")), false)
 })
 

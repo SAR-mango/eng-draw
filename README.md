@@ -104,7 +104,7 @@ deprecations and the required global `@import` warnings; other warnings and buil
 
 The drawing model and rendering are SVG first. Variable adjustment arrows are native SVG geometry
 and remain directed from bottom left to top right regardless of lead direction. Picker previews show
-short connection leads. Grounds/supplies are limited to tailless signal, earth and chassis grounds,
+short connection leads. Grounds/supplies are limited to tailless signal and earth grounds,
 up/down arrow supplies and one bar supply. Digital keeps IEEE AND, OR, NAND, NOR, XOR, XNOR, buffer and NOT,
 plus one flip-flop and one latch whose Type is SR, JK or D. AND, OR, NAND, NOR, XOR and XNOR have an Inputs
 control (2–8, default 2) with pins spaced two minor grid steps apart. Choose **Inversion bubble** in Digital and click a terminal to toggle its bubble. On empty canvas the same tool places a standalone bubble. Each of those symbols can show a Schmitt mark.
@@ -126,4 +126,4 @@ and op amp connection points sit on the default quarter-centimeter grid. RF is l
 impedance, a stretchable transmission-line barrel the same diameter as the resistor body, and stub. Antenna is a triangle with
 optional sending or receiving waves.
 Ground/supply artwork is tailless; picker-only lead stubs show how to connect it. Grounds are ordered
-signal, earth, chassis. Supply bars span one default grid subdivision. Capacitor plates are closer and longer.
+signal, then earth. Supply bars span one default grid subdivision. Capacitor plates are closer and longer.

@@ -53,17 +53,19 @@ Annotation order buttons use KiCad’s serpentine arrows: rightward for left-to-
 
 Hovering an inversion bubble that was placed on a logic pin shows a red X, and clicking that X removes the bubble. The bubbles drawn with NAND, NOR, XNOR, and NOT stay as part of the symbol.
 
-Signal and earth grounds are as wide as the horizontal supply bar, one grid step. Earth ground is three shortening lines. Placing an object stays armed for that same object until Esc or a right-click. Annotation’s default None control is the leftmost choice.
+Signal and earth grounds are as wide as the horizontal supply bar, one grid step. Earth ground is three shortening lines. Chassis ground is not in the symbol list. Placing an object stays armed for that same object until Esc or a right-click. Annotation’s default None control is the leftmost choice.
 
 Hovering an unfilled symbol, including a stretched transmission line, highlights the whole body. The pointer is no longer limited to the stroke outside the original click rectangle.
 
-The latest application validation passed a production build and a Chromium check that None is the left annotation choice and is selected by default. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
+The latest application validation passed production build, 127 unit tests, and a Chromium check that the sources menu lists signal and earth grounds and not chassis ground. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
 
 ## Remaining work and next step
 
 User review is pending for the wider signal and earth grounds, the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-07: Removed chassis ground from the symbol list. The definition remains so older drawings still open. Build and 127 tests passed. Chromium shows signal ground, earth ground, and the supplies, without chassis ground. Next: user visual review.
 
 - 2026-12-07: The annotation None control is the leftmost choice and stays the default. Build passed. Chromium shows None, then the row icon, then the column icon, with None selected. Next: user visual review.
 
