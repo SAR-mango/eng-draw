@@ -83,17 +83,14 @@ test("signal ground is a closed triangle with no tail and templates are independ
 	assert.deepEqual(points[0], points.at(-1))
 	assert.equal(new Set(points.map((p) => p.y)).size, 2)
 	const xs = points.map((p) => p.x)
-	assert.ok(
-		Math.abs(Math.max(...xs) - Math.min(...xs) - 0.8 * 1.33 * g) < 0.01,
-		"signal ground is 33% wider than the resistor body"
-	)
+	assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - g) < 0.01, "signal ground matches the supply bar")
 	ground.components[0].points[0].x = 0
 	assert.notEqual(symbolTemplate("sground")!.components[0].points[0].x, 0)
 })
 
-test("placed signal and earth grounds are 33% wider than the resistor zigzag", () => {
+test("placed signal and earth grounds match the supply bar width", () => {
 	const g = 96 / 2.54 / 4
-	const half = (0.4 * 1.33 * g).toFixed(8).replaceAll(".", "\\.")
+	const half = (g / 2).toFixed(8).replaceAll(".", "\\.")
 	const svg = readFileSync("src/data/symbols.svg", "utf8")
 	const signal = svg.match(/id="node_sground"[\s\S]*?<\/symbol>/)?.[0] ?? ""
 	const earth = svg.match(/id="node_tlground"[\s\S]*?<\/symbol>/)?.[0] ?? ""

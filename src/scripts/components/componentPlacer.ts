@@ -125,23 +125,19 @@ export class ComponentPlacer {
 	/**
 	 * (Force) finish the component placement
 	 */
-	public placeFinish(ev: Event) {
+	public placeFinish(_ev: Event) {
 		if (this.component) {
-			this.component.placeFinish()
+			const finished = this.component
+			finished.placeFinish()
 			this.cleanUp()
 			Undo.addState()
 
-			// restart component placement for just finished component
-			if (window.TouchEvent && !(ev instanceof TouchEvent)) {
-				// a component that removed itself on finishing (no area, too few points) is not selected on Esc
-				if (MainController.instance.circuitComponents.includes(this.component)) {
-					this.previousComponent = this.component
-				}
-				this.placeComponent(this.component.copyForPlacement())
-			} else {
-				this._component = null
-				MainController.instance.switchMode(Modes.DRAG_PAN)
+			// Stay on this object. Esc and right-click leave placement; they do not come through here.
+			// A component that removed itself on finishing (no area, too few points) is not selected on Esc.
+			if (MainController.instance.circuitComponents.includes(finished)) {
+				this.previousComponent = finished
 			}
+			this.placeComponent(finished.copyForPlacement())
 		}
 	}
 
