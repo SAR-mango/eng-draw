@@ -49,13 +49,17 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 The light-only engineering editor preserves editable SVG compatibility and legacy symbol definitions. Its library is a toolbar transistor dropdown with Passive, Active, Digital, Sources/wiring/switches, and RF flyouts. Drawing tools follow wire, arrow, line, rectangle, ellipse, junction, then the connected-node dot. Annotation lives in General settings and numbers resistors, inductors, capacitors, transistors, impedance, the op amp, the analog buffer, and sources. Gate inputs prefer one grid step and use two when that is what keeps them on the grid. Inversion bubbles attach only to logic-gate inputs and to outputs that are not already inverted, and they touch the body. NPN/PNP use compact CircuiTikZ styling. Detailed symbol dimensions and behavior are in the implementation, tests, and Git history.
 
-The latest application validation passed production build, typecheck, 125 unit tests, and Chromium drawing, gate, annotation, and picker checks (43 previews).
+Annotation order buttons use KiCad’s serpentine arrows: rightward for left-to-right, then down, and downward for top-to-bottom, then right. Symbol bodies, bubbles, and open terminals are unfilled so the grid shows through. Connection dots, arrowheads, and glyph marks stay filled.
+
+The latest application validation passed production build, typecheck, 125 unit tests, Chromium gate checks, and 43 picker previews. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
 
 ## Remaining work and next step
 
-User review is pending for the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
+User review is pending for the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-07: Redrew the General settings annotation buttons as KiCad serpentine arrows. The left-to-right button points right, then down; the top-to-bottom button points down, then right. Gate bodies, inversion bubbles, and white knockout fills (open terminals and contact dots) are unfilled. Build, typecheck, and 125 tests passed. Chromium gate checks and 43 picker previews passed, and placed gates, the op amp, the diode, and the voltage source show the grid through the body. The general drawing suite still fails the op amp drag snap count (3, expected at least 4); the same count occurs on an unmodified build. Next: user visual review.
 
 - 2026-12-06: Moved the op amp, analog buffer, and digital buffer triangle tips onto the next grid point, and moved the inverter tip out to the circle. The output leads added for that alignment are gone. The op amp supply pins follow the new slanted edges. Build, typecheck, 125 tests, and the 43 picker previews passed. Next: user visual review.
 

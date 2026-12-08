@@ -327,7 +327,7 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.sequentialBubbles
 				.circle(2 * ieeeGateBubbleR)
 				.center(point.x - Math.sign(point.x) * ieeeGateBubbleR, point.y)
-				.fill("white")
+				.fill("none")
 				.stroke({ color: "currentColor", width: strokePx })
 		}
 	}

@@ -219,16 +219,16 @@
 }
 
 .annotation-toggle button svg {
-	width: 2.5rem;
-	height: 1.7rem;
+	width: 1.85rem;
+	height: 1.85rem;
 	stroke: currentColor;
 	fill: none;
-	stroke-width: 1.5;
+	stroke-width: 1.6;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
-.annotation-toggle button svg circle {
+.annotation-toggle button svg .annotate-arrow {
 	fill: currentColor;
 	stroke: none;
 }

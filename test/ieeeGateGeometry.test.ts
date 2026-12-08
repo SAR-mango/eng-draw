@@ -83,7 +83,8 @@ test("OR-family shields remain curved and inputs reach the outer edge", () => {
 test("NAND inversion bubble stays the CircuiTikZ IEEE radius, not 0.5g", () => {
 	const layout = ieeeGateLayout("ieeestd nand port", 5)
 	assert.ok(layout)
-	assert.match(layout.svg, /<circle class="fillable"/)
+	assert.match(layout.svg, /<circle class="fillable" fill="none"/)
+	assert.equal(layout.svg.includes('fill="white"'), false)
 	assert.match(layout.svg, new RegExp(`r="${ieeeGateBubbleR.toFixed(10)}"`))
 	assert.ok(ieeeGateBubbleR < 0.25 * gridStep)
 	assert.equal(layout.pins.at(-1)?.name, "out")

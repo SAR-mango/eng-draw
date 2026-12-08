@@ -246,7 +246,7 @@ function terminal(bodyX: number, pinX: number, y: number, inverted: boolean): st
 	const rim = center + direction * ieeeGateBubbleR
 	return (
 		`<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}"/>` +
-		`<circle class="fillable" fill="white" cx="${fmt(center)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"/>`
+		`<circle class="fillable" fill="none" cx="${fmt(center)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"/>`
 	)
 }
 
@@ -298,9 +298,9 @@ export function ieeeGateLayout(
 
 	const parts: string[] = []
 	if (orLike) {
-		parts.push(`<path class="fillable" fill="white" d="${orBodyPath(halfHeight, scaleX)}"/>`)
+		parts.push(`<path class="fillable" fill="none" d="${orBodyPath(halfHeight, scaleX)}"/>`)
 	} else {
-		parts.push(`<path class="fillable" fill="white" d="${andBodyPath(halfHeight, scaleX)}"/>`)
+		parts.push(`<path class="fillable" fill="none" d="${andBodyPath(halfHeight, scaleX)}"/>`)
 	}
 	if (xorLike) {
 		parts.push(`<path fill="none" d="${xorBarPath(halfHeight, scaleX)}"/>`)
@@ -342,11 +342,11 @@ export function ieeeBufferNotLayout(
 	const apex = inverted ? notTip : bufferTip
 	const outX = inverted ? notOut : bufferTip
 	const parts = [
-		`<path class="fillable" fill="white" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(apex)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
+		`<path class="fillable" fill="none" d="M${fmt(bufLeft)} ${fmt(-bufHalf)}L${fmt(apex)} 0 ${fmt(bufLeft)} ${fmt(bufHalf)}Z"/>`,
 	]
 	if (inverted) {
 		parts.push(
-			`<circle class="fillable" fill="white" cx="${fmt(notOut - ieeeGateBubbleR)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`
+			`<circle class="fillable" fill="none" cx="${fmt(notOut - ieeeGateBubbleR)}" cy="0" r="${fmt(ieeeGateBubbleR)}"/>`
 		)
 	}
 	if (schmitt) {

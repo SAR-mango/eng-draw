@@ -1121,7 +1121,7 @@ export class MainController {
 		const variant = symbol._mapping.values().next().value
 		let box = new SVG.Box(variant.viewBox)
 		const art = svgIcon.group()
-		art.use(variant.symbol.id()).stroke(defaultStroke).fill(defaultFill).node.style.color = defaultStroke
+		art.use(variant.symbol.id()).stroke(defaultStroke).fill("none").node.style.color = defaultStroke
 		if (symbol.groupName === "Grounds and supply voltages") {
 			const step = 96 / 2.54 / 4
 			const tail = ["vcc", "supply-up-flat"].includes(symbol.tikzName) ? step : -step
@@ -1525,37 +1525,32 @@ export class MainController {
 	 * @param {Element} node
 	 */
 	private preprocessSymbolColors(node: Element) {
-		//exchange all explicit blacks with defaultStroke and all explicit whites with defaultFill
+		// Black ink follows the theme. White body and knockout fills stay unfilled so the grid shows through.
+		const isWhite = (value: string | null) => value == "#fff" || value == "#ffffff" || value == "white"
 		node.querySelectorAll("[fill]").forEach((elem) => {
 			if (elem.getAttribute("fill") == "#000") {
 				elem.setAttribute("fill", "currentColor")
-			} else if (elem.getAttribute("fill") == "#fff") {
-				elem.setAttribute("fill", defaultFill)
+			} else if (isWhite(elem.getAttribute("fill"))) {
+				elem.setAttribute("fill", "none")
 			}
 		})
 		node.querySelectorAll("[stroke]").forEach((elem) => {
 			if (elem.getAttribute("stroke") == "#000") {
 				elem.setAttribute("stroke", "currentColor")
-			} else if (elem.getAttribute("stroke") == "#fff") {
+			} else if (isWhite(elem.getAttribute("stroke"))) {
 				elem.setAttribute("stroke", defaultFill)
-			}
-		})
-
-		node.querySelectorAll(".fillable").forEach((elem) => {
-			if (elem.getAttribute("fill") == "none") {
-				elem.setAttribute("fill", "currentFill")
 			}
 		})
 
 		if (node.getAttribute("fill") == "#000") {
 			node.setAttribute("fill", "currentColor")
-		} else if (node.getAttribute("fill") == "#fff") {
-			node.setAttribute("fill", defaultFill)
+		} else if (isWhite(node.getAttribute("fill"))) {
+			node.setAttribute("fill", "none")
 		}
 
 		if (node.getAttribute("stroke") == "#000") {
 			node.setAttribute("stroke", "currentColor")
-		} else if (node.getAttribute("stroke") == "#fff") {
+		} else if (isWhite(node.getAttribute("stroke"))) {
 			node.setAttribute("stroke", defaultFill)
 		}
 
