@@ -86,6 +86,7 @@ export class CopyPaste {
 					)
 				},
 				trackWhenInterrupted: true,
+				repeat: () => CopyPaste.paste(),
 			})
 		}
 	}

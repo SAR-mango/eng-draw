@@ -20,10 +20,12 @@ export enum SelectionMode {
 
 /** How a move mode ends other than with the click that places the selection. */
 export type MoveModeOptions = {
-	/** Esc runs this and adds no undo step, instead of placing the selection (a paste removes its objects). */
+	/** Esc or a right-click runs this and adds no undo step, instead of placing the selection (a paste removes its objects). */
 	cancel?: () => void
 	/** Add an undo step when the move ends without a click (another tool or paste): the objects stay where they are. */
 	trackWhenInterrupted?: boolean
+	/** After a left click places the selection, start again. A paste uses this to drop another copy. */
+	repeat?: () => void
 }
 
 export enum AlignmentMode {
@@ -496,13 +498,19 @@ export class SelectionController {
 	}
 
 	private moveModeFinish(evt: MouseEvent | TouchEvent) {
-		if (evt instanceof MouseEvent && evt.button !== 0) {
-			return
-		}
 		if (window.TouchEvent && evt instanceof TouchEvent && evt.touches.length > 0) {
 			return
 		}
+		if (evt instanceof MouseEvent && evt.button === 2) {
+			if (this.moveModeOptions.cancel) this.escapeMoveMode()
+			return
+		}
+		if (evt instanceof MouseEvent && evt.button !== 0) {
+			return
+		}
+		const repeat = this.moveModeOptions.repeat
 		this.stopMoveMode(true)
+		repeat?.()
 	}
 
 	/**

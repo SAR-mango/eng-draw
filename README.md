@@ -82,7 +82,7 @@ deprecations and the required global `@import` warnings; other warnings and buil
 | Shift+R                | Rotate clockwise                                             |
 | Ctrl/⌘+Z               | Undo                                                         |
 | Ctrl+Y, Ctrl/⌘+Shift+Z | Redo                                                         |
-| Ctrl/⌘+V               | Paste; click to place it, or press Esc to cancel it          |
+| Ctrl/⌘+V               | Paste; each click places another copy until Esc or a right-click |
 | Esc                    | Cancel drawing or a paste not yet placed                     |
 | Delete/Backspace       | Delete the selection                                         |
 
