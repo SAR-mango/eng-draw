@@ -217,7 +217,7 @@ test("switch strokes stop at the contact-dot rims", () => {
 })
 
 test("t-line and stub share the narrower barrel and 0.4 pt strokes", () => {
-	const half = 7.93703 * 0.72092312 * 0.75
+	const half = 0.4 * step
 	for (const name of ["tline", "tlinestub"]) {
 		assert.ok(Math.abs(shapes[name].widths[0] - (0.4 * 96) / 72) < 1e-8, name)
 		assert.equal(shapes[name].barrel.length, 1)

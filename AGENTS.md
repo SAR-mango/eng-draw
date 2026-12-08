@@ -59,6 +59,8 @@ User review is pending for the annotation order icons, the unfilled symbol bodie
 
 ## Continuity log (append newest on top)
 
+- 2026-12-07: Shrunk the transmission-line and stub barrels so their diameter matches the resistor zigzag width, 0.8 grid steps. The picker name is Transmission Line. Next: user visual review.
+
 - 2026-12-07: The annotation control that clears labels now says None. Next: user visual review.
 
 - 2026-12-07: Moved Sources, wiring, and switches above Digital in the transistor menu. Order is Passive, Active, Sources, Digital, RF. Next: user visual review.

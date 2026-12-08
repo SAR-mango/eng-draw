@@ -10,7 +10,7 @@ const switchNames = new Set(["normal open switch", "spdt"])
 const rfNames = new Set(["bareantenna", "tline", "tlinestub"])
 const rfDisplayNames: Record<string, string> = {
 	generic: "Impedance",
-	tline: "T-line",
+	tline: "Transmission Line",
 	tlinestub: "Stub",
 }
 const digitalNames = new Set([

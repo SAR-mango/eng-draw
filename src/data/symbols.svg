@@ -14135,7 +14135,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_tlinestub" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0H9.4488188976"/><path d="M-12.0274826848 -4.2914913234H12.0274826848A2.1457456617 4.2914913234 0 0 1 12.0274826848 4.2914913234H-12.0274826848A2.1457456617 4.2914913234 0 0 1 -12.0274826848 -4.2914913234ZM-12.0274826848 -4.2914913234A2.1457456617 4.2914913234 0 0 1 -12.0274826848 4.2914913234" data-tline-barrel="true" class="fillable" transform="translate(23.6220472441 0)"/></g></symbol>
+		<symbol id="node_tlinestub" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0H9.4488188976"/><path d="M-12.283464566929133 -3.779527559055118H12.283464566929133A1.889763779527559 3.779527559055118 0 0 1 12.283464566929133 3.779527559055118H-12.283464566929133A1.889763779527559 3.779527559055118 0 0 1 -12.283464566929133 -3.779527559055118ZM-12.283464566929133 -3.779527559055118A1.889763779527559 3.779527559055118 0 0 1 -12.283464566929133 3.779527559055118" data-tline-barrel="true" class="fillable" transform="translate(23.6220472441 0)"/></g></symbol>
 		<symbol id="node_match">
 			<g transform="translate(0.30373 10.58249) scale(0.88101773) translate(-0.30373 -10.58249)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.6053605">
@@ -17368,7 +17368,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="path_tline" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-12.0274826848 -4.2914913234H12.0274826848A2.1457456617 4.2914913234 0 0 1 12.0274826848 4.2914913234H-12.0274826848A2.1457456617 4.2914913234 0 0 1 -12.0274826848 -4.2914913234ZM12.0274826848 -4.2914913234A2.1457456617 4.2914913234 0 0 0 12.0274826848 4.2914913234" data-tline-barrel="true" class="fillable"/></g></symbol>
+		<symbol id="path_tline" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-12.283464566929133 -3.779527559055118H12.283464566929133A1.889763779527559 3.779527559055118 0 0 1 12.283464566929133 3.779527559055118H-12.283464566929133A1.889763779527559 3.779527559055118 0 0 1 -12.283464566929133 -3.779527559055118ZM12.283464566929133 -3.779527559055118A1.889763779527559 3.779527559055118 0 0 0 12.283464566929133 3.779527559055118" data-tline-barrel="true" class="fillable"/></g></symbol>
 		<symbol id="path_switch" overflow="visible">
 			<g transform="translate(9.7913 11.64328) scale(1) translate(-9.7913 -11.64328)" stroke-linecap="round" stroke-linejoin="round">
 			<g stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -29633,7 +29633,7 @@
 				<textpos x="1.83079364" y="-13.73116853"/>
 			</variant>
 		</component>
-		<component type="node" display="Transmission line stub" tikz="tlinestub" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-1 -5.2914913234 39.7952755906 10.5829826467" for="node_tlinestub"><pin name="center" isDefault="true"/><pin name="end" x="37.7952755906"/></variant>
+		<component type="node" display="Transmission line stub" tikz="tlinestub" group="RF components" class="RF" fillable="True"><variant x="0" y="0" viewBox="-1 -4.7795275591 39.7952755906 9.5590551181" for="node_tlinestub"><pin name="center" isDefault="true"/><pin name="end" x="37.7952755906"/></variant>
 		</component>
 		<component type="node" display="Match" tikz="match" group="RF components" class="RF">
 			<variant x="0.30373" y="10.58249" viewBox="0.03613848 1.25912865 37.795 9.5573949" for="node_match">
@@ -31653,7 +31653,7 @@
 				<pin name="END" x="18.58643231"/>
 			</variant>
 		</component>
-		<component type="path" display="Transmission line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True"><variant x="0" y="0" viewBox="-15.1732283465 -5.2914913234 30.3464566929 10.5829826467" for="path_tline"><pin name="START" x="-14.1732283465"/><pin name="END" x="14.1732283465"/></variant>
+		<component type="path" display="Transmission Line" tikz="tline" group="RF components" shape="tlineshape" class="RF" fillable="True"><variant x="0" y="0" viewBox="-15.1732283465 -4.7795275591 30.3464566929 9.5590551181" for="path_tline"><pin name="START" x="-14.1732283465"/><pin name="END" x="14.1732283465"/></variant>
 		</component>
 		<component type="path" display="Switch" tikz="switch" group="Switches, buttons and jumpers" shape="cspstshape" class="switches">
 			<variant x="9.7913" y="11.64328" viewBox="-2.5 -2.5 24.31689 20.97513" for="path_switch">

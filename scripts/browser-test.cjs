@@ -163,7 +163,7 @@ async function main() {
 		"Jump-over junction": "Sources, wiring, and switches",
 		"Antenna": "RF",
 		"Impedance": "RF",
-		"T-line": "RF",
+		"Transmission Line": "RF",
 		"Stub": "RF",
 		"SPST": "Sources, wiring, and switches",
 		"SPDT": "Sources, wiring, and switches",
@@ -643,7 +643,7 @@ async function main() {
 		])
 			assert.equal(catalog[group], undefined)
 		assert.ok(!Object.keys(catalog).some((name) => /bipole/i.test(name)))
-		assert.deepEqual([...catalog.RF].sort(), ["Antenna", "Impedance", "Stub", "T-line"])
+		assert.deepEqual([...catalog.RF].sort(), ["Antenna", "Impedance", "Stub", "Transmission Line"])
 		assert.deepEqual([...catalog.Digital].sort(), [
 			"AND",
 			"Buffer",
@@ -1038,13 +1038,13 @@ async function main() {
 		assert.ok(await properties.getByText("State", { exact: true }).isVisible())
 		assert.equal(await properties.locator("select").first().inputValue(), "open")
 		assert.equal(await properties.getByText("Arrow", { exact: true }).count(), 0)
-		await pick("T-line")
+		await pick("Transmission Line")
 		await page.mouse.click(220, 720)
 		await page.mouse.click(520, 720)
 		await page.keyboard.press("Escape")
 		const barrel = await page.evaluate(() => document.querySelector("[data-tline-barrel]")?.getAttribute("d") || "")
 		assert.ok(barrel.includes("H"), barrel)
-		assert.ok(barrel.includes("4.291491"), barrel)
+		assert.ok(barrel.includes("3.779527559055118"), barrel)
 		await pick("Stub")
 		await page.mouse.click(560, 720)
 		await page.keyboard.press("Escape")
@@ -1059,7 +1059,7 @@ async function main() {
 			}
 		})
 		assert.ok(stubBarrel.found, "stub was not placed")
-		assert.ok(stubBarrel.barrel.includes("4.291491"), stubBarrel.barrel)
+		assert.ok(stubBarrel.barrel.includes("3.779527559055118"), stubBarrel.barrel)
 		await pick("Antenna")
 		await page.mouse.click(700, 430)
 		await page.keyboard.press("Escape")

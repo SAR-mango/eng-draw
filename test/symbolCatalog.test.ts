@@ -207,7 +207,7 @@ test("RF keeps antenna, impedance, t-line and stub", () => {
 	assert.ok(symbolInPicker(entry("bareantenna", "RF components", "RF")))
 	assert.equal(pickerDisplayName(entry("bareantenna", "RF components", "RF", "Bare Antenna")), "Antenna")
 	assert.ok(symbolInPicker(entry("tline", "RF components", "RF")))
-	assert.equal(pickerDisplayName(entry("tline", "RF components", "RF", "Transmission line")), "T-line")
+	assert.equal(pickerDisplayName(entry("tline", "RF components", "RF", "Transmission line")), "Transmission Line")
 	assert.ok(symbolInPicker(entry("tlinestub", "RF components", "RF")))
 	assert.equal(pickerDisplayName(entry("tlinestub", "RF components", "RF", "Transmission line stub")), "Stub")
 	assert.ok(symbolInPicker(entry("generic", "Resistive bipoles", "resistors")))

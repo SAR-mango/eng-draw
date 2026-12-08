@@ -9,7 +9,7 @@ import {
 } from "../src/scripts/utils/rfGeometry.ts"
 
 test("a stretched t-line keeps stub width and end leads", () => {
-	assert.ok(tlineHalfHeight < 5)
+	assert.equal(tlineHalfHeight, 0.4 * gridStep)
 	assert.equal(tlineDefaultBody, 3 * gridStep)
 	assert.ok(tlineBarrelPath(tlineDefaultBody).includes(` ${tlineHalfHeight}`))
 	const long = 8 * gridStep

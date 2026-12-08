@@ -37,7 +37,7 @@ the drawing fonts are bundled locally.
 
 - Drawing tools in the top bar: transistor component menu, line, wire, rectangle, text box, arrow, ellipse, connected terminal, and junction.
 - NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors.
-- The transistor menu keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit under Sources, wiring, and switches with a State property; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, t-line and stub.
+- The transistor menu keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit under Sources, wiring, and switches with a State property; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, transmission line, and stub.
 - The menu sections are Passive, Active, Sources, wiring, and switches, Digital, then RF. Junction is a toolbar tool, not a menu icon. New rectangles and ellipses default to 0.4 pt strokes.
 - Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol highlights every terminal that is currently snapping to the grid, so junctions, transistors, amplifiers and SPDT show a mark on each lead.
 - Resistors and inductors have short, dense bodies; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
@@ -123,7 +123,7 @@ open-circle node and jump-over junction from wiring, and SPST and SPDT. Active i
 buffer and a standard op amp from amplifiers. Junction stays on the top toolbar: a 0.5 cm circle whose Type is Sum or
 Multiplication (a Computer Modern plus or times); a Signs pad places plus or minus at each of the four corners. Meters match source sizing and keep A/V marks upright; junction terminals and the buffer
 and op amp connection points sit on the default quarter-centimeter grid. RF is limited to antenna,
-impedance, a stretchable t-line barrel matching the stub width, and stub. Antenna is a triangle with
+impedance, a stretchable transmission-line barrel the same diameter as the resistor body, and stub. Antenna is a triangle with
 optional sending or receiving waves.
 Ground/supply artwork is tailless; picker-only lead stubs show how to connect it. Grounds are ordered
 signal, earth, chassis. Supply bars span one default grid subdivision. Capacitor plates are closer and longer.
