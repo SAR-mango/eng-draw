@@ -10,7 +10,7 @@ const shapes = JSON.parse(
 import json,xml.etree.ElementTree as E
 r=E.parse('src/data/symbols.svg').getroot(); ns={'s':r.tag.split('}')[0][1:]};ids={e.get('id'):e for e in r.iter()};result={}
 for c in r.findall('.//s:component',ns):
- if c.get('tikz') not in ['ammeter','voltmeter','circ','ocirc','jump crossing','cground','vcc','vee','supply-up-flat','supply-down-flat']:continue
+ if c.get('tikz') not in ['ammeter','voltmeter','circ','ocirc','jump crossing','vcc','vee','supply-up-flat','supply-down-flat']:continue
  v=c.find('s:variant',ns);s=ids[v.get('for')]
  result[c.get('tikz')]={'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],'circles':[dict(e.attrib) for e in s.findall('.//s:circle',ns)],'paths':[e.get('d') for e in s.findall('.//s:path',ns)],'widths':[float(e.get('stroke-width')) for e in s.iter() if e.get('stroke-width')],'marks':len(s.findall('.//s:g[@data-upright-mark]',ns))}
 print(json.dumps(result))
