@@ -234,10 +234,13 @@
 }
 
 .annotation-toggle button:last-child {
+	border-right: 0;
+}
+
+.annotation-toggle #annotateOff {
 	width: auto;
 	min-width: 3.6rem;
 	padding: 0.2rem 0.7rem;
-	border-right: 0;
 	font-size: 0.95rem;
 }
 
