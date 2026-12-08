@@ -9,7 +9,7 @@
 			</g>
 			</g>
 		</symbol>
-		<symbol id="node_tlground" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-5.02677165 0H5.02677165"/><path d="M-3.35118110 2.4H3.35118110"/><path d="M-1.67559055 4.8H1.67559055"/><path d="M-0.75590551 7.2H0.75590551"/></g></symbol>
+		<symbol id="node_tlground" overflow="visible"><g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round"><path d="M-5.02677165 0H5.02677165"/><path d="M-3.35118110 2.4H3.35118110"/><path d="M-1.67559055 4.8H1.67559055"/></g></symbol>
 		<symbol id="node_rground">
 			<g transform="translate(8.43034 0.26569) scale(1) translate(-8.43034 -0.26569)" stroke-linecap="round" stroke-linejoin="round">
 			<g fill="none" stroke="#000" stroke-miterlimit="10" stroke-width="0.53333333">
@@ -17698,7 +17698,7 @@
 			</variant>
 		</component>
 		<component type="node" display="Earth ground" tikz="tlground" group="Grounds and supply voltages" class="grounds">
-			<variant x="0" y="0" viewBox="-5.48 -0.45 10.96 8.10" for="node_tlground">
+			<variant x="0" y="0" viewBox="-5.48 -0.45 10.96 5.70" for="node_tlground">
 				<pin name="center" isDefault="true"/>
 			</variant>
 		</component>
