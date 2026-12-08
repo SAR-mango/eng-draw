@@ -53,13 +53,17 @@ Annotation order buttons use KiCad’s serpentine arrows: rightward for left-to-
 
 Hovering an inversion bubble that was placed on a logic pin shows a red X, and clicking that X removes the bubble. The bubbles drawn with NAND, NOR, XNOR, and NOT stay as part of the symbol.
 
-The latest application validation passed production build, typecheck, 126 unit tests, and Chromium gate checks. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
+Signal and earth grounds are 33% wider than the resistor zigzag. Earth ground ends in a short line.
+
+The latest application validation passed production build, typecheck, 127 unit tests, and a Chromium placement of both grounds beside a resistor. The general drawing suite still stops while dragging an op amp because three snap marks appear and the check expects four; an unmodified build shows the same three.
 
 ## Remaining work and next step
 
-User review is pending for the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
+User review is pending for the wider signal and earth grounds, the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Latch and flip-flop Q-bar marks are Computer Modern overline glyphs, so they were left as drawn. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-07: Widened signal and earth grounds by 33% from the resistor zigzag width. Earth ground's bottom mark is a short line. Chassis ground is unchanged. Build, typecheck, and 127 tests passed. A Chromium placement shows the wider triangle, three earth bars, and the short bottom line. Next: user visual review.
 
 - 2026-12-07: Hovering an inversion bubble placed on a logic pin shows a red X, and clicking it removes that bubble. NAND, NOR, XNOR, and NOT bubbles are part of the symbol and do not show the mark. Build, typecheck, 126 tests, and the Chromium gate checks passed, including a hover and click on an AND input. Next: user visual review.
 

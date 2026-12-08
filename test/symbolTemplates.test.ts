@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { symbolTemplate } from "../src/scripts/utils/symbolTemplates.ts"
 import { buildDrawingFile, embedDrawing, ownDrawingText, readDrawingFile } from "../src/scripts/utils/drawingFile.ts"
@@ -83,9 +84,24 @@ test("signal ground is a closed triangle with no tail and templates are independ
 	assert.equal(new Set(points.map((p) => p.y)).size, 2)
 	const xs = points.map((p) => p.x)
 	assert.ok(
-		Math.abs(Math.max(...xs) - Math.min(...xs) - 0.8 * g) < 0.01,
-		"signal ground matches the resistor body width"
+		Math.abs(Math.max(...xs) - Math.min(...xs) - 0.8 * 1.33 * g) < 0.01,
+		"signal ground is 33% wider than the resistor body"
 	)
 	ground.components[0].points[0].x = 0
 	assert.notEqual(symbolTemplate("sground")!.components[0].points[0].x, 0)
+})
+
+test("placed signal and earth grounds are 33% wider than the resistor zigzag", () => {
+	const g = 96 / 2.54 / 4
+	const half = (0.4 * 1.33 * g).toFixed(8).replaceAll(".", "\\.")
+	const svg = readFileSync("src/data/symbols.svg", "utf8")
+	const signal = svg.match(/id="node_sground"[\s\S]*?<\/symbol>/)?.[0] ?? ""
+	const earth = svg.match(/id="node_tlground"[\s\S]*?<\/symbol>/)?.[0] ?? ""
+	assert.match(signal, new RegExp(`M-${half} 0H${half}L0 ${half}Z`))
+	assert.match(earth, new RegExp(`M-${half} 0H${half}`))
+	assert.equal(earth.includes("<circle"), false)
+	assert.match(earth, /M-0\.75590551 7\.2H0\.75590551/)
+	const bars = [...earth.matchAll(/M(-?[\d.]+) [\d.]+H([\d.]+)/g)].map((match) => Number(match[2]) - Number(match[1]))
+	assert.equal(bars.length, 4)
+	assert.ok(bars[3] < bars[2] / 2, "the bottom earth mark is a short line")
 })

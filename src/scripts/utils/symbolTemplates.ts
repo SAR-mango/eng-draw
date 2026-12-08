@@ -68,11 +68,11 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 				components: [
 					makeWire(
 						[
-							makePoint(90.708, -68.031),
+							makePoint(89.461, -68.031),
 							makePoint(94.488, -68.031),
-							makePoint(98.268, -68.031),
-							makePoint(94.488, -64.251),
-							makePoint(90.708, -68.031),
+							makePoint(99.515, -68.031),
+							makePoint(94.488, -63.004),
+							makePoint(89.461, -68.031),
 						],
 						[WireDirection.Straight, WireDirection.Straight, WireDirection.Straight, WireDirection.Straight]
 					),
