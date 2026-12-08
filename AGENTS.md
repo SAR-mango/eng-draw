@@ -59,6 +59,8 @@ User review is pending for the annotation order icons, the unfilled symbol bodie
 
 ## Continuity log (append newest on top)
 
+- 2026-12-07: The annotation control that clears labels now says None. Next: user visual review.
+
 - 2026-12-07: Moved Sources, wiring, and switches above Digital in the transistor menu. Order is Passive, Active, Sources, Digital, RF. Next: user visual review.
 
 - 2026-12-07: Widened the diode triangle base to the cathode bar, so both span 0.4 grid units. Schottky hooks and Zener wings still meet that bar. Diode geometry test passed. Next: user visual review.
