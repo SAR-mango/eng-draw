@@ -15608,20 +15608,20 @@
 		</symbol>
 		<symbol id="path_empty-diode" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-2.94585019 -3.4015748V3.4015748L2.94585019 0Z" class="fillable"/>
+				<path d="M-2.94585019 -3.77952756V3.77952756L2.94585019 0Z" class="fillable"/>
 				<path d="M2.94585019 -3.77952756V3.77952756"/>
 			</g>
 		</symbol>
 		<symbol id="path_empty-Schottky-diode" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-2.94585019 -3.4015748V3.4015748L2.94585019 0Z" class="fillable"/>
+				<path d="M-2.94585019 -3.77952756V3.77952756L2.94585019 0Z" class="fillable"/>
 				<path d="M1.43403917 2.26771654V3.77952756H2.94585019V-3.77952756H4.45766122V-2.26771654"/>
 			</g>
 		</symbol>
 		<symbol id="path_empty-Zener-diode" overflow="visible">
 			<g fill="none" stroke="#000" stroke-width="0.5333333333" stroke-linecap="round" stroke-linejoin="round">
-				<path d="M-2.94585019 -3.4015748V3.4015748L2.94585019 0Z" class="fillable"/>
-				<path d="M1.43403917 4.53543307L2.94585019 3.4015748V-3.4015748L4.45766122 -4.53543307"/>
+				<path d="M-2.94585019 -3.77952756V3.77952756L2.94585019 0Z" class="fillable"/>
+				<path d="M1.43403917 4.53543307L2.94585019 3.77952756V-3.77952756L4.45766122 -4.53543307"/>
 			</g>
 		</symbol>
 		<symbol id="path_empty-ZZener-diode">
