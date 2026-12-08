@@ -300,6 +300,11 @@ function install(host: CircuitComponent) {
 	}
 }
 
+/** True when the drawing has a part that Circuit annotation numbers. */
+export function drawingHasAnnotationTargets(components: CircuitComponent[]): boolean {
+	return annotatable(components).length > 0
+}
+
 function annotatable(components: CircuitComponent[]): SymbolHost[] {
 	return components.filter((component): component is SymbolHost => {
 		const symbol = (component as SymbolHost).referenceSymbol

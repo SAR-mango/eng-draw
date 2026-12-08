@@ -8,6 +8,7 @@ import {
 	GroupComponent,
 	MainController,
 	nearestGridSubdivision,
+	drawingHasAnnotationTargets,
 	PropertyEditorController,
 	SectionHeaderProperty,
 	SelectionController,
@@ -93,6 +94,15 @@ export class PropertyController {
 		;(document.getElementById("fitViewButton") as HTMLButtonElement).addEventListener("click", (ev) => {
 			CanvasController.instance.fitView()
 		})
+		Undo.addChangeListener(() => this.syncCircuitAnnotation())
+	}
+
+	/** Show Circuit annotation only while the drawing has a part it can number. */
+	public syncCircuitAnnotation() {
+		const section = document.getElementById("annotationSettings")
+		if (!section) return
+		const show = drawingHasAnnotationTargets(MainController.instance.circuitComponents)
+		section.classList.toggle("d-none", !show)
 	}
 
 	update() {
@@ -356,6 +366,7 @@ export class PropertyController {
 	private setFormView() {
 		this.viewProperties.classList.remove("d-none")
 		this.propertiesTitle.innerText = "General settings"
+		this.syncCircuitAnnotation()
 		this.bindSubdivisionToggle()
 		this.changeGrid(1, CanvasController.instance.majorGridSubdivisions)
 	}

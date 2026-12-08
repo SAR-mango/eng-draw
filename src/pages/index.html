@@ -392,9 +392,9 @@
 											</button>
 										</div>
 									</div>
-									<div id="annotationSettings">
-										<div class="form-label">Annotation</div>
-										<div class="annotation-toggle" role="group" aria-label="Annotation">
+									<div id="annotationSettings" class="d-none">
+										<div class="form-label">Circuit annotation</div>
+										<div class="annotation-toggle" role="group" aria-label="Circuit annotation">
 											<button
 												type="button"
 												id="annotateOff"
@@ -720,9 +720,10 @@
 								<tr>
 									<td>Annotate components</td>
 									<td>
-										In General settings, with nothing selected. The icons number resistors,
-										capacitors, inductors, transistors, impedance, op amps, analog buffers, and
-										sources. One reads left to right, then down. The other reads top to bottom, then
+										Circuit annotation is in General settings when nothing is selected and the drawing
+										has a resistor, capacitor, inductor, transistor, impedance, op amp, analog
+										buffer, or source.
+										One reads left to right, then down. The other reads top to bottom, then
 										right. None clears those labels. Run either direction again to renumber. Label
 										and Value are text you can drag; a dashed line shows while one is moving. A
 										value such as 10k or 4.7uF is formatted like siunitx

@@ -1588,6 +1588,7 @@ export class MainController {
 		if (idx > -1) {
 			this.circuitComponents.splice(idx, 1)
 			circuitComponent.remove()
+			PropertyController.instance.syncCircuitAnnotation()
 		}
 	}
 }
