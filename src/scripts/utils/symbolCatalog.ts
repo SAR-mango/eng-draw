@@ -54,7 +54,7 @@ const sourceNames = new Set([
 	"sinusoidal voltage source",
 	"battery",
 ])
-const supplyNames = new Set(["sground", "tlground", "vcc", "vee", "supply-up-flat"])
+const supplyNames = new Set(["sground", "tlground", "vcc", "supply-up-flat"])
 const wiringNames = new Set(["ocirc", "jump crossing", "ammeter", "voltmeter"])
 
 export const pickerGroupOrder = ["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"] as const
@@ -91,7 +91,6 @@ const tikzOrder = [
 	"sground",
 	"tlground",
 	"vcc",
-	"vee",
 	"supply-up-flat",
 	"ammeter",
 	"voltmeter",

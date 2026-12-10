@@ -34,9 +34,9 @@ const andLeft = -1.25 * gridStep
 const andRight = -andLeft
 const bufLeft = -1.1 * gridStep
 const bufHalf = 1.25 * gridStep
-/** Input on a grid point: the old tip sat 0.2 past a grid line. The tip itself moves to the next grid point. */
-const bufferTip = bufLeft + 3 * gridStep
-/** The inverter circle's right side meets the following grid point, and the tip moves out to touch the circle. */
+/** The buffer tip reaches the same grid point as the inverter's outer rim, so the two symbols are the same width. */
+const bufferTip = bufLeft + 4 * gridStep
+/** The inverter circle's right side meets that grid point, and the tip moves out to touch the circle. */
 const notOut = bufLeft + 4 * gridStep
 const notTip = notOut - 2 * ieeeGateBubbleR
 
@@ -379,8 +379,16 @@ export function ieeeBufferNotLayout(
 	if (schmitt) {
 		parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)
 	}
-	const reach = Math.max(Math.abs(bufLeft), Math.abs(outX), bufHalf)
-	const viewBox = boxFor(bufHalf, reach)
+	// The body is not centered on the origin, so a box grown from the farthest coordinate
+	// leaves a wide empty margin on the input side.
+	const minX = bufLeft
+	const maxX = Math.max(outX, apex)
+	const viewBox = {
+		x: minX - viewBoxPad,
+		y: -bufHalf - viewBoxPad,
+		w: maxX - minX + 2 * viewBoxPad,
+		h: 2 * bufHalf + 2 * viewBoxPad,
+	}
 	parts.push(hitRect(viewBox))
 	return {
 		kind: inverted ? "not" : "buffer",

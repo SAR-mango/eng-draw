@@ -428,6 +428,72 @@ export type MathJaxRenderInfo = {
 	// the height of the rendered mathjax element
 	height: number
 }
+/** Put a LaTeX glyph in `parent`, with its painted center at (`x`, `y`) in the parent's coordinates. */
+export function placeMathJax(parent: Element, tex: string, x: number, y: number, fontPt: number) {
+	const glyph = renderMathJax(tex, fontPt)
+	const node = glyph.element.node as SVGGraphicsElement
+	const probe = CanvasController.instance.canvas.group()
+	probe.node.appendChild(node)
+	const local = node.getBBox()
+	const matrix = node.transform.baseVal.consolidate()?.matrix
+	const corners = [
+		[local.x, local.y],
+		[local.x + local.width, local.y],
+		[local.x, local.y + local.height],
+		[local.x + local.width, local.y + local.height],
+	].map(([px, py]) =>
+		matrix ?
+			{ x: matrix.a * px + matrix.c * py + matrix.e, y: matrix.b * px + matrix.d * py + matrix.f }
+		:	{ x: px, y: py }
+	)
+	const xs = corners.map((point) => point.x)
+	const ys = corners.map((point) => point.y)
+	const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+	const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+	// Copy the glyph outlines into the symbol. A <use> would point at canvas defs that a
+	// separate symbol document, and an exported drawing, do not carry. Keep each letter's
+	// own shift; MathJax puts that on the <use>, not in the outline.
+	for (const use of Array.from(node.querySelectorAll("use"))) {
+		const href =
+			use.getAttribute("href") ||
+			use.getAttribute("xlink:href") ||
+			use.getAttributeNS("http://www.w3.org/1999/xlink", "href")
+		const source = href?.startsWith("#") ? document.getElementById(href.slice(1)) : null
+		if (!source) continue
+		const path = source.cloneNode(true) as SVGElement
+		path.removeAttribute("id")
+		const ux = Number(use.getAttribute("x") || 0)
+		const uy = Number(use.getAttribute("y") || 0)
+		let placed: SVGElement = path
+		if (ux || uy) {
+			const shift = document.createElementNS("http://www.w3.org/2000/svg", "g")
+			shift.setAttribute("transform", `translate(${ux} ${uy})`)
+			shift.appendChild(path)
+			placed = shift
+		}
+		const letterShift = use.getAttribute("transform")
+		if (letterShift) {
+			const shifted = document.createElementNS("http://www.w3.org/2000/svg", "g")
+			shifted.setAttribute("transform", letterShift)
+			shifted.appendChild(placed)
+			placed = shifted
+		}
+		use.replaceWith(placed)
+	}
+	const wrap = document.createElementNS("http://www.w3.org/2000/svg", "g")
+	wrap.setAttribute("transform", `translate(${x - cx} ${y - cy})`)
+	wrap.setAttribute("fill", "currentColor")
+	wrap.setAttribute("stroke", "none")
+	wrap.setAttribute("pointer-events", "none")
+	wrap.appendChild(node)
+	wrap.querySelectorAll("path, use, g").forEach((child) => {
+		child.setAttribute("fill", "currentColor")
+		child.setAttribute("stroke", "none")
+	})
+	probe.remove()
+	parent.appendChild(wrap)
+}
+
 export function renderMathJax(text: string, fontSize = 10): MathJaxRenderInfo {
 	// @ts-ignore
 	window.MathJax.texReset()

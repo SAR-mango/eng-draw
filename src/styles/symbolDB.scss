@@ -44,22 +44,23 @@
 	left: calc(100% - 2px);
 	top: 0;
 	box-sizing: border-box;
-	width: 100%;
+	width: max-content;
+	max-width: 36rem;
 	padding: 0.35rem;
 	margin: 0;
 	background: var(--bs-body-bg);
 	border: var(--bs-dropdown-border-width) solid var(--bs-dropdown-border-color);
 	box-shadow: var(--bs-dropdown-box-shadow);
-	grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr));
-	justify-items: center;
+	flex-wrap: wrap;
 	align-items: center;
+	align-content: flex-start;
 	gap: 0.25rem;
 	z-index: 1081;
 }
 
 .component-menu-item:hover > .component-submenu,
 .component-menu-item.show-submenu > .component-submenu {
-	display: grid;
+	display: flex;
 }
 
 div.libComponent {
@@ -67,11 +68,13 @@ div.libComponent {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	width: 100%;
+	flex: 0 0 auto;
+	width: auto;
 	min-height: 2.4rem;
 	padding: 0.2rem;
 	cursor: pointer;
 	> svg {
+		flex-shrink: 0;
 		min-width: 1.75rem;
 		min-height: 1.75rem;
 		overflow: visible;

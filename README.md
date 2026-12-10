@@ -105,7 +105,7 @@ deprecations and the required global `@import` warnings; other warnings and buil
 The drawing model and rendering are SVG first. Variable adjustment arrows are native SVG geometry
 and remain directed from bottom left to top right regardless of lead direction. Picker previews show
 short connection leads. Grounds/supplies are limited to tailless signal and earth grounds,
-up/down arrow supplies and one bar supply. Digital keeps IEEE AND, OR, NAND, NOR, XOR, XNOR, buffer and NOT,
+one upward arrow supply and one bar supply. The downward arrow is the same symbol flipped. Digital keeps IEEE AND, OR, NAND, NOR, XOR, XNOR, buffer and NOT,
 plus one flip-flop and one latch whose Type is SR, JK or D. AND, OR, NAND, NOR, XOR and XNOR have an Inputs
 control (2–8, default 2) with pins spaced two minor grid steps apart. Choose **Inversion bubble** in Digital and click a terminal to toggle its bubble. On empty canvas the same tool places a standalone bubble. Each of those symbols can show a Schmitt mark.
 R rotates counterclockwise; Shift+R rotates clockwise. Complex grouped symbols prefer

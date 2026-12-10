@@ -1,5 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
 import { reverseInitialArtwork } from "../utils/placementOrientation"
+import { librarySymbolScale } from "../utils/libraryScale"
 import {
 	CanvasController,
 	ComponentSymbol,
@@ -129,13 +130,14 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	constructor(symbol: ComponentSymbol) {
 		super()
-		this.scaleState = new SVG.Point(1, 1)
+		const bodyScale = librarySymbolScale(symbol.tikzName)
+		this.scaleState = new SVG.Point(bodyScale, bodyScale)
 		this.scaleProperty = new SliderProperty(
 			"Scale",
 			0.1,
 			10,
 			0.01,
-			new SVG.Number(1),
+			new SVG.Number(bodyScale),
 			true,
 			undefined,
 			"manipulation:scale"
@@ -222,7 +224,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}
 
 		this.displayName = familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
-		this.scaleState = new SVG.Point(1, 1)
+		const placedScale = librarySymbolScale(symbol.tikzName)
+		this.scaleState = new SVG.Point(placedScale, placedScale)
 		this.componentVisualization = this.buildSymbolDrawing()
 		this.syncSymbolGeometry()
 
@@ -907,9 +910,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let options = saveObject.options ?? []
 		this.setPropertiesFromOptions(this.referenceSymbol.getOptionsFromOptionNames(options))
 
-		if (saveObject.scale) {
-			this.scaleState = new SVG.Point(saveObject.scale)
-		}
+		// A drawing saved before the menu symbols were doubled has no scale. That still means
+		// the original size. New symbols write 2.
+		this.scaleState = saveObject.scale ? new SVG.Point(saveObject.scale) : new SVG.Point(1, 1)
 		this.mirror.value = this.scaleState.y < 0
 		this.invert.value = this.scaleState.x * this.voltageConventionInvert() < 0
 		this.scaleProperty.value = new SVG.Number(Math.abs(this.scaleState.x))

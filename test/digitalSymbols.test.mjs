@@ -109,7 +109,7 @@ test("IEEE 2-input pins use uniform grid spacing; sequential terminals sit on th
 	near(Number(pin("ieeestd and port", "out").x), 2 * step, "and out")
 	near(Number(pin("ieeestd nand port", "out").x), 2 * step, "nand out")
 	near(Number(pin("ieeestd buffer port", "in").x), -1.1 * step, "buffer in")
-	near(Number(pin("ieeestd buffer port", "out").x), -1.1 * step + 3 * step, "buffer out")
+	near(Number(pin("ieeestd buffer port", "out").x), -1.1 * step + 4 * step, "buffer out")
 	near(Number(pin("ieeestd not port", "in").x), -1.1 * step, "not in")
 	near(Number(pin("ieeestd not port", "out").x), -1.1 * step + 4 * step, "not out")
 	near(Number(pin("flipflop SR", "pin 1").y), -2 * step, "sr s")

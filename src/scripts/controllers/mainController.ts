@@ -40,6 +40,8 @@ import {
 	clearAnnotations,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
+import { libraryGlyphPt, librarySymbolScale } from "../utils/libraryScale"
+import { placeMathJax } from "../utils/textHelper"
 import { ieeeGateLayout } from "../utils/ieeeGateGeometry"
 import {
 	pickerDisplayName,
@@ -258,6 +260,7 @@ export class MainController {
 			for (const symbol of this.symbolsSVG.defs().node.querySelectorAll("symbol")) {
 				this.preprocessSymbolColors(symbol)
 			}
+			this.installMeterGlyphs()
 
 			PropertyController.instance.update()
 			this.isInitDone = true
@@ -1049,12 +1052,15 @@ export class MainController {
 		if (symbol.groupName === "Grounds and supply voltages") return null
 		const template = symbolTemplate(symbol.tikzName)
 		if (!template) return null
+		const scale = librarySymbolScale(symbol.tikzName)
 		const components: WireSaveObject[] = template.components.map((wire) => ({
 			...wire,
-			points: wire.points.map(({ x, y }) => new SVG.Point(x, y)),
+			points: wire.points.map(({ x, y }) => new SVG.Point(x * scale, y * scale)),
 			directions: wire.directions.map((direction) => direction as WireDirection),
 			stroke:
-				wire.stroke ? { width: new SVG.Number(wire.stroke.width.value, wire.stroke.width.unit) } : undefined,
+				wire.stroke ?
+					{ width: new SVG.Number(wire.stroke.width.value * scale, wire.stroke.width.unit) }
+				:	undefined,
 		}))
 		const component = GroupComponent.fromJsonForPlacement({ type: "group", components })
 		component.displayName = symbol.displayName
@@ -1066,31 +1072,40 @@ export class MainController {
 		if (symbol.groupName === "Grounds and supply voltages") return false
 		const template = symbolTemplate(symbol.tikzName)
 		if (!template) return false
+		const scale = librarySymbolScale(symbol.tikzName)
 		for (const wire of template.components) {
-			const widthPt = wire.stroke?.width.value ?? 0.4
+			const widthPt = (wire.stroke?.width.value ?? 0.4) * scale
 			const widthPx = (widthPt * 96) / 72
-			const points = wire.points.map(({ x, y }) => [x, y] as [number, number])
+			const points = wire.points.map(({ x, y }) => [x * scale, y * scale] as [number, number])
 			svgIcon
 				.polyline(points)
 				.fill("none")
 				.stroke({ color: defaultStroke, width: widthPx, linecap: "round", linejoin: "round" })
 			for (const start of [true, false]) {
 				if (!(start ? wire.startArrow : wire.endArrow)) continue
-				const tip = start ? wire.points[0] : wire.points.at(-1)
-				const from = start ? wire.points[1] : wire.points.at(-2)
+				const tip =
+					start ?
+						{ x: wire.points[0].x * scale, y: wire.points[0].y * scale }
+					:	{ x: wire.points.at(-1).x * scale, y: wire.points.at(-1).y * scale }
+				const from =
+					start ?
+						{ x: wire.points[1].x * scale, y: wire.points[1].y * scale }
+					:	{ x: wire.points.at(-2).x * scale, y: wire.points.at(-2).y * scale }
 				const angle = (Math.atan2(tip.y - from.y, tip.x - from.x) * 180) / Math.PI
-				const scale = widthPt * 4.5 + 2.8
+				const arrowScale = widthPt * 4.5 + 2.8
 				svgIcon
 					.path("M0 0 1 .5 0 1 .3 .5Z")
 					.fill(defaultStroke)
 					.stroke("none")
 					.attr(
 						"transform",
-						`translate(${tip.x} ${tip.y}) rotate(${angle}) scale(${scale}) translate(-1 -.5)`
+						`translate(${tip.x} ${tip.y}) rotate(${angle}) scale(${arrowScale}) translate(-1 -.5)`
 					)
 			}
 		}
-		const points = template.components.flatMap((wire) => wire.points)
+		const points = template.components.flatMap((wire) =>
+			wire.points.map((point) => ({ x: point.x * scale, y: point.y * scale }))
+		)
 		const left = Math.min(...points.map((point) => point.x)) - 2
 		const top = Math.min(...points.map((point) => point.y)) - 2
 		const width = Math.max(...points.map((point) => point.x)) - left + 2
@@ -1100,8 +1115,8 @@ export class MainController {
 			svgIcon.viewbox(left, top, width, height).size(width, height)
 		} else {
 			const g = 96 / 2.54 / 4
-			const pad = 2
-			const half = g
+			const pad = 2 * scale
+			const half = g * scale
 			const size = 2 * half + 2 * pad
 			svgIcon.viewbox(-half - pad, -half - pad, size, size).size(size, size)
 		}
@@ -1115,7 +1130,8 @@ export class MainController {
 			svgIcon.node.innerHTML = gate.svg
 			svgIcon.node.style.color = defaultStroke
 			svgIcon.viewbox(gate.viewBox.x, gate.viewBox.y, gate.viewBox.w, gate.viewBox.h)
-			svgIcon.size(gate.viewBox.w * uiScale, gate.viewBox.h * uiScale)
+			const iconScale = uiScale * librarySymbolScale(symbol.tikzName)
+			svgIcon.size(gate.viewBox.w * iconScale, gate.viewBox.h * iconScale)
 			return
 		}
 		const variant = symbol._mapping.values().next().value
@@ -1233,7 +1249,8 @@ export class MainController {
 		}
 		const padding = Math.max(1, symbol.maxStroke)
 		box = new SVG.Box(box.x - padding, box.y - padding, box.width + 2 * padding, box.height + 2 * padding)
-		svgIcon.viewbox(box).size(box.width * uiScale, box.height * uiScale)
+		const iconScale = uiScale * librarySymbolScale(symbol.tikzName)
+		svgIcon.viewbox(box).size(box.width * iconScale, box.height * iconScale)
 	}
 
 	/**
@@ -1524,6 +1541,33 @@ export class MainController {
 	 * called once on initialization
 	 * @param {Element} node
 	 */
+	/**
+	 * Replace the stroked A and V with 10 pt LaTeX. The voltmeter also gets a minus on the
+	 * left and a plus on the right. Glyphs are authored in symbol space, which is drawn at
+	 * librarySymbolScale, so they come out at 10 pt on the canvas.
+	 */
+	private installMeterGlyphs() {
+		const radius = 0.75 * (96 / 2.54 / 4)
+		const place = (parent: Element, tex: string, x: number, y: number, tikz: string) => {
+			placeMathJax(parent, tex, x, y, libraryGlyphPt(tikz))
+		}
+		for (const [id, tikz, letter] of [
+			["path_ammeter", "ammeter", "\\mathrm{A}"],
+			["path_voltmeter", "voltmeter", "\\mathrm{V}"],
+		] as const) {
+			const mark = this.symbolsSVG.node.querySelector(`#${id} [data-upright-mark]`)
+			if (!mark) continue
+			mark.querySelectorAll("path").forEach((path) => path.remove())
+			place(mark, letter, 0, 0, tikz)
+			if (tikz === "voltmeter" && mark.parentElement) {
+				// Above the lead, inside the circle: minus toward the left terminal, plus toward the right.
+				const rise = radius * 0.48
+				place(mark.parentElement, "-", -radius * 0.4, -rise, tikz)
+				place(mark.parentElement, "+", radius * 0.4, -rise, tikz)
+			}
+		}
+	}
+
 	private preprocessSymbolColors(node: Element) {
 		// Black ink follows the theme. White body and knockout fills stay unfilled so the grid shows through.
 		const isWhite = (value: string | null) => value == "#fff" || value == "#ffffff" || value == "white"

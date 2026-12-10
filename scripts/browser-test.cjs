@@ -154,7 +154,6 @@ async function main() {
 		"Signal ground": "Sources, wiring, and switches",
 		"Earth ground": "Sources, wiring, and switches",
 		"VCC/VDD": "Sources, wiring, and switches",
-		"VEE/VSS": "Sources, wiring, and switches",
 		"Supply (bar)": "Sources, wiring, and switches",
 		"Ammeter": "Sources, wiring, and switches",
 		"Voltmeter": "Sources, wiring, and switches",
@@ -328,23 +327,29 @@ async function main() {
 					const rowTop = Math.min(...icons.map((icon) => icon.top))
 					const firstRow = icons.filter((icon) => Math.abs(icon.top - rowTop) < 4)
 					const rowRight = Math.max(...firstRow.map((icon) => icon.right))
+					const rows = new Map()
+					for (const icon of icons) {
+						const key = Math.round(icon.top)
+						const row = rows.get(key) ?? []
+						row.push(icon.left)
+						rows.set(key, row)
+					}
+					let overlap = false
+					for (const lefts of rows.values()) {
+						lefts.sort((a, b) => a - b)
+						for (let n = 1; n < lefts.length; n++) if (lefts[n] < lefts[n - 1] + 8) overlap = true
+					}
 					return {
 						menuW: menu.width,
 						subW: sub.width,
-						subRight: sub.right,
-						rowRight,
 						rowCount: firstRow.length,
 						iconCount: icons.length,
+						overlap,
 					}
 				})
-				assert.ok(
-					Math.abs(layout.subW - layout.menuW) < 4,
-					`${title}: flyout width ${layout.subW} vs menu ${layout.menuW}`
-				)
-				assert.ok(
-					layout.subRight - layout.rowRight < 28,
-					`${title}: first row does not fill the flyout: ${JSON.stringify(layout)}`
-				)
+				// Doubled icons keep their own size, so a short row can be narrower than the widest row.
+				assert.ok(layout.subW > 40 && layout.subW < 700, `${title}: flyout size ${JSON.stringify(layout)}`)
+				assert.equal(layout.overlap, false, `${title}: icons overlap ${JSON.stringify(layout)}`)
 				const bounds = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
 					svgs.map((svg) => {
 						const b = svg.getBBox(),
@@ -371,11 +376,14 @@ async function main() {
 								const id = use.getAttribute("href") || use.getAttribute("xlink:href")
 								return document.querySelector(id)?.getAttribute("overflow") === "visible"
 							}),
+							drawn: svg.getBoundingClientRect().width,
+							asked: svg.width.baseVal.value,
 						}
 					})
 				)
 				for (const b of bounds) {
 					assert.ok(b.width > 0 || b.height > 0, `${b.name}: nonempty preview`)
+					assert.ok(b.drawn > b.asked * 0.9, `${b.name}: preview shrank ${JSON.stringify(b)}`)
 					assert.ok(
 						b.x >= b.vx - 0.1 &&
 							b.y >= b.vy - 0.1 &&
@@ -662,7 +670,6 @@ async function main() {
 			"Supply (bar)",
 			"Unconnected terminal",
 			"VCC/VDD",
-			"VEE/VSS",
 			"Voltage source",
 			"Voltmeter",
 		])

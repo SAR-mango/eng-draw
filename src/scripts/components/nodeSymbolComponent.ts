@@ -44,6 +44,8 @@ import {
 	Undo,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
+import { libraryGlyphPt, librarySymbolScale } from "../utils/libraryScale"
+import { placeMathJax } from "../utils/textHelper"
 import { XY } from "../snapDrag/connectedNodeMath"
 
 // TODO don't use <use> element as the component visualisation, but directly the symbol's children
@@ -55,6 +57,8 @@ export type NodeSymbolSaveObject = NodeSaveObject & {
 	corners?: Partial<JunctionCornerSigns>
 	inputs?: number
 	toggledPins?: string[]
+	pre?: boolean
+	rst?: boolean
 }
 
 /**
@@ -82,6 +86,9 @@ export class NodeSymbolComponent extends NodeComponent {
 	private sequentialBubbles: SVG.G | null = null
 	private toggledPins: string[] = []
 	private inputCountProperty: ChoiceProperty<ChoiceEntry> | null = null
+	private prePin: BooleanProperty | null = null
+	private rstPin: BooleanProperty | null = null
+	private latchMarks: SVG.G | null = null
 
 	constructor(symbol: ComponentSymbol) {
 		super()
@@ -91,13 +98,14 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.optionProperties = new Map()
 		this.optionEnumProperties = new Map()
 
-		this.scaleState = new SVG.Point(1, 1)
+		const bodyScale = librarySymbolScale(symbol.tikzName)
+		this.scaleState = new SVG.Point(bodyScale, bodyScale)
 		this.scaleProperty = new SliderProperty(
 			"Scale",
 			0.1,
 			10,
 			0.01,
-			new SVG.Number(1),
+			new SVG.Number(bodyScale),
 			true,
 			undefined,
 			"manipulation:scale"
@@ -168,6 +176,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		this.addFamilyProperties(symbol)
 		this.addGateInputProperty(symbol)
+		this.addLatchPinProperties(symbol)
 
 		this.componentVariant = symbol.getVariant(this.optionsFromProperties())
 		this.size = new SVG.Point(this.componentVariant.viewBox.w, this.componentVariant.viewBox.h)
@@ -229,6 +238,53 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 		// The symbol is not assigned until after CircuitComponent's constructor, so annotation is installed here.
 		installAnnotations(this)
+	}
+
+	private addLatchPinProperties(symbol: ComponentSymbol) {
+		if (familyForTikz(symbol.tikzName)?.label !== "Latch") return
+		if (!this.properties.get(PropertyCategories.options)?.some((property) => property.id == "options:header")) {
+			this.properties.add(
+				PropertyCategories.options,
+				new SectionHeaderProperty("Options", undefined, "options:header")
+			)
+		}
+		const refresh = () => {
+			this.syncLatchPins()
+			this.update()
+		}
+		this.prePin = new BooleanProperty("PRE", false, false, "Show a preset pin on the top edge", "latch:pre")
+		this.rstPin = new BooleanProperty("RST", false, false, "Show a reset pin on the bottom edge", "latch:rst")
+		this.prePin.addChangeListener(refresh)
+		this.rstPin.addChangeListener(refresh)
+		this.properties.add(PropertyCategories.options, this.prePin)
+		this.properties.add(PropertyCategories.options, this.rstPin)
+	}
+
+	/** Optional preset and reset pins on the top and bottom edges, with LaTeX names inside the body. */
+	private syncLatchPins() {
+		this.latchMarks?.remove()
+		this.latchMarks = null
+		const mid = this.componentVariant.mid
+		const pins = this.componentVariant.pins.map((pin) => new SnapPoint(this, pin.name, pin.point.add(mid)))
+		const edge = 3 * gridStep
+		const show = (on: boolean, name: string, y: number) => {
+			if (!on) return
+			pins.push(new SnapPoint(this, name, new SVG.Point(0, y).add(mid)))
+		}
+		show(!!this.prePin?.value, "PRE", -edge)
+		show(!!this.rstPin?.value, "RST", edge)
+		this.snappingPoints = pins
+		if (!this.prePin?.value && !this.rstPin?.value) return
+
+		const marks = CanvasController.instance.canvas.group()
+		const place = (tex: string, y: number) => {
+			const inside = y - Math.sign(y) * gridStep * 0.55
+			placeMathJax(marks.node, `\\mathrm{${tex}}`, 0, inside, libraryGlyphPt(this.referenceSymbol.tikzName))
+		}
+		if (this.prePin?.value) place("PRE", -edge)
+		if (this.rstPin?.value) place("RST", edge)
+		this.latchMarks = marks
+		this.visualization.add(marks)
 	}
 
 	private addGateInputProperty(symbol: ComponentSymbol) {
@@ -483,6 +539,7 @@ export class NodeSymbolComponent extends NodeComponent {
 			(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 		)
 		if (this.sequentialBubbles) this.refreshBubbles()
+		if (this.prePin) this.syncLatchPins()
 		this.update()
 		this.updateTheme()
 	}
@@ -556,6 +613,7 @@ export class NodeSymbolComponent extends NodeComponent {
 				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 			)
 		}
+		if (this.prePin) this.syncLatchPins()
 		this.update()
 	}
 
@@ -630,6 +688,7 @@ export class NodeSymbolComponent extends NodeComponent {
 	public update() {
 		let m = this.getTransformMatrix()
 		this.componentVisualization.transform(m)
+		this.latchMarks?.transform(m)
 		this.sequentialBubbles?.transform(m)
 		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
 		this._bbox = this.componentVariant.viewBox.transform(m)
@@ -687,6 +746,8 @@ export class NodeSymbolComponent extends NodeComponent {
 		}
 
 		if (this.toggledPins.length) data.toggledPins = [...this.toggledPins]
+		if (this.prePin?.value) data.pre = true
+		if (this.rstPin?.value) data.rst = true
 		return data
 	}
 
@@ -714,6 +775,9 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.toggledPins = [...new Set(saveObject.toggledPins)]
 			this.refreshBubbles()
 		}
+		if (this.prePin && saveObject.pre) this.prePin.value = true
+		if (this.rstPin && saveObject.rst) this.rstPin.value = true
+		if (this.prePin) this.syncLatchPins()
 		this.update()
 		this.updateTheme()
 	}
@@ -755,6 +819,9 @@ export class NodeSymbolComponent extends NodeComponent {
 			newComponent.applyIeeeGateArtwork()
 		}
 		newComponent.toggledPins = [...this.toggledPins]
+		if (newComponent.prePin && this.prePin) newComponent.prePin.value = this.prePin.value
+		if (newComponent.rstPin && this.rstPin) newComponent.rstPin.value = this.rstPin.value
+		if (newComponent.prePin) newComponent.syncLatchPins()
 		newComponent.setPropertiesFromOptions(this.optionsFromProperties())
 		if (newComponent.toggledPins.length) newComponent.refreshBubbles()
 		return newComponent

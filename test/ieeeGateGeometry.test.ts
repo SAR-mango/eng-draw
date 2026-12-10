@@ -96,14 +96,14 @@ test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle",
 	const notGate = ieeeBufferNotLayout(true)
 	assert.equal(buffer.halfHeight, 1.25 * gridStep)
 	assert.ok(buffer.halfHeight < 2 * gridStep)
-	const bufferTip = (-1.1 * gridStep + 3 * gridStep).toFixed(10)
+	const bufferTip = (-1.1 * gridStep + 4 * gridStep).toFixed(10)
 	assert.match(buffer.svg, new RegExp(`L${bufferTip.replace(".", "\\.")} 0`))
 	assert.ok(!/H-?[\d.]+/.test(buffer.svg), "buffer has no output lead")
 	assert.deepEqual(
 		buffer.pins.map((pin) => [pin.name, pin.x, pin.y]),
 		[
 			["in", -1.1 * gridStep, 0],
-			["out", -1.1 * gridStep + 3 * gridStep, 0],
+			["out", -1.1 * gridStep + 4 * gridStep, 0],
 		]
 	)
 	assert.match(notGate.svg, /<circle class="fillable"/)
@@ -111,6 +111,10 @@ test("Digital buffer and NOT stay smaller than the 1 cm analog op amp triangle",
 	assert.equal(notGate.pins[0].x, -1.1 * gridStep)
 	assert.ok(Math.abs(notGate.pins[1].x - (-1.1 * gridStep + 4 * gridStep)) < 1e-8)
 	assert.ok(!buffer.svg.includes("<circle"))
+	assert.ok(Math.abs(buffer.viewBox.w - notGate.viewBox.w) < 1e-6, "buffer and NOT share a width")
+	assert.ok(Math.abs(buffer.viewBox.x - -1.1 * gridStep) < 0.5, "buffer box starts at the input")
+	assert.ok(Math.abs(notGate.viewBox.x - -1.1 * gridStep) < 0.5, "NOT box starts at the input")
+	assert.ok(Math.abs(buffer.viewBox.x + buffer.viewBox.w - buffer.pins[1].x) < 0.5, "buffer box ends at the tip")
 })
 
 test("inverted-gate output leads stop at the bubble rims", () => {

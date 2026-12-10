@@ -192,9 +192,9 @@ export abstract class NodeComponent extends PositionLabelable(Nameable(CircuitCo
 			this.rotationDeg = saveObject.rotation ?? saveObject.rotationDeg
 		}
 
-		if (saveObject.scale) {
-			this.scaleState = new SVG.Point(saveObject.scale)
-		}
+		// A drawing saved before the menu symbols were doubled has no scale. That still means
+		// the original size. New symbols write 2.
+		this.scaleState = saveObject.scale ? new SVG.Point(saveObject.scale) : new SVG.Point(1, 1)
 	}
 
 	public updatePositionedLabel(): void {
