@@ -1,6 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { symbolDesign } from "../utils/symbolDesign"
-import { bodyStrokePx, gridStep } from "../utils/rfGeometry"
+import { symbolDesign, hasCompactPins } from "../utils/symbolDesign"
+import { gridStep } from "../utils/rfGeometry"
 import { ensureInPx } from "../utils/impSVGNumber"
 import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
 import { CanvasController, familyForTikz, symbolInPicker } from "../internal"
@@ -77,46 +77,46 @@ export class ComponentSymbol extends SVG.Symbol {
 
 	maxStroke: number = 0
 
-	/** A drawing can contain both generations of the same part. Keep their SVG IDs distinct. */
+	/** Keep old pin locations available when a drawing mixes different generations of artwork. */
 	public static fromLibrary(metadata: Element): ComponentSymbol {
 		const original = new ComponentSymbol(metadata)
-		const name = original.tikzName
-		const junction = name === "summing junction" || name === "multiplying junction"
+		const second = this.withDesign(metadata, original)
+		return hasCompactPins(original.tikzName) ? this.withDesign(metadata, second) : second
+	}
+
+	private static withDesign(metadata: Element, previous: ComponentSymbol): ComponentSymbol {
+		const version = previous.version + 1
 		const revised = metadata.cloneNode(true) as Element
 		for (const variant of revised.getElementsByTagName("variant")) {
-			const design = symbolDesign(name, !!variant.querySelector('option[name="schmitt"]'))
-			if (!design && !junction) return original
+			const design = symbolDesign(previous.tikzName, !!variant.querySelector('option[name="schmitt"]'), version)
+			if (!design) return previous
 			const id = variant.getAttribute("for")
 			const source = document.getElementById(id)
-			const art = source.cloneNode(junction) as SVGSymbolElement
-			art.id = id + "-v2"
+			const art = source.cloneNode(false) as SVGSymbolElement
+			art.id = id + "-v" + version
 			variant.setAttribute("for", art.id)
-			if (junction) {
-				art.querySelector(".clickBackground")?.remove()
-				const ring = art.querySelector("circle")
-				ring.setAttribute("r", String(gridStep - bodyStrokePx / 2))
-				ring.setAttribute("stroke-width", String(bodyStrokePx))
-			} else {
-				art.innerHTML = design.svg
-				variant.setAttribute("x", "0")
-				variant.setAttribute("y", "0")
-				variant.removeAttribute("viewBox")
-				for (const old of variant.querySelectorAll("pin,textpos")) old.remove()
-				for (const [name, x, y] of design.pins) {
-					const pin = document.createElementNS(variant.namespaceURI, "pin")
-					pin.setAttribute("name", name)
-					pin.setAttribute("x", String(x * gridStep))
-					pin.setAttribute("y", String(y * gridStep))
-					variant.appendChild(pin)
-				}
+			art.innerHTML = design.svg
+			variant.setAttribute("x", "0")
+			variant.setAttribute("y", "0")
+			variant.removeAttribute("viewBox")
+			for (const old of variant.querySelectorAll("pin,textpos")) old.remove()
+			for (const [name, x, y] of design.pins) {
+				const pin = document.createElementNS(variant.namespaceURI, "pin")
+				pin.setAttribute("name", name)
+				pin.setAttribute("x", String(x * gridStep))
+				pin.setAttribute("y", String(y * gridStep))
+				variant.appendChild(pin)
 			}
 			source.after(art)
 		}
-		return new ComponentSymbol(revised, original)
+		return new ComponentSymbol(revised, previous)
 	}
 
-	public get version() {
-		return this.legacy ? 2 : 1
+	public get version(): number {
+		return (this.legacy?.version ?? 0) + 1
+	}
+	public generations(): ComponentSymbol[] {
+		return [this, ...(this.legacy?.generations() ?? [])]
 	}
 	public get placementScale() {
 		return librarySymbolScale(this.tikzName, this.version)

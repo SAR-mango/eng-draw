@@ -51,7 +51,9 @@ export function wireArrowTarget(point: Point, wires: Point[][], radius: number) 
 			const d = Math.hypot(x - point.x, y - point.y)
 			if (d < distance) {
 				distance = d
-				closest = { x, y, angle: (-Math.atan2(dy, dx) * 180) / Math.PI }
+				// Orient along the same axis regardless of which endpoint was drawn first.
+				const forward = dx < -1e-6 || (Math.abs(dx) <= 1e-6 && dy > 0) ? -1 : 1
+				closest = { x, y, angle: (-Math.atan2(forward * dy, forward * dx) * 180) / Math.PI || 0 }
 			}
 		}
 	}

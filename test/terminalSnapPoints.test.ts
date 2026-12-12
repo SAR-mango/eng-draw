@@ -16,8 +16,8 @@ test("transistor snapping prefers the three external lead ends over internal jun
 			`${name} base/gate`
 		)
 		assert.ok(
-			terminals.some((p) => near(p.x, 2 * g) && near(p.y, -2 * g)) &&
-				terminals.some((p) => near(p.x, 2 * g) && near(p.y, 2 * g)),
+			terminals.some((p) => near(p.x, g) && near(p.y, -2 * g)) &&
+				terminals.some((p) => near(p.x, g) && near(p.y, 2 * g)),
 			`${name} collector/emitter or drain/source`
 		)
 		assert.ok(

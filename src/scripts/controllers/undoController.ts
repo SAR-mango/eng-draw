@@ -1,3 +1,4 @@
+import { pruneWireJunctions } from "../components/wireJunctions"
 import {
 	MainController,
 	ComponentPlacer,
@@ -36,6 +37,7 @@ export class Undo {
 	public static addState() {
 		const preview = ComponentPlacer.instance.component
 		if (SelectionController.instance.isInMoveMode() || (preview && !preview.isPlaced)) return
+		pruneWireJunctions()
 		refreshAnnotations()
 		let currentState = Undo.captureState()
 

@@ -156,9 +156,7 @@ export class PolygonComponent extends PositionLabelable(Strokable(Fillable(PathC
 			color: strokeColor,
 			opacity: this.strokeInfo.opacity,
 			width: this.strokeInfo.opacity == 0 ? 0 : this.strokeInfo.width.convertToUnit("px").value,
-			dasharray: this.strokeStyleProperty.value.dasharray
-				.map((factor) => this.strokeInfo.width.times(factor).toString())
-				.join(" "),
+			dasharray: this.strokeDasharray,
 		})
 
 		let fillColor = this.fillInfo.color

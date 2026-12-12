@@ -39,16 +39,12 @@ test("SPST state maps CircuiTikZ aliases without an Arrow property", () => {
 	assert.equal(familyForTikz("push button"), undefined)
 })
 
-test("SPDT throw is a State choice without an Arrow property", () => {
+test("SPDT uses a vertical flip and keeps the old lower throw loadable", () => {
 	const family = familyForTikz("spdt")
 	assert.equal(family?.label, "SPDT")
 	assert.equal(family?.pickerTikz, "spdt")
-	assert.equal(familyChoiceForTikz(family, "spdt")?.key, "upper")
-	assert.equal(familyChoiceForTikz(family, "cute spdt down")?.key, "lower")
-	assert.equal(familyChoiceForTikz(family, "cute spdt up arrow")?.key, "upper")
-	assert.equal(familyChoiceForTikz(family, "cute spdt down arrow")?.key, "lower")
-	assert.equal(familyChoiceForTikz(family, "spdt")?.tikzName, "spdt")
-	assert.equal(familyChoiceForTikz(family, "cute spdt down")?.tikzName, "cute spdt down")
+	assert.equal(family?.choice, undefined)
+	assert.equal(familyForTikz("cute spdt down"), family)
 })
 
 test("antenna waves are a property on one picker icon", () => {

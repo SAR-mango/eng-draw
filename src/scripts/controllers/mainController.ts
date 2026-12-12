@@ -873,9 +873,17 @@ export class MainController {
 			this.beginConnectedTerminalTool()
 			return false
 		})
-		hotkeys("del, backspace", () => {
+		hotkeys("del, backspace, x", (ev) => {
+			if (ev.key.toLowerCase() === "x") {
+				if (ev.repeat) return false
+				if (
+					!SelectionController.instance.hasSelection() &&
+					(this.mode !== Modes.DRAG_PAN || !SelectionController.instance.ensureSelection())
+				)
+					return false
+			}
 			if (!SelectionController.instance.hasSelection()) {
-				this.switchMode(Modes.ERASE)
+				if (ev.key === "Delete") this.switchMode(Modes.ERASE)
 			} else {
 				SelectionController.instance.removeSelection()
 				Undo.addState()
@@ -895,7 +903,7 @@ export class MainController {
 	/** Unversioned drawings use the original pins even when the picker offers a revised symbol. */
 	public drawingSymbol(name: string, version = 1) {
 		const symbol = this.symbols.find((item) => item.tikzName === name)
-		return version === 1 ? (symbol?.legacy ?? symbol) : symbol
+		return symbol?.generations().find((item) => item.version === version) ?? symbol
 	}
 
 	private async initSymbolDB() {
@@ -1048,7 +1056,7 @@ export class MainController {
 			type: "group",
 			components,
 			templateName: symbol.tikzName,
-			symbolVersion: 2,
+			symbolVersion: 3,
 		})
 		component.displayName = symbol.displayName
 		return component
@@ -1214,7 +1222,9 @@ export class MainController {
 		}
 		const padding = Math.max(1, symbol.maxStroke)
 		box = new SVG.Box(box.x - padding, box.y - padding, box.width + 2 * padding, box.height + 2 * padding)
-		const iconScale = uiScale * scale
+		const powerPreview = ["sground", "tlground", "vcc", "supply-up-flat"].includes(symbol.tikzName)
+		const iconScale = uiScale * scale * (powerPreview ? 2 : 1)
+		if (powerPreview) svgIcon.attr("data-power-preview", "true")
 		svgIcon.viewbox(box).size(box.width * iconScale, box.height * iconScale)
 	}
 
@@ -1499,7 +1509,7 @@ export class MainController {
 
 	/** Use the same MathJax rendering as labels, before previews copy the symbol artwork. */
 	private installLibraryGlyphs() {
-		for (const symbol of this.symbols.flatMap((item) => (item.legacy ? [item, item.legacy] : [item]))) {
+		for (const symbol of this.symbols.flatMap((item) => item.generations())) {
 			const letters = new Map<string, Element>()
 			const polarity = symbol.source === "isVoltage" || symbol.tikzName === "op amp"
 			if (!polarity && symbol.groupName !== "Flipflops") continue

@@ -73,8 +73,6 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 		},
 	},
 	{ ids: ["text:innersep"], definition: { key: "text:innersep", name: "Text inner sep" } },
-	{ ids: ["text:placeholder"], definition: { key: "text:placeholder", name: "Text placeholder" } },
-	{ ids: ["text:hyphenation"], definition: { key: "text:hyphenation", name: "Text hyphenation" } },
 	{ ids: ["wire:vertical_label"], definition: { key: "wire:vertical_label", name: "Label orientation" } },
 	{ ids: ["arrows:first"], definition: { key: "arrows:first", name: "Arrowhead, left or lower end", ...arrowhead } },
 	{

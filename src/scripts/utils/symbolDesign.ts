@@ -1,5 +1,5 @@
 import { bodyStrokePx, gridStep as g, strokePx, tlineBarrelPath } from "./rfGeometry"
-import { ieeeGateLayout } from "./ieeeGateGeometry"
+import { ieeeGateLayout, isMultiInputIeeeGate } from "./ieeeGateGeometry"
 
 type Pin = [name: string, x: number, y: number]
 export type SymbolDesign = { svg: string; pins: Pin[] }
@@ -79,22 +79,30 @@ function source(name: string) {
 	return bipole(svg, r)
 }
 
-function amplifier(opAmp: boolean) {
+function amplifier(opAmp: boolean, compact: boolean) {
 	const h = opAmp ? 2.2 : 2
-	let svg = path(`M-2 -${h}L3 0 -2 ${h}Z`, body + " " + fillable) + path("M3 0H4", thin)
+	let svg = path(`M-2 -${h}L3 0 -2 ${h}Z`, body + " " + fillable) + (compact ? "" : path("M3 0H4", thin))
+	const input = compact ? -2 : -3
+	const output = compact ? 3 : 4
 	if (!opAmp)
-		return design(svg + path("M-3 0H-2", thin), [
-			["in", -3, 0],
-			["out", 4, 0],
+		return design(svg + (compact ? "" : path("M-3 0H-2", thin)), [
+			["in", input, 0],
+			["out", output, 0],
 		])
 	// The supply leads meet the sloped edges, while their external pins stay on the grid.
-	svg += path(`M-3 -1H-2M-3 1H-2M0 -2V-${h * 0.6}M0 2V${h * 0.6}`, thin)
+	if (!compact)
+		svg +=
+			path("M-3 -1H-2M-3 1H-2", thin) + path(`M0 -2V-${h * 0.6}M0 2V${h * 0.6}`, thin + ' data-power-pins="true"')
 	return design(svg + sign(true, -1.12, -1) + sign(false, -1.12, 1), [
-		["+", -3, -1],
-		["-", -3, 1],
-		["out", 4, 0],
-		["up", 0, -2],
-		["down", 0, 2],
+		["+", input, -1],
+		["-", input, 1],
+		["out", output, 0],
+		...(compact ?
+			[]
+		:	([
+				["up", 0, -2],
+				["down", 0, 2],
+			] as Pin[])),
 	])
 }
 
@@ -134,19 +142,20 @@ function sequential(name: string, schmitt: boolean) {
 
 const contact = (x: number, y: number) =>
 	circle(x, y, 0.175, thin + ' data-contact-dot="true" data-wire-cover="true" fill="#fff"')
-function switchDesign(name: string) {
+function switchDesign(name: string, compact: boolean) {
 	if (name === "spdt" || name === "cute spdt down") {
 		const y = name === "spdt" ? -1 : 1
+		const pin = compact ? 1 : 2
 		return design(
-			path("M-2 0H-1.175M1.175 -1H2M1.175 1H2", thin) +
+			(compact ? "" : path("M-2 0H-1.175M1.175 -1H2M1.175 1H2", thin)) +
 				path(`M-1 0L1 ${y}`) +
 				contact(-1, 0) +
 				contact(1, -1) +
 				contact(1, 1),
 			[
-				["in", -2, 0],
-				["out 1", 2, -1],
-				["out 2", 2, 1],
+				["in", -pin, 0],
+				["out 1", pin, -1],
+				["out 2", pin, 1],
 			]
 		)
 	}
@@ -169,16 +178,20 @@ export function barrelRim(length: number) {
 	return `M${x} ${-g / 2}A${g / 4} ${g / 2} 0 0 0 ${x} ${g / 2}`
 }
 
+export function hasCompactPins(name: string) {
+	return ["op amp", "buffer", "spdt", "cute spdt down", "tlinestub"].includes(name) || isMultiInputIeeeGate(name)
+}
+
 /** New library geometry. Unrecognized entries retain their original authored definition. */
-export function symbolDesign(name: string, schmitt = false): SymbolDesign | undefined {
-	const gate = ieeeGateLayout(name, 2, schmitt, [], 2)
+export function symbolDesign(name: string, schmitt = false, version = 3): SymbolDesign | undefined {
+	const gate = ieeeGateLayout(name, 2, schmitt, [], version)
 	if (gate) return { svg: gate.svg, pins: gate.pins.map((pin) => [pin.name, pin.x / g, pin.y / g]) }
 	const plain = passive(name) ?? source(name)
 	if (plain) return plain
 	const center: Pin[] = [["center", 0, 0]]
 	switch (name) {
 		case "battery":
-			return bipole(path("M-.825 -1V1M-.375 -.4V.4M.375 -1V1M.825 -.4V.4"), 0.825)
+			return bipole(path("M-.675 -1V1M-.225 -.4V.4M.225 -1V1M.675 -.4V.4"), 0.675)
 		case "empty diode":
 		case "empty Zener diode":
 		case "empty Schottky diode": {
@@ -190,7 +203,7 @@ export function symbolDesign(name: string, schmitt = false): SymbolDesign | unde
 		}
 		case "op amp":
 		case "buffer":
-			return amplifier(name === "op amp")
+			return amplifier(name === "op amp", version >= 3)
 		case "flipflop SR":
 		case "flipflop D":
 		case "flipflop JK":
@@ -210,9 +223,7 @@ export function symbolDesign(name: string, schmitt = false): SymbolDesign | unde
 		case "cute spdt down":
 		case "normal open switch":
 		case "normal closed switch":
-			return switchDesign(name)
-		case "circ":
-			return design(circle(0, 0, 0.175, 'stroke="none" fill="currentColor"'), [])
+			return switchDesign(name, version >= 3)
 		case "ocirc":
 			return design(circle(0, 0, 0.175, thin + ' data-wire-cover="true" fill="#fff"'), center)
 		case "current arrow":
@@ -234,6 +245,7 @@ export function symbolDesign(name: string, schmitt = false): SymbolDesign | unde
 		case "tline":
 			return bipole(barrelArtwork(3 * g), 1.5)
 		case "tlinestub":
+			if (version >= 3) return design(`<g transform="translate(${g} 0)">${barrelArtwork(2 * g)}</g>`, center)
 			return design(
 				path("M0 0H1", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
 				center

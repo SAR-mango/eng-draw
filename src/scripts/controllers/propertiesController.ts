@@ -84,6 +84,12 @@ export class PropertyController {
 	private multies: EditableProperty<any>[] = []
 
 	private constructor() {
+		const autoJunctions = document.getElementById("autoJunctions") as HTMLInputElement
+		autoJunctions.checked = localStorage.getItem("eng-draw-auto-junctions") !== "off"
+		autoJunctions.addEventListener("change", () => {
+			localStorage.setItem("eng-draw-auto-junctions", autoJunctions.checked ? "on" : "off")
+			autoJunctions.blur()
+		})
 		this.propertiesTitle = document.getElementById("propertiesTitle") as HTMLElement
 		this.viewProperties = document.getElementById("view-properties") as HTMLDivElement
 		this.viewProperties.firstElementChild.prepend(MainController.instance.designName.getHTMLElement())

@@ -743,6 +743,11 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.updateTheme()
 	}
 
+	/** Lead geometry excludes the symbol body, even when it lies on the wire axis. */
+	public junctionLeads() {
+		return [this.startLine, this.endLine].map((line) => line.array().map(([x, y]) => ({ x, y })))
+	}
+
 	private stretchTline() {
 		const distance = this.referencePoints[0].sub(this.referencePoints[1]).abs()
 		const revised = this.referenceSymbol.version === 2

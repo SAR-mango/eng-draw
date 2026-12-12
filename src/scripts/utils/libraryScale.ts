@@ -7,7 +7,7 @@ import { strokePx } from "./rfGeometry"
  * the open terminal, and the junction stay at their authored size.
  */
 export function librarySymbolScale(tikzName: string, version = 1): number {
-	if (version === 2) return 1
+	if (version >= 2) return 1
 	if (
 		tikzName === "circ" ||
 		tikzName === "ocirc" ||

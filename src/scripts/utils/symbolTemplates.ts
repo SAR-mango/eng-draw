@@ -26,15 +26,18 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		: arrow === "end" ? { endArrow: "stealth" }
 		: {}),
 	})
+	// Narrow base and gate bars leave room for an arrow on the active branch.
+	const base = bipolar ? -0.48 : -0.62
+	const channel = -0.32
 	const wires = [
 		wire([
 			[-1, 0],
-			[0, 0],
+			[base, 0],
 		]),
 		wire(
 			[
-				[0, -1],
-				[0, 1],
+				[base, -1],
+				[base, 1],
 			],
 			bodyStrokePt
 		),
@@ -43,15 +46,15 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		wires.push(
 			wire(
 				[
-					[0.35, -1],
-					[0.35, 1],
+					[channel, -1.05],
+					[channel, 1.05],
 				],
 				bodyStrokePt
 			)
 		)
 	for (const sign of [-1, 1]) {
-		const start: Point = bipolar ? [0, sign * 0.4] : [0.35, sign]
-		const bend: Point = [2, sign * (bipolar ? 1.4 : 1)]
+		const start: Point = bipolar ? [base, sign * 0.28] : [channel, sign * 1.05]
+		const bend: Point = [1, sign * (bipolar ? 1.32 : 1.05)]
 		const arrow =
 			sign === 1 && (name === "npn" || name === "nmos") ? "end"
 			: sign === -1 && (name === "pnp" || name === "pmos") ? "start"
@@ -61,7 +64,7 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		const head = at(0.8)
 		if (arrow === "start") wires.push(wire([at(0.2), head], 0.4, arrow))
 		else wires.push(wire([start, head], 0.4, arrow))
-		wires.push(wire([head, bend, [2, sign * 2]]))
+		wires.push(wire([head, bend, [1, sign * 2]]))
 		if (arrow === "start") wires.push(wire([start, at(0.2)]))
 	}
 	return { type: "group", components: wires }

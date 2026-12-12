@@ -12,6 +12,7 @@ import {
 	SnapCursorController,
 	SnapPoint,
 } from "../internal"
+import { snapBranch } from "../components/wireJunctions"
 import { moveNodePointTo, nodePointSVG } from "../utils/selectionHelper"
 
 function componentIsUnder(component: CircuitComponent, roots: readonly CircuitComponent[]): boolean {
@@ -187,12 +188,11 @@ export class SnapController {
 	 * position do not stay behind while the object moves on unsnapped (zoomed in, the grid hidden, nothing in reach).
 	 */
 	public snapPoint(pos: SVG.Point, component: CircuitComponent): SVG.Point {
-		if (component instanceof NodeSymbolComponent) {
+		if (component instanceof NodeSymbolComponent && component.referenceSymbol.tikzName === "current arrow") {
+			pos = snapAnnotation(pos)
 			const target = component.currentArrowTarget(pos)
-			if (target) {
-				this.clearWhereSnap()
-				return new SVG.Point(target.x, target.y)
-			}
+			this.clearWhereSnap()
+			return target ? new SVG.Point(target.x, target.y) : pos
 		}
 		if (component?.annotationHost) {
 			this.clearWhereSnap()
@@ -280,7 +280,12 @@ export class SnapController {
 			this.positionSnapPoints(distStruct.snapPoints)
 		}
 
-		return distStruct.vector.add(pos)
+		return snapBranch(
+			component,
+			pos,
+			distStruct.vector.add(pos),
+			4 / CanvasController.instance.canvas.node.getScreenCTM().a
+		)
 	}
 
 	private positionSnapPoints(positions: SVG.Point[]) {

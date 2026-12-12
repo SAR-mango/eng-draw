@@ -416,9 +416,7 @@ export class WireComponent extends Strokable(PathComponent) {
 			color: strokeColor,
 			opacity: this.strokeInfo.opacity,
 			width: this.strokeInfo.opacity == 0 ? 0 : this.strokeInfo.width.convertToUnit("px").value,
-			dasharray: this.strokeStyleProperty.value.dasharray
-				.map((factor) => this.strokeInfo.width.times(factor).toString())
-				.join(" "),
+			dasharray: this.strokeDasharray,
 		})
 		if (this.finishedPlacing) {
 			this.update()
@@ -427,6 +425,11 @@ export class WireComponent extends Strokable(PathComponent) {
 
 	public recalculateSnappingPoints(): void {
 		super.recalculateSnappingPoints(this.getTransformMatrix())
+	}
+
+	/** Only deliberate clicks count for joining crossing runs. Routing elbows are implicit. */
+	public junctionClicks(): XY[] {
+		return this.referencePoints
 	}
 
 	public connectedNodeAnchors(): XY[] {

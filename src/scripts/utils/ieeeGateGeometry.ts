@@ -224,7 +224,7 @@ function xorLeftX(halfHeight: number, y: number): number {
 
 function andBodyPath(halfHeight: number, scaleX: number, version: number): string {
 	const left = fmt(andLeft * scaleX)
-	const radius = version === 2 ? Math.min(halfHeight, andRight * scaleX) : halfHeight
+	const radius = version >= 2 ? Math.min(halfHeight, andRight * scaleX) : halfHeight
 	const shoulder = fmt(andRight * scaleX - radius)
 	const r = fmt(halfHeight)
 	return `M${left} -${r}H${shoulder}A${fmt(radius)} ${r} 0 0 1 ${shoulder} ${r}H${left}Z`
@@ -236,6 +236,7 @@ function andBodyPath(halfHeight: number, scaleX: number, version: number): strin
  */
 function terminal(bodyX: number, pinX: number, y: number, inverted: boolean, removablePin?: string): string {
 	const direction = Math.sign(pinX - bodyX) || 1
+	if (!inverted && Math.abs(pinX - bodyX) < 1e-6) return ""
 	if (!inverted) return `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(bodyX)}"/>`
 	const center = bodyX + direction * ieeeGateBubbleR
 	const rim = center + direction * ieeeGateBubbleR
@@ -304,15 +305,15 @@ export function ieeeGateLayout(
 	const inverted = kind === "nand" || kind === "nor" || kind === "xnor"
 	const orLike = kind === "or" || kind === "nor" || kind === "xor" || kind === "xnor"
 	const xorLike = kind === "xor" || kind === "xnor"
-	// Keep a common pin span within each input count. Limit the width of tall gates.
+	// Keep the previous pin span on older gates. New pins end at the first grid point outside the artwork.
 	const width = Math.min(5 * gridStep, 3.5 * gridStep + (halfHeight - 1.5 * gridStep) * 0.5)
 	const scaleX =
-		version === 2 ?
+		version >= 2 ?
 			width / (orLike ? orX(orUnit.tip - orUnit.topJoin) : andRight - andLeft)
 		:	halfHeight / (1.5 * gridStep)
 	const bodyRight = orLike ? orX(orUnit.tip) * scaleX : andRight * scaleX
 	const pinX =
-		version === 2 ?
+		version >= 2 ?
 			Math.ceil(width / (2 * gridStep) + 1) * gridStep
 		:	Math.ceil((bodyRight + 2 * ieeeGateBubbleR) / gridStep) * gridStep
 	const attachX = (y: number) =>
@@ -320,10 +321,29 @@ export function ieeeGateLayout(
 		: orLike ? orLeftX(halfHeight, y) * scaleX
 		: andLeft * scaleX
 
-	const viewBox = boxFor(halfHeight, pinX, version === 2 ? bodyStrokePx / 2 : viewBoxPad)
+	const outer = (x: number, bubble: boolean) =>
+		Math.ceil((Math.abs(x) + (bubble ? 2 * ieeeGateBubbleR : 0)) / gridStep - 1e-8) * gridStep
+	const inputX = ys.map((y, i) => (version >= 3 ? -outer(attachX(y), toggled.includes("in " + (i + 1))) : -pinX))
+	const outputX = version >= 3 ? outer(bodyRight, inverted !== toggled.includes("out")) : pinX
+	const viewBox = boxFor(
+		halfHeight,
+		Math.max(outputX, ...inputX.map(Math.abs)),
+		version >= 2 ? bodyStrokePx / 2 : viewBoxPad
+	)
+	if (version >= 3) {
+		// The XOR bar can extend left of the outermost input even with every pin on the grid.
+		const left = Math.min(
+			...inputX,
+			(xorLike ? xorBarX()
+			: orLike ? orLeftJoinX()
+			: andLeft) * scaleX
+		)
+		viewBox.x = left - bodyStrokePx / 2
+		viewBox.w = outputX - left + bodyStrokePx
+	}
 	// The hit target is underneath the pins so a placed bubble can receive hover.
 	const parts: string[] = [hitRect(viewBox)]
-	const heavy = version === 2 ? ` stroke-width="${bodyStrokePx}"` : ""
+	const heavy = version >= 2 ? ` stroke-width="${bodyStrokePx}"` : ""
 	if (orLike) {
 		parts.push(`<path class="fillable" fill="none"${heavy} d="${orBodyPath(halfHeight, scaleX)}"/>`)
 	} else {
@@ -341,17 +361,17 @@ export function ieeeGateLayout(
 	ys.forEach((y, i) => {
 		const name = `in ${i + 1}`
 		const placed = toggled.includes(name)
-		parts.push(terminal(attachX(y), -pinX, y, placed, placed ? name : undefined))
+		parts.push(terminal(attachX(y), inputX[i], y, placed, placed ? name : undefined))
 	})
 	const outputPlaced = !inverted && toggled.includes("out")
-	parts.push(terminal(bodyRight, pinX, 0, inverted !== toggled.includes("out"), outputPlaced ? "out" : undefined))
+	parts.push(terminal(bodyRight, outputX, 0, inverted !== toggled.includes("out"), outputPlaced ? "out" : undefined))
 
 	const pins: IeeeGatePin[] = ys.map((y, index) => ({
 		name: `in ${index + 1}`,
-		x: -pinX,
+		x: inputX[index],
 		y,
 	}))
-	pins.push({ name: "out", x: pinX, y: 0 })
+	pins.push({ name: "out", x: outputX, y: 0 })
 
 	return {
 		kind,
@@ -369,7 +389,7 @@ export function ieeeBufferNotLayout(
 	_toggled: readonly string[] = [],
 	version = 1
 ): IeeeGateLayout {
-	if (version === 2) {
+	if (version >= 2) {
 		const base = -1.5 * gridStep,
 			tip = -base,
 			pin = 2 * gridStep

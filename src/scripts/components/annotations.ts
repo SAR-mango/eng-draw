@@ -10,6 +10,7 @@ import { lineRectIntersection } from "../utils/selectionHelper"
 import { defaultStroke } from "../utils/utils"
 import { setAnnotationInstaller, type AnnotationRole } from "./annotationHooks"
 import { CircuitComponent } from "./circuitComponent"
+import { PathSymbolComponent } from "./pathSymbolComponent"
 import { WireComponent } from "./wireComponent"
 import { GroupComponent } from "./groupComponent"
 import { RectangleComponent } from "./rectangleComponent"
@@ -151,22 +152,33 @@ function bodyBox(host: CircuitComponent) {
 
 type Obstacle = SVG.Box | [[number, number], [number, number]]
 
-function defaultPosition(box: AnnotationText, occupied: Obstacle[]) {
+// Measure the visible text, excluding the extra padding used for picking it.
+function textArea(box: AnnotationText) {
+	const b = box.bbox
+	return new SVG.Box(b.x + 2, b.y + 1, b.w - 4, b.h - 2)
+}
+
+function defaultPosition(box: AnnotationText, occupied: Obstacle[], paired: boolean) {
 	const host = box.annotationHost
 	const body = bodyBox(host) ?? new SVG.Box(host.position.x, host.position.y, 0, 0)
 	const step = annotationStep()
-	const gap = 3
-	const width = box.bbox.w
-	const height = box.bbox.h
+	const gap = 1
+	const { w: width, h: height } = textArea(box)
 	const sign = box.annotationRole === "label" ? -1 : 1
-	const side = body.h > body.w * 1.2 || !!host.templateName
+	// Capacitor plates run across the lead axis. Use the leads for orientation and
+	// the artwork for clearance, independent of how far the leads were stretched.
+	const terminals = host instanceof PathSymbolComponent ? host.connectionTouchPoints() : []
+	const side =
+		terminals.length === 2 ?
+			Math.abs(terminals[1].y - terminals[0].y) > Math.abs(terminals[1].x - terminals[0].x)
+		:	body.h > body.w * 1.2 || !!host.templateName
 	const up = (n: number) => Math.ceil(n / step) * step
 	const down = (n: number) => Math.floor(n / step) * step
 	const above = down(body.y - gap - height / 2)
 	const below = up(body.y2 + gap + height / 2)
 	const right = up(body.x2 + gap + width / 2)
 	const left = down(body.x - gap - width / 2)
-	const stack = body.cy + sign * up(height / 2 + 1)
+	const stack = body.cy + (paired ? sign * up(Math.max(height / 2, 7) + 0.5) : 0)
 	const candidates = [
 		new SVG.Point(body.cx, sign < 0 ? above : below),
 		new SVG.Point(body.cx, sign < 0 ? below : above),
@@ -178,7 +190,7 @@ function defaultPosition(box: AnnotationText, occupied: Obstacle[]) {
 	for (let ring = 0; ring < 7; ring++) {
 		for (const index of side ? [2, 3, 0, 1] : [0, 1, 2, 3]) {
 			const pt = snapAnnotation(candidates[index])
-			const area = new SVG.Box(pt.x - width / 2 - 1, pt.y - height / 2 - 1, width + 2, height + 2)
+			const area = new SVG.Box(pt.x - width / 2 - 0.5, pt.y - height / 2 - 0.5, width + 1, height + 1)
 			if (
 				!occupied.some((other) =>
 					Array.isArray(other) ?
@@ -199,6 +211,15 @@ function obstacles(components: CircuitComponent[]): Obstacle[] {
 		if (component instanceof GroupComponent && !component.templateName)
 			return obstacles(component.groupedComponents)
 		if (!component.bbox || (component instanceof AnnotationText && component.automatic)) return []
+		if (component instanceof PathSymbolComponent) {
+			const leads = component.junctionLeads().map(
+				([a, b]): Obstacle => [
+					[a.x, a.y],
+					[b.x, b.y],
+				]
+			)
+			return [bodyBox(component), ...leads]
+		}
 		if (component instanceof WireComponent) {
 			const points = component.pointsFromCornerPoints()
 			return points.slice(1).map((p, i) => [
@@ -239,6 +260,7 @@ function install(host: CircuitComponent) {
 			}
 			return
 		}
+		const created = !box
 		if (!box) {
 			box = new AnnotationText(host, role)
 			setBox(role, box)
@@ -260,8 +282,16 @@ function install(host: CircuitComponent) {
 			box.setTextContent(text)
 			box.fitText()
 			syncing = false
-			if (!at && box.automatic)
-				box.followTo(defaultPosition(box, obstacles(MainController.instance.circuitComponents)))
+			// Freeze the center while typing. Commit recalculates clearance once using the final glyphs.
+			if (!at && created) {
+				const occupied = obstacles(MainController.instance.circuitComponents)
+				const other = role === "label" ? valueBox : labelBox
+				if (other?.automatic) {
+					other.followTo(defaultPosition(other, occupied, true))
+					occupied.push(textArea(other))
+				}
+				box.followTo(defaultPosition(box, occupied, !!other?.automatic))
+			}
 		}
 		if (at) box.followTo(at)
 	}
@@ -279,11 +309,22 @@ function install(host: CircuitComponent) {
 		if (syncing) return
 		ensure("label", ev.value ?? "")
 	})
+	// Replacing a value can pass through an empty string. Retain its anchor until
+	// the edit is committed so a cleared and retyped manual value stays where it was.
+	let clearedValue: { position: SVG.Point; automatic: boolean } | undefined
+	valueProperty.onCommit = () => {
+		clearedValue = undefined
+	}
 	valueProperty.addChangeListener((ev) => {
 		if (syncing) return
+		if (!ev.value && valueBox) clearedValue = { position: valueBox.position.clone(), automatic: valueBox.automatic }
 		const formatted = formatSiunitx(ev.value ?? "")
 		const text = formatted ?? ev.value ?? ""
-		ensure("value", text)
+		ensure("value", text, clearedValue?.position)
+		if (text && clearedValue && valueBox) {
+			valueBox.automatic = clearedValue.automatic
+			clearedValue = undefined
+		}
 	})
 
 	host.annotations = {
@@ -397,9 +438,15 @@ export function refreshAnnotations() {
 			order.get(a.annotationOwner) - order.get(b.annotationOwner) ||
 			a.annotationRole.localeCompare(b.annotationRole)
 	)
+	const hosts = new Set<CircuitComponent>()
+	const paired = new Set<CircuitComponent>()
 	for (const box of boxes) {
-		box.followTo(defaultPosition(box, occupied))
-		occupied.push(box.bbox)
+		if (hosts.has(box.annotationHost)) paired.add(box.annotationHost)
+		hosts.add(box.annotationHost)
+	}
+	for (const box of boxes) {
+		box.followTo(defaultPosition(box, occupied, paired.has(box.annotationHost)))
+		occupied.push(textArea(box))
 	}
 }
 

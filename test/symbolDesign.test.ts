@@ -10,9 +10,9 @@ const paths = (name: string) =>
 		[...match[1].matchAll(/-?[\d.]+/g)].map((n) => Number(n[0]) / gridStep)
 	)
 
-test("battery cell pairs use distinct plate lengths, inner gaps and cell pitch", () => {
+test("battery plates alternate in length at a constant pitch", () => {
 	const [plate] = paths("battery")
-	const xs = [-0.825, -0.375, 0.375, 0.825]
+	const xs = [-0.675, -0.225, 0.225, 0.675]
 	for (const [index, x] of xs.entries()) {
 		near(plate[index * 3], x)
 		near(plate[index * 3 + 2] - plate[index * 3 + 1], index % 2 ? 0.8 : 2)
@@ -56,11 +56,11 @@ test("passive bodies, switches and amplifiers use stable variant anchors", () =>
 	near(cap[2] - cap[1], 1.6)
 	assert.deepEqual(symbolDesign("spdt")!.pins, symbolDesign("cute spdt down")!.pins)
 	assert.deepEqual(symbolDesign("op amp")!.pins.slice(0, 3), [
-		["+", -3, -1],
-		["-", -3, 1],
-		["out", 4, 0],
+		["+", -2, -1],
+		["-", -2, 1],
+		["out", 3, 0],
 	])
-	assert.deepEqual(symbolDesign("buffer")!.pins[1], ["out", 4, 0])
+	assert.deepEqual(symbolDesign("buffer")!.pins[1], ["out", 3, 0])
 })
 
 test("fixed and variable inductors have four equal open arches between the leads", () => {
@@ -81,20 +81,35 @@ test("fixed and variable inductors have four equal open arches between the leads
 	}
 })
 
-test("the transmission-line stub has only its feed lead and snap point", () => {
+test("the transmission-line stub has one feed point directly on the barrel", () => {
 	assert.deepEqual(symbolDesign("tlinestub")!.pins, [["center", 0, 0]])
-	const [feed] = paths("tlinestub")
-	assert.equal(feed.length, 3)
-	near(feed[0], 0)
-	near(feed[1], 0)
-	near(feed[2], 1)
+	assert.equal(paths("tlinestub").length, 0, "feed sits directly on the rim")
 	assert.deepEqual(symbolDesign("tline")!.pins, [
 		["START", -1.5, 0],
 		["END", 1.5, 0],
 	])
 })
 
-test("digital gates keep one pin span across families and cap width at five steps", () => {
+test("compact pins stop at the first available grid point and leave toolbar artwork alone", () => {
+	assert.equal(symbolDesign("op amp")!.pins.length, 3)
+	assert.equal(symbolDesign("op amp", false, 2)!.pins.length, 5)
+	assert.deepEqual(
+		symbolDesign("spdt")!.pins.map((pin) => pin[1]),
+		[-1, 1, 1]
+	)
+	for (const name of ["circ", "summing junction", "multiplying junction"]) assert.equal(symbolDesign(name), undefined)
+	for (const kind of ["and", "nand", "or", "nor", "xor", "xnor"]) {
+		for (let inputs = 2; inputs <= 8; inputs++) {
+			const layout = ieeeGateLayout("ieeestd " + kind + " port", inputs, false, ["in 1"], 3)!
+			for (const pin of layout.pins) near(pin.x / gridStep, Math.round(pin.x / gridStep))
+			for (const lead of layout.svg.matchAll(/<path fill="none" d="M(-?[\d.]+) -?[\d.]+H(-?[\d.]+)"/g)) {
+				assert.ok(Math.abs(Number(lead[1]) - Number(lead[2])) < gridStep)
+			}
+		}
+	}
+})
+
+test("version 2 digital gates keep one pin span across families and cap width at five steps", () => {
 	for (let inputs = 2; inputs <= 8; inputs++) {
 		const common = ieeeGateLayout("ieeestd and port", inputs, false, [], 2)!
 		for (const kind of ["and", "nand", "or", "nor", "xor", "xnor"]) {

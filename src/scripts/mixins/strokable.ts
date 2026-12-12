@@ -23,7 +23,7 @@ export type StrokeStyle = ChoiceEntry & {
 }
 
 export const strokeStyleChoices: StrokeStyle[] = [
-	{ key: "solid", name: "solid", dasharray: [1, 0] },
+	{ key: "solid", name: "solid", dasharray: [] },
 	{ key: "dotted", name: "dotted", dasharray: [1, 4] },
 	{ key: "denselydotted", name: "densely dotted", dasharray: [1, 2] },
 	{ key: "looselydotted", name: "loosely dotted", dasharray: [1, 8] },
@@ -137,6 +137,15 @@ export function Strokable<TBase extends AbstractConstructor<CircuitComponent>>(B
 			this.properties.add(PropertyCategories.stroke, this.strokeOpacityProperty)
 			this.properties.add(PropertyCategories.stroke, this.strokeWidthProperty)
 			this.properties.add(PropertyCategories.stroke, this.strokeStyleProperty)
+		}
+
+		/** A zero-length gap still splits a solid stroke into separately antialiased dashes. */
+		protected get strokeDasharray(): string {
+			return (
+				this.strokeStyleProperty.value.dasharray
+					.map((n) => this.strokeInfo.width.times(n).toString())
+					.join(" ") || "none"
+			)
 		}
 
 		public toJson(): ComponentSaveObject {

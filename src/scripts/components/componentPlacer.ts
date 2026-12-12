@@ -11,6 +11,7 @@ import {
 	SnapCursorController,
 	Undo,
 } from "../internal"
+import { addWireJunctions } from "./wireJunctions"
 import hotkeys from "hotkeys-js"
 
 /**
@@ -130,6 +131,8 @@ export class ComponentPlacer {
 			const finished = this.component
 			finished.placeFinish()
 			this.cleanUp()
+			if (finished.isPlaced && (document.getElementById("autoJunctions") as HTMLInputElement).checked)
+				addWireJunctions(finished)
 			Undo.addState()
 
 			// Stay on this object. Esc and right-click leave placement; they do not come through here.

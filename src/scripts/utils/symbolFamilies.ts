@@ -99,24 +99,6 @@ export const symbolFamilies: SymbolFamily[] = [
 			"cute spdt down arrow",
 		],
 		searchTerms: ["switch", "spdt", "throw"],
-		choice: {
-			label: "State",
-			id: "family:spdt-state",
-			options: [
-				{
-					key: "upper",
-					name: "Upper",
-					tikzName: "spdt",
-					aliases: ["cute spdt up", "cute spdt mid", "cute spdt up arrow", "cute spdt mid arrow"],
-				},
-				{
-					key: "lower",
-					name: "Lower",
-					tikzName: "cute spdt down",
-					aliases: ["cute spdt down arrow"],
-				},
-			],
-		},
 	},
 	{
 		label: "Antenna",

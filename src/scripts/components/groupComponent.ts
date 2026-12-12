@@ -68,9 +68,9 @@ export class GroupComponent extends CircuitComponent {
 		// Only exposed wire ends are terminals. The bends behind transistor arrows can lie
 		// on the outer edge while being off the terminal grid.
 		this.snappingPoints = this.groupedComponents.flatMap(({ snappingPoints: points }) =>
-			this.symbolVersion === 2 && points.length > 2 ? [points[0], points.at(-1)] : points
+			this.symbolVersion >= 2 && points.length > 2 ? [points[0], points.at(-1)] : points
 		)
-		if (this.symbolVersion === 2) this.snappingPoints = terminalSnapPoints(this.snappingPoints)
+		if (this.symbolVersion >= 2) this.snappingPoints = terminalSnapPoints(this.snappingPoints)
 	}
 
 	public static leaves(components: CircuitComponent[]): CircuitComponent[] {
@@ -179,7 +179,10 @@ export class GroupComponent extends CircuitComponent {
 		this.position = new SVG.Point(this._bbox.cx, this._bbox.cy)
 		// The 3 × 4 envelope puts the box center half a grid step off the pin lattice.
 		// Rotate about the original channel axis, one step in from the gate terminal.
-		if (this.symbolVersion === 2 || this.templateName === "nmos" || this.templateName === "pmos") {
+		if (
+			this.symbolVersion === 2 ||
+			(!this.symbolVersion && (this.templateName === "nmos" || this.templateName === "pmos"))
+		) {
 			const gate = this.groupedComponents[0].snappingPoints[0]
 			if (gate) this.position = this.position.add(new SVG.Point(gate.x, gate.y).sub(this.position).div(3))
 		}

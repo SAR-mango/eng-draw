@@ -26,6 +26,6 @@ test("current arrows follow the closest drawn segment and stop at its endpoints"
 		{ x: 10, y: 30 },
 	]
 	assert.deepEqual(wireArrowTarget({ x: 4, y: 6 }, [wire], 3), { x: 5, y: 5, angle: -45 })
-	assert.deepEqual(wireArrowTarget({ x: 11, y: 31 }, [wire], 3), { x: 10, y: 30, angle: -90 })
+	assert.deepEqual(wireArrowTarget({ x: 11, y: 31 }, [wire], 3), { x: 10, y: 30, angle: 90 })
 	assert.equal(wireArrowTarget({ x: 10, y: 35 }, [wire], 3), undefined)
 })

@@ -17,7 +17,6 @@ import {
 	StrokeInfo,
 	Strokable,
 	closestBasicDirection,
-	BooleanProperty,
 	ChoiceEntry,
 	ChoiceProperty,
 	ColorProperty,
@@ -123,8 +122,6 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 	public onTextCommit(listener: (value: string) => void) {
 		this.textAreaProperty.onCommit = listener
 	}
-	private textAreaPlaceHolder: BooleanProperty
-	private textAreaHyphenation: BooleanProperty
 	private textAreaAlign: RadioButtonProperty<TextAlignOption>
 	private textAreaJustify: RadioButtonProperty<TextAlignOption>
 	private textFontFamily: ChoiceProperty<DrawingFont>
@@ -161,34 +158,6 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			this.update()
 		})
 		this.properties.add(PropertyCategories.text, this.textAreaProperty)
-
-		this.textAreaPlaceHolder = new BooleanProperty(
-			"Placeholder",
-			createAsText,
-			undefined,
-			undefined,
-			"text:placeholder"
-		)
-		this.textAreaPlaceHolder.compact = true
-		this.textAreaPlaceHolder.addChangeListener((ev) => {
-			this.createAsText = ev.value
-			this.update()
-		})
-		this.properties.add(PropertyCategories.text, this.textAreaPlaceHolder)
-
-		this.textAreaHyphenation = new BooleanProperty(
-			"Hyphenation",
-			this.useHyphenation,
-			undefined,
-			undefined,
-			"text:hyphenation"
-		)
-		this.textAreaHyphenation.compact = true
-		this.textAreaHyphenation.addChangeListener((ev) => {
-			this.useHyphenation = ev.value
-			this.update()
-		})
-		this.properties.add(PropertyCategories.text, this.textAreaHyphenation)
 
 		this.textAreaAlign = new RadioButtonProperty<TextAlignOption>(
 			"Align",
@@ -312,8 +281,6 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			this.createAsText = text.showPlaceholderText
 			this.useHyphenation = text.useHyphenation
 			this.textAreaProperty.value = text.text
-			this.textAreaPlaceHolder.value = this.createAsText
-			this.textAreaHyphenation.value = this.useHyphenation
 			this.textAreaAlign.value =
 				Object.values(this.textAreaAlign.options).find((item) => item.numberID == text.align) ??
 				this.textAreaAlign.options[0]
@@ -529,7 +496,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 				textElement.remove()
 			}
 
-			if (!this.textAreaProperty.value && !this.textAreaPlaceHolder.value) {
+			if (!this.textAreaProperty.value && !this.createAsText) {
 				copiedSVG.removeElement(copiedSVG.find(".textSVG")[0])
 			}
 			this.textSVG.removeClass("textSVG")
@@ -558,9 +525,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			color: strokeColor,
 			opacity: this.strokeInfo.opacity,
 			width: this.strokeInfo.opacity == 0 ? 0 : this.strokeInfo.width.convertToUnit("px").value,
-			dasharray: this.strokeStyleProperty.value.dasharray
-				.map((factor) => this.strokeInfo.width.times(factor).toString())
-				.join(" "),
+			dasharray: this.strokeDasharray,
 		})
 
 		let fillColor = this.fillInfo.color

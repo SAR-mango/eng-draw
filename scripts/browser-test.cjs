@@ -33,6 +33,7 @@ async function main() {
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: pickerReview ? ".cache/picker-review"
 		: process.argv.includes("--design") ? ".cache/design-review"
+		: process.argv.includes("--branches") ? ".cache/branch-review"
 		: process.argv.includes("--labels") ? ".cache/label-review"
 		: process.argv.includes("--editing") ? ".cache/editing-review"
 		: process.argv.includes("--gates") ? ".cache/gate-review"
@@ -278,24 +279,24 @@ async function main() {
 			await fixture([
 				part("battery", 1, 0, 1, 8),
 				node("tlground", 1, 8),
-				wire([1, 0], [9, 0]),
-				part("american resistor", 9, 0, 9, 4),
+				wire([1, 0], [8, 0]),
+				part("american resistor", 8, 0, 8, 4),
 				transistor,
 				wire([4, 6], [6, 6]),
 				node("ocirc", 4, 6),
-				node("sground", 9, 8),
-				node("op amp", 22, 5),
-				wire([15, 4], [19, 4]),
+				node("sground", 8, 8),
+				node("op amp", 22, 5, { symbolVersion: 3, powerPins: true }),
+				wire([15, 4], [20, 4]),
 				node("ocirc", 15, 4),
-				wire([19, 6], [17, 6], [17, 10]),
+				wire([20, 6], [17, 6], [17, 10]),
 				part("american resistor", 17, 10, 27, 10),
-				wire([27, 10], [27, 5], [26, 5]),
+				wire([27, 10], [27, 5], [25, 5]),
 				node("circ", 27, 5),
 				node("vcc", 22, 3),
 				node("tlground", 22, 7),
-				wire([27, 5], [29, 5], [29, 4], [31, 4]),
-				node("ieeestd nand port", 34, 5),
-				wire([29, 6], [31, 6]),
+				wire([27, 5], [29, 5], [29, 4], [32, 4]),
+				node("ieeestd nand port", 34, 5, { symbolVersion: 3 }),
+				wire([29, 6], [32, 6]),
 				node("ocirc", 29, 6),
 				wire([37, 5], [39, 5]),
 				node("latch JK", 43, 7, { pre: true, rst: true }),
@@ -315,10 +316,10 @@ async function main() {
 				].map((id, i) => part(id, 5 * i, 15, 5 * i + 4, 15)),
 				node("ieeestd xnor port", 4, 21),
 				node("ieeestd not port", 12, 21),
-				node("spdt", 19, 21),
+				node("spdt", 19, 21, { symbolVersion: 3 }),
 				node("bareTXantenna", 25, 22),
 				node("bareRXantenna", 32, 22),
-				node("tlinestub", 35, 21),
+				node("tlinestub", 35, 21, { symbolVersion: 3 }),
 				node("summing junction", 43, 21),
 				node("multiplying junction", 48, 21),
 			])
@@ -326,7 +327,7 @@ async function main() {
 			assert.ok(
 				await page.evaluate((markup) => {
 					const svg = new DOMParser().parseFromString(markup, "image/svg+xml")
-					return !!svg.querySelector("#node_circ-v2 circle") && !svg.querySelector("parsererror")
+					return !!svg.querySelector("#node_circ circle") && !svg.querySelector("parsererror")
 				}, sheet.markup),
 				"the exported feedback connection keeps its dot"
 			)
@@ -360,6 +361,144 @@ async function main() {
 			console.log(
 				"PASS: Mixed library versions, alternate symbols, editable SVG reload and print-size line-weight comparison."
 			)
+			return
+		}
+		if (process.argv.includes("--branches")) {
+			const press = (key) => page.keyboard.press(key)
+			const clear = () => page.mouse.click(100, 880)
+			const line = async (tool, ...points) => {
+				await page.locator("#" + tool).click()
+				for (const point of points) await page.mouse.click(...point)
+				await press("Enter")
+				await press("Escape")
+				await clear()
+			}
+			const dots = page.locator('#canvas use[*|href="#node_circ"]')
+			const auto = page.locator("#autoJunctions")
+			assert.equal(await auto.isChecked(), true)
+			await line("modeDrawLine", [180, 250], [620, 250])
+			await line("modeStraightLine", [360, 145], [360, 380])
+			assert.equal(await dots.count(), 0, "no dot at a simple crossing")
+			await line("modeStraightArrow", [480, 250], [480, 380])
+			assert.equal(await dots.count(), 1, "branching off a line creates a single dot")
+			await press("Control+z")
+			assert.equal(await dots.count(), 0)
+			await press("Control+Shift+z")
+			assert.equal(await dots.count(), 1)
+			await clear()
+			await line("modeStraightLine", [620, 250], [780, 250])
+			await line("modeDrawLine", [620, 250], [620, 385])
+			assert.equal(await dots.count(), 2, "three wire ends")
+			await auto.uncheck()
+			await line("modeStraightLine", [720, 250], [720, 370])
+			assert.equal(await dots.count(), 2, "disabled preference leaves prior dots")
+			await auto.check()
+			await clear()
+			const branch = await dots.last().boundingBox()
+			await page.mouse.move(branch.x + branch.width / 2, 330)
+			await press("Backspace")
+			assert.equal(await dots.count(), 2)
+			await press("x")
+			assert.equal(await dots.count(), 1, "hover X removes the wire and its redundant dot")
+			await press("Control+z")
+			assert.equal(await dots.count(), 2)
+			for (const [i, title] of ["Operational amplifier", "Buffer"].entries()) {
+				await pick(title, "Active")
+				await page.mouse.click(260 + 280 * i, 500)
+				await press("Escape")
+				const power = page.getByRole("switch", { name: "Power pins" })
+				assert.equal(await power.isChecked(), false)
+				await power.check()
+				assert.equal(await page.locator("#canvas [data-power-pins]").count(), i + 1)
+			}
+			await page.locator("#modeText").click()
+			await page.mouse.click(195, 675)
+			await page.mouse.click(335, 800)
+			await press("Escape")
+			assert.equal(
+				await page
+					.locator("#properties")
+					.getByText(/Placeholder|Hyphenation/)
+					.count(),
+				0
+			)
+			assert.equal(
+				await page
+					.locator('#canvas rect[stroke="#000000"]')
+					.first()
+					.evaluate((el) => getComputedStyle(el).strokeDasharray),
+				"none"
+			)
+			await clear()
+			await pick("Capacitor")
+			await page.mouse.click(800, 460)
+			await page.mouse.click(800, 670)
+			await press("Escape")
+			const field = (role) => page.locator('#properties textarea[placeholder="' + role + '"]')
+			const center = async (role) => {
+				const b = await page.locator('#canvas [data-annotation="' + role + '"]').boundingBox()
+				return [b.x + b.width / 2, b.y + b.height / 2]
+			}
+			await field("label").fill("C1")
+			await field("label").blur()
+			const single = await center("label")
+			assert.ok(
+				Math.abs(single[1] - 565) < 12 && Math.abs(single[0] - 800) < 60,
+				"centered next to vertical capacitor " + single
+			)
+			await field("value").fill("1")
+			const initial = await center("value")
+			for (const value of ["10", "100", "100n", "100nF"]) {
+				await field("value").fill(value)
+				const next = await center("value")
+				assert.ok(
+					Math.hypot(next[0] - initial[0], next[1] - initial[1]) < 1,
+					"stable value " + next + " vs " + initial
+				)
+			}
+			await clear()
+			assert.ok((await center("label"))[1] < single[1])
+			await page.screenshot({ path: path.join(output, "branches.png") })
+			const first = await save()
+			assert.equal(first.data.drawing.components.filter((item) => item.autoJunction).length, 2)
+			assert.equal(first.data.drawing.components.filter((item) => item.powerPins).length, 2)
+			await load(first.destination)
+			assert.equal(await dots.count(), 2)
+			assert.equal(await page.locator("#canvas [data-power-pins]").count(), 2)
+			assert.deepEqual((await save()).data, first.data)
+			assert.deepEqual(errors, [])
+			await press("Control+a")
+			await press("x")
+			assert.equal(await dots.count(), 0)
+			await line("modeStraightLine", [715, 420], [200, 420])
+			await pick("Current arrow")
+			const halfGridPoint = async (i) =>
+				page.evaluate((i) => {
+					const matrix = document.querySelector("#canvas").getScreenCTM()
+					return new DOMPoint((i * 96) / 2.54 / 8, 0).matrixTransform(matrix).x
+				}, i)
+			await page.mouse.click(await halfGridPoint(39), 420)
+			await press("Escape")
+			const marker = page.locator('#canvas use[*|href="#node_current-arrow-v2"]')
+			const m = await marker.boundingBox({ timeout: 2000 })
+			await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2)
+			await page.mouse.down()
+			await page.mouse.move(await halfGridPoint(55), 420, { steps: 5 })
+			await page.mouse.up()
+			const moved = (await save()).data.drawing.components.at(-1)
+			assert.equal(moved.id, "current arrow")
+			assert.equal(moved.rotation ?? 0, 0)
+			assert.ok(Math.abs(moved.position.x - (55 * 96) / 2.54 / 8) < 0.01, JSON.stringify(moved))
+			await line("modeStraightLine", [200, 540], [680, 700])
+			const midpoint = await page.evaluate(() => {
+				const path = [...document.querySelectorAll('#canvas path[stroke="#000000"]')].at(-1)
+				const point = path.getPointAtLength(path.getTotalLength() * 0.43).matrixTransform(path.getScreenCTM())
+				return [point.x, point.y]
+			})
+			await line("modeDrawLine", midpoint, [midpoint[0], 815])
+			assert.equal(await dots.count(), 1, "branching on a sloped segment between grid points")
+			assert.deepEqual(errors, [])
+			console.log("PASS: Explicit branches, Auto junction dots, X, power pins, solid rectangles and stable text.")
 			return
 		}
 		if (process.argv.includes("--labels")) {
@@ -549,7 +688,7 @@ async function main() {
 			const arrow = await save()
 			const [wire, mark] = arrow.data.drawing.components
 			assert.equal(mark.id, "current arrow")
-			assert.equal(mark.rotation, -90)
+			assert.equal(mark.rotation, 90)
 			assert.equal(mark.position.x, wire.points[0].x)
 			assert.equal(mark.annotation.label.text, "$I_L$")
 			assert.equal(mark.annotation.value.text, "$20\\mathrm{mA}$")
@@ -805,10 +944,15 @@ async function main() {
 							return Math.hypot(a, b)
 						})
 						copy.remove()
-						return { name: svg.parentElement.title, widths, glyphs }
+						return {
+							name: svg.parentElement.title,
+							widths,
+							glyphs,
+							previewScale: svg.hasAttribute("data-power-preview") ? 1.8 : 0.9,
+						}
 					})
 				)
-				for (const { name, widths, glyphs } of artwork) {
+				for (const { name, widths, glyphs, previewScale } of artwork) {
 					assert.ok(widths.length || name === "Current arrow", name)
 					// Menu icons are displayed at 90% UI scale.
 					if (
@@ -817,13 +961,13 @@ async function main() {
 						)
 					) {
 						assert.ok(
-							widths.some((width) => Math.abs(width - ((0.72 * 96) / 72) * 0.9) < 0.002),
+							widths.some((width) => Math.abs(width - ((0.72 * 96) / 72) * previewScale) < 0.002),
 							name + " has a body stroke"
 						)
 					}
 					for (const width of widths)
 						assert.ok(
-							[0.4, 0.72].some((pt) => Math.abs(width - ((pt * 96) / 72) * 0.9) < 0.002),
+							[0.4, 0.72].some((pt) => Math.abs(width - ((pt * 96) / 72) * previewScale) < 0.002),
 							`${name}: ${width}px`
 						)
 					// MathJax glyphs have 1000 units per em. Allow for its ex-to-em correction.
@@ -1030,7 +1174,7 @@ async function main() {
 					const href =
 						(component.type === "node" ? "#node_" : "#path_") +
 						component.id.replaceAll(" ", "-") +
-						(component.symbolVersion === 2 ? "-v2" : "")
+						(component.symbolVersion ? "-v" + component.symbolVersion : "")
 					const use = [...document.querySelectorAll("#canvas use")].find(
 						(use) => (use.getAttribute("href") || use.getAttribute("xlink:href")) === href
 					)
@@ -1520,7 +1664,7 @@ async function main() {
 		await pick("Operational amplifier")
 		await page.mouse.click(280, 430)
 		await page.keyboard.press("Escape")
-		assert.ok((await snapCountWhileDragging(280, 430)) >= 4)
+		assert.ok((await snapCountWhileDragging(280, 430)) === 3)
 		await pick("Buffer", "Active")
 		await page.mouse.click(520, 430)
 		await page.keyboard.press("Escape")
@@ -1566,8 +1710,7 @@ async function main() {
 		assert.ok((await snapCountWhileDragging(280, 580)) >= 3)
 		const properties = page.locator("#propertiesEntries")
 		if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
-		assert.ok(await properties.getByText("State", { exact: true }).isVisible())
-		assert.equal(await properties.locator("select").first().inputValue(), "upper")
+		assert.equal(await properties.getByText("State", { exact: true }).count(), 0)
 		assert.equal(await properties.getByText("Arrow", { exact: true }).count(), 0)
 		await pick("SPST")
 		await page.mouse.click(480, 580)
@@ -1593,7 +1736,7 @@ async function main() {
 			const use = [...document.querySelectorAll("#canvas use")].find((node) =>
 				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_tlinestub")
 			)
-			const symbol = document.querySelector("#node_tlinestub-v2")
+			const symbol = document.querySelector("#node_tlinestub-v3")
 			return {
 				found: Boolean(use),
 				barrel: symbol?.querySelector("[data-tline-barrel]")?.getAttribute("d") || "",
@@ -1685,7 +1828,7 @@ async function main() {
 		await worldClick(36, -12)
 		await page.keyboard.press("Escape")
 		const contactR = (96 / 2.54 / 4) * 0.175
-		const terminalR = contactR
+		const terminalR = 1.5080314961
 		const terminals = await page.evaluate(() => {
 			const rOf = (sel) => Number(document.querySelector(sel)?.getAttribute("r"))
 			const dots = [...document.querySelectorAll('symbol[id$="-v2"] [data-contact-dot]')].map((el) =>
@@ -1700,7 +1843,7 @@ async function main() {
 				return r && { w: r.width, h: r.height, x: r.x, y: r.y }
 			}
 			return {
-				circ: rOf("#node_circ-v2 circle"),
+				circ: rOf("#node_circ circle"),
 				ocirc: rOf("#node_ocirc-v2 circle"),
 				dots,
 				hrefs: [...document.querySelectorAll("#canvas use")].map(
@@ -1711,7 +1854,7 @@ async function main() {
 			}
 		})
 		assert.ok(Math.abs(terminals.circ - terminalR) < 1e-6, "circ r " + terminals.circ)
-		assert.ok(Math.abs(terminals.ocirc - terminalR) < 1e-6, "ocirc r " + terminals.ocirc)
+		assert.ok(Math.abs(terminals.ocirc - contactR) < 1e-6, "ocirc r " + terminals.ocirc)
 		assert.ok(terminals.dots.length >= 5, "switch contact dots " + terminals.dots.length)
 		assert.ok(
 			terminals.dots.every((r) => Math.abs(r - contactR) < 1e-6),
@@ -1737,7 +1880,7 @@ async function main() {
 			},
 		})
 		await page.screenshot({ path: path.join(output, "terminal-radii.png") })
-		console.log("PASS: Terminals and switch contacts share the 0.35-step diameter.")
+		console.log("PASS: Toolbar dot keeps its original size. Menu contacts span 0.35 steps.")
 
 		await page.locator("#exportPNGButton").click()
 		await exportDialogReady()

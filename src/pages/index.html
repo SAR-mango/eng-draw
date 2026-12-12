@@ -197,7 +197,7 @@
 						data-bs-placement="bottom"
 						data-bs-title="Place a connected terminal (.)"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<circle class="solid" cx="12" cy="12" r="2.9167" /></svg
+							<circle class="solid" cx="12" cy="12" r="2.66" /></svg
 					></a>
 					<a
 						role="button"
@@ -390,6 +390,10 @@
 											</button>
 										</div>
 									</div>
+									<label class="form-check d-flex gap-2 align-items-center mb-0">
+										<input class="form-check-input mt-0" id="autoJunctions" type="checkbox" checked />
+										Auto junction dots
+									</label>
 									<div id="annotationSettings" class="d-none">
 										<div class="form-label">Circuit annotation</div>
 										<div class="annotation-toggle" role="group" aria-label="Circuit annotation">
@@ -678,7 +682,7 @@
 								</tr>
 								<tr>
 									<td>Delete the selection</td>
-									<td>Press Delete/Backspace</td>
+									<td>Press Delete, Backspace or X. With nothing selected, X deletes the object under the pointer</td>
 								</tr>
 								<tr>
 									<td>Move components</td>
@@ -698,6 +702,10 @@
 								<tr>
 									<td>Draw a wire, line, or arrow</td>
 									<td>Choose the tool, then click to place each point</td>
+								</tr>
+								<tr>
+									<td>Connect wires</td>
+									<td>Start or end a wire on another wire to join them. General settings has an Auto junction dots switch. A simple crossing stays unconnected.</td>
 								</tr>
 								<tr>
 									<td>Finish a wire</td>
@@ -804,8 +812,8 @@
 									<td>Cancel placement, a move, or a paste and return to selecting</td>
 								</tr>
 								<tr>
-									<td>Delete/Backspace</td>
-									<td>Delete the selection; with nothing selected, switch to the eraser</td>
+									<td>Delete, Backspace or X</td>
+									<td>Delete the selection. With nothing selected, X deletes the hovered object and Delete opens the eraser</td>
 								</tr>
 							</tbody>
 							<tbody>

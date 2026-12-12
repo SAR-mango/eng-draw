@@ -1,8 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
 import {
 	BooleanProperty,
-	WireComponent,
-	GroupComponent,
 	wireArrowTarget,
 	CanvasController,
 	ChoiceEntry,
@@ -45,6 +43,7 @@ import {
 	clampIeeeGateInputs,
 	Undo,
 } from "../internal"
+import { drawingRuns } from "./wireJunctions"
 import { installAnnotations } from "./annotationHooks"
 import { libraryGlyphPt, libraryStrokePx } from "../utils/libraryScale"
 import { placeMathJax } from "../utils/textHelper"
@@ -55,6 +54,8 @@ import { XY } from "../snapDrag/connectedNodeMath"
 export type NodeSymbolSaveObject = NodeSaveObject & {
 	id: string
 	symbolVersion?: number
+	powerPins?: boolean
+	autoJunction?: boolean
 	options?: string[]
 	color?: string
 	corners?: Partial<JunctionCornerSigns>
@@ -89,6 +90,8 @@ export class NodeSymbolComponent extends NodeComponent {
 	private sequentialBubbles: SVG.G | null = null
 	private toggledPins: string[] = []
 	private inputCountProperty: ChoiceProperty<ChoiceEntry> | null = null
+	public autoJunction = false
+	private powerPins?: BooleanProperty
 	private prePin: BooleanProperty | null = null
 	private rstPin: BooleanProperty | null = null
 	private latchMarks: SVG.G | null = null
@@ -186,7 +189,11 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.defaultTextPosition = this.componentVariant.textPosition.point.add(this.componentVariant.mid)
 
 		this.componentVisualization = CanvasController.instance.canvas.use(this.componentVariant.symbol)
-		if (symbol.tikzName === "op amp" || isJunctionSymbol(symbol.tikzName)) {
+		if (
+			symbol.tikzName === "op amp" ||
+			(symbol.tikzName === "buffer" && symbol.version >= 2) ||
+			isJunctionSymbol(symbol.tikzName)
+		) {
 			this.componentVisualization.remove()
 			this.componentVisualization = this.cloneInlineSymbol(symbol.tikzName)
 		} else if (isDigitalGate(symbol.tikzName)) {
@@ -239,8 +246,54 @@ export class NodeSymbolComponent extends NodeComponent {
 				(pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid))
 			)
 		}
+		if (symbol.version >= 2 && ["op amp", "buffer", "ieeestd buffer port"].includes(symbol.tikzName)) {
+			this.powerPins = new BooleanProperty(
+				"Power pins",
+				this.originalPowerPins,
+				false,
+				undefined,
+				"options:power-pins"
+			)
+			this.powerPins.addChangeListener(() => {
+				this.syncPowerPins()
+				this.update()
+			})
+			this.properties.add(PropertyCategories.options, this.powerPins)
+		}
 		// The symbol is not assigned until after CircuitComponent's constructor, so annotation is installed here.
 		installAnnotations(this)
+	}
+
+	/** Op amps saved before compact pins had both supplies drawn permanently. */
+	private get originalPowerPins() {
+		return this.referenceSymbol.version === 2 && this.referenceSymbol.tikzName === "op amp"
+	}
+
+	private syncPowerPins() {
+		if (!this.powerPins) return
+		const drawing = this.componentVisualization as SVG.G
+		drawing.node.querySelector("[data-power-pins]")?.remove()
+		for (const point of this.snappingPoints) point.show(false)
+		this.snappingPoints = this.componentVariant.pins
+			.filter((pin) => pin.name !== "up" && pin.name !== "down")
+			.map((pin) => new SnapPoint(this, pin.name, pin.point.add(this.componentVariant.mid)))
+		if (!this.powerPins.value) return
+		const name = this.referenceSymbol.tikzName
+		const digital = name === "ieeestd buffer port"
+		const edge =
+			(digital ? 0.625
+			: name === "op amp" ? 1.32
+			: 1.2) * gridStep
+		const pin = (digital ? 1 : 2) * gridStep
+		drawing
+			.path(`M0 -${edge}V-${pin}M0 ${edge}V${pin}`)
+			.attr("data-power-pins", true)
+			.fill("none")
+			.stroke({ color: "currentColor", linecap: "round" })
+		this.snappingPoints.push(
+			new SnapPoint(this, "up", new SVG.Point(0, -pin)),
+			new SnapPoint(this, "down", new SVG.Point(0, pin))
+		)
 	}
 
 	private addLatchPinProperties(symbol: ComponentSymbol) {
@@ -455,9 +508,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	public currentArrowTarget(pos: SVG.Point) {
 		if (this.referenceSymbol.tikzName !== "current arrow") return
-		const wires = GroupComponent.leaves(MainController.instance.circuitComponents)
-			.filter((component): component is WireComponent => component instanceof WireComponent)
-			.map((wire) => wire.pointsFromCornerPoints())
+		const wires = drawingRuns().map((run) => run.points)
 		return wireArrowTarget(pos, wires, gridStep)
 	}
 
@@ -516,7 +567,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	private addFamilyProperties(symbol: ComponentSymbol) {
 		const family = familyForTikz(symbol.tikzName)
-		if (!family) return
+		if (!family || !family.choice) return
 		this.properties.add(
 			PropertyCategories.options,
 			new SectionHeaderProperty("Symbol", undefined, "options:family_header")
@@ -581,6 +632,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		)
 		if (this.sequentialBubbles) this.refreshBubbles()
 		if (this.prePin) this.syncLatchPins()
+		this.syncPowerPins()
 		this.update()
 		this.updateTheme()
 	}
@@ -655,6 +707,7 @@ export class NodeSymbolComponent extends NodeComponent {
 			)
 		}
 		if (this.prePin) this.syncLatchPins()
+		this.syncPowerPins()
 		this.update()
 	}
 
@@ -772,7 +825,9 @@ export class NodeSymbolComponent extends NodeComponent {
 		let data = super.toJson() as NodeSymbolSaveObject
 		data.type = NodeSymbolComponent.jsonID
 		data.id = this.referenceSymbol.tikzName
-		if (this.referenceSymbol.version === 2) data.symbolVersion = 2
+		if (this.referenceSymbol.version > 1) data.symbolVersion = this.referenceSymbol.version
+		if (this.powerPins && this.powerPins.value !== this.originalPowerPins) data.powerPins = this.powerPins.value
+		if (this.autoJunction) data.autoJunction = true
 
 		if (this.componentVariant.options.length > 0) {
 			data.options = this.componentVariant.options.map((option) => option.displayName ?? option.name)
@@ -819,9 +874,12 @@ export class NodeSymbolComponent extends NodeComponent {
 			this.toggledPins = [...new Set(saveObject.toggledPins)]
 			this.refreshBubbles()
 		}
+		this.autoJunction = this.referenceSymbol.tikzName === "circ" && !!saveObject.autoJunction
+		if (this.powerPins) this.powerPins.value = saveObject.powerPins ?? this.originalPowerPins
 		if (this.prePin && saveObject.pre) this.prePin.value = true
 		if (this.rstPin && saveObject.rst) this.rstPin.value = true
 		if (this.prePin) this.syncLatchPins()
+		this.syncPowerPins()
 		this.update()
 		this.updateTheme()
 	}
@@ -847,7 +905,8 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	public copyForPlacement(): NodeSymbolComponent {
 		let newComponent = new NodeSymbolComponent(this.referenceSymbol)
-		newComponent.rotationDeg = this.rotationDeg
+		newComponent.rotationDeg = this.referenceSymbol.tikzName === "current arrow" ? 0 : this.rotationDeg
+		if (this.powerPins) newComponent.powerPins.value = this.powerPins.value
 		newComponent.scaleState = new SVG.Point(this.scaleState)
 		if (this.fillColorProperty?.value && newComponent.fillColorProperty) {
 			newComponent.fillColorProperty.value = this.fillColorProperty.value
