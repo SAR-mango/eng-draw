@@ -1,4 +1,4 @@
-import { gridStep, strokePx } from "./rfGeometry"
+import { bodyStrokePx, gridStep, strokePx } from "./rfGeometry"
 
 /** CircuiTikZ IEEE ports that grow with `number inputs`. Buffer and NOT stay one-in, one-out. */
 export const multiInputIeeeGates = [
@@ -222,11 +222,12 @@ function xorLeftX(halfHeight: number, y: number): number {
 	return cubicXAtY(x, H, cx, orUnit.cBackY * H, cx, -orUnit.cBackY * H, x, -H, y)
 }
 
-function andBodyPath(halfHeight: number, scaleX: number): string {
+function andBodyPath(halfHeight: number, scaleX: number, version: number): string {
 	const left = fmt(andLeft * scaleX)
-	const shoulder = fmt(andRight * scaleX - halfHeight)
+	const radius = version === 2 ? Math.min(halfHeight, andRight * scaleX) : halfHeight
+	const shoulder = fmt(andRight * scaleX - radius)
 	const r = fmt(halfHeight)
-	return `M${left} -${r}H${shoulder}A${r} ${r} 0 0 1 ${shoulder} ${r}H${left}Z`
+	return `M${left} -${r}H${shoulder}A${fmt(radius)} ${r} 0 0 1 ${shoulder} ${r}H${left}Z`
 }
 
 /**
@@ -277,12 +278,12 @@ function wrapGateStroke(parts: string[]): string {
 	return `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${parts.join("")}</g>`
 }
 
-function boxFor(halfHeight: number, pinX = ieeeGatePinX): IeeeGateLayout["viewBox"] {
+function boxFor(halfHeight: number, pinX = ieeeGatePinX, pad = viewBoxPad): IeeeGateLayout["viewBox"] {
 	return {
-		x: -pinX - viewBoxPad,
-		y: -halfHeight - viewBoxPad,
-		w: 2 * pinX + 2 * viewBoxPad,
-		h: 2 * halfHeight + 2 * viewBoxPad,
+		x: -pinX - pad,
+		y: -halfHeight - pad,
+		w: 2 * pinX + 2 * pad,
+		h: 2 * halfHeight + 2 * pad,
 	}
 }
 
@@ -290,10 +291,11 @@ export function ieeeGateLayout(
 	tikzName: string,
 	inputs: number,
 	schmitt = false,
-	toggled: readonly string[] = []
+	toggled: readonly string[] = [],
+	version = 1
 ): IeeeGateLayout | null {
 	if (tikzName === "ieeestd buffer port" || tikzName === "ieeestd not port")
-		return ieeeBufferNotLayout(tikzName === "ieeestd not port", schmitt, toggled)
+		return ieeeBufferNotLayout(tikzName === "ieeestd not port", schmitt, toggled, version)
 	const kind = ieeeGateKind(tikzName)
 	if (!kind) return null
 	const n = clampIeeeGateInputs(inputs)
@@ -302,24 +304,33 @@ export function ieeeGateLayout(
 	const inverted = kind === "nand" || kind === "nor" || kind === "xnor"
 	const orLike = kind === "or" || kind === "nor" || kind === "xor" || kind === "xnor"
 	const xorLike = kind === "xor" || kind === "xnor"
-	const scaleX = halfHeight / (1.5 * gridStep)
+	// Keep a common pin span within each input count. Limit the width of tall gates.
+	const width = Math.min(5 * gridStep, 3.5 * gridStep + (halfHeight - 1.5 * gridStep) * 0.5)
+	const scaleX =
+		version === 2 ?
+			width / (orLike ? orX(orUnit.tip - orUnit.topJoin) : andRight - andLeft)
+		:	halfHeight / (1.5 * gridStep)
 	const bodyRight = orLike ? orX(orUnit.tip) * scaleX : andRight * scaleX
-	const pinX = Math.ceil((bodyRight + 2 * ieeeGateBubbleR) / gridStep) * gridStep
+	const pinX =
+		version === 2 ?
+			Math.ceil(width / (2 * gridStep) + 1) * gridStep
+		:	Math.ceil((bodyRight + 2 * ieeeGateBubbleR) / gridStep) * gridStep
 	const attachX = (y: number) =>
 		xorLike ? xorLeftX(halfHeight, y) * scaleX
 		: orLike ? orLeftX(halfHeight, y) * scaleX
 		: andLeft * scaleX
 
-	const viewBox = boxFor(halfHeight, pinX)
+	const viewBox = boxFor(halfHeight, pinX, version === 2 ? bodyStrokePx / 2 : viewBoxPad)
 	// The hit target is underneath the pins so a placed bubble can receive hover.
 	const parts: string[] = [hitRect(viewBox)]
+	const heavy = version === 2 ? ` stroke-width="${bodyStrokePx}"` : ""
 	if (orLike) {
-		parts.push(`<path class="fillable" fill="none" d="${orBodyPath(halfHeight, scaleX)}"/>`)
+		parts.push(`<path class="fillable" fill="none"${heavy} d="${orBodyPath(halfHeight, scaleX)}"/>`)
 	} else {
-		parts.push(`<path class="fillable" fill="none" d="${andBodyPath(halfHeight, scaleX)}"/>`)
+		parts.push(`<path class="fillable" fill="none"${heavy} d="${andBodyPath(halfHeight, scaleX, version)}"/>`)
 	}
 	if (xorLike) {
-		parts.push(`<path fill="none" d="${xorBarPath(halfHeight, scaleX)}"/>`)
+		parts.push(`<path fill="none"${heavy} d="${xorBarPath(halfHeight, scaleX)}"/>`)
 	}
 	if (schmitt) {
 		const center = (attachX(0) + bodyRight) / 2
@@ -355,8 +366,34 @@ export function ieeeGateLayout(
 export function ieeeBufferNotLayout(
 	inverted: boolean,
 	schmitt = false,
-	_toggled: readonly string[] = []
+	_toggled: readonly string[] = [],
+	version = 1
 ): IeeeGateLayout {
+	if (version === 2) {
+		const base = -1.5 * gridStep,
+			tip = -base,
+			pin = 2 * gridStep
+		const apex = inverted ? tip - 2 * ieeeGateBubbleR : tip
+		const viewBox = boxFor(bufHalf, pin, bodyStrokePx / 2)
+		const parts = [
+			hitRect(viewBox),
+			`<path class="fillable" fill="none" stroke-width="${bodyStrokePx}" d="M${base} ${-bufHalf}L${apex} 0 ${base} ${bufHalf}Z"/>`,
+			terminal(base, -pin, 0, false),
+			terminal(apex, pin, 0, inverted),
+		]
+		if (schmitt) parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)
+		return {
+			kind: inverted ? "not" : "buffer",
+			inputs: 1,
+			halfHeight: bufHalf,
+			svg: wrapGateStroke(parts),
+			viewBox,
+			pins: [
+				{ name: "in", x: -pin, y: 0 },
+				{ name: "out", x: pin, y: 0 },
+			],
+		}
+	}
 	const apex = inverted ? notTip : bufferTip
 	const outX = inverted ? notOut : bufferTip
 	const parts = [

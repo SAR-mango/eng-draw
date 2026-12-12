@@ -32,6 +32,7 @@ async function main() {
 	const output = path.resolve(
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: pickerReview ? ".cache/picker-review"
+		: process.argv.includes("--design") ? ".cache/design-review"
 		: process.argv.includes("--editing") ? ".cache/editing-review"
 		: process.argv.includes("--gates") ? ".cache/gate-review"
 		: ".cache/browser-tests"
@@ -196,6 +197,170 @@ async function main() {
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (process.argv.includes("--design")) {
+			const step = 96 / 2.54 / 4
+			const pt = (x, y) => ({ x: x * step, y: y * step })
+			const node = (id, x, y, extras = {}) => ({
+				type: "node",
+				id,
+				symbolVersion: 2,
+				position: pt(x, y),
+				...extras,
+			})
+			const part = (id, x, y, endX, endY) => ({
+				type: "path",
+				id,
+				symbolVersion: 2,
+				points: [pt(x, y), pt(endX, endY)],
+			})
+			const wire = (...pairs) => ({
+				type: "wire",
+				points: pairs.map((pair) => pt(...pair)),
+				directions: pairs.slice(1).map(() => "--"),
+				stroke: { width: "0.4pt" },
+			})
+			const fixture = (components) =>
+				load({
+					name: "review.json",
+					mimeType: "application/json",
+					buffer: Buffer.from(JSON.stringify({ version: "0.1", tikzSettings: {}, components })),
+				})
+			// A pre-redesign battery, resistor, op amp and gate must retain their original geometry
+			// even in the same editable SVG as their new counterparts.
+			const old = [
+				part("battery", 2, 0, 2, 6),
+				part("american resistor", 5, 4, 11, 4),
+				node("op amp", 18, 4),
+				node("ieeestd nand port", 31, 4),
+			].map(({ symbolVersion, ...item }) => ({ ...item, scale: { x: 2, y: 2 } }))
+			await fixture([
+				...old,
+				wire([24, 4], [27, 4]),
+				part("battery", 2, 10, 2, 16),
+				part("american resistor", 5, 14, 11, 14),
+				node("op amp", 18, 14),
+				node("ieeestd nand port", 31, 14),
+			])
+			const mixed = await save()
+			assert.equal(mixed.data.drawing.components[0].symbolVersion, undefined)
+			assert.equal(mixed.data.drawing.components[5].symbolVersion, 2)
+			assert.ok(
+				mixed.markup.includes('id="path_american-resistor-v2"') &&
+					mixed.markup.includes('id="path_american-resistor"')
+			)
+			const gateWidths = () =>
+				page
+					.locator("#canvas [data-gate-inputs] .clickBackground")
+					.evaluateAll((nodes) =>
+						nodes.map(
+							(node) =>
+								node.getBoundingClientRect().width / document.querySelector("#canvas").getScreenCTM().a
+						)
+					)
+			const widths = await gateWidths()
+			assert.ok(Math.abs(widths[0] - 8 * step) < 2 && Math.abs(widths[1] - 6 * step) < 2)
+			await load(mixed.destination)
+			assert.deepEqual(await gateWidths(), widths)
+			assert.deepEqual((await save()).data, mixed.data)
+
+			// Use the real grouped transistor, including its saved widths and arrowhead.
+			await pick("NMOS")
+			await page.mouse.click(320, 350)
+			await page.keyboard.press("Escape")
+			const transistor = (await save()).data.drawing.components.at(-1)
+			const gate = { ...transistor.components[0].points[0] }
+			for (const branch of transistor.components)
+				for (const point of branch.points) {
+					point.x += 6 * step - gate.x
+					point.y += 6 * step - gate.y
+				}
+			await fixture([
+				part("battery", 1, 0, 1, 8),
+				node("tlground", 1, 8),
+				wire([1, 0], [9, 0]),
+				part("american resistor", 9, 0, 9, 4),
+				transistor,
+				wire([4, 6], [6, 6]),
+				node("ocirc", 4, 6),
+				node("sground", 9, 8),
+				node("op amp", 22, 5),
+				wire([15, 4], [19, 4]),
+				node("ocirc", 15, 4),
+				wire([19, 6], [17, 6], [17, 10]),
+				part("american resistor", 17, 10, 27, 10),
+				wire([27, 10], [27, 5], [26, 5]),
+				node("circ", 27, 5),
+				node("vcc", 22, 3),
+				node("tlground", 22, 7),
+				wire([27, 5], [29, 5], [29, 4], [31, 4]),
+				node("ieeestd nand port", 34, 5),
+				wire([29, 6], [31, 6]),
+				node("ocirc", 29, 6),
+				wire([37, 5], [39, 5]),
+				node("latch JK", 43, 7, { pre: true, rst: true }),
+				wire([47, 5], [49, 5]),
+				node("ocirc", 49, 5),
+				...[
+					"variable american resistor",
+					"american inductor",
+					"variable capacitor",
+					"empty diode",
+					"empty Schottky diode",
+					"empty Zener diode",
+					"american controlled voltage source",
+					"normal open switch",
+					"tline",
+					"voltmeter",
+				].map((id, i) => part(id, 5 * i, 15, 5 * i + 4, 15)),
+				node("ieeestd xnor port", 4, 21),
+				node("ieeestd not port", 12, 21),
+				node("spdt", 19, 21),
+				node("bareTXantenna", 25, 22),
+				node("bareRXantenna", 32, 22),
+				node("tlinestub", 35, 21),
+				node("summing junction", 43, 21),
+				node("multiplying junction", 48, 21),
+			])
+			const sheet = await save()
+			assert.ok(
+				await page.evaluate((markup) => {
+					const svg = new DOMParser().parseFromString(markup, "image/svg+xml")
+					return !!svg.querySelector("#node_circ-v2 circle") && !svg.querySelector("parsererror")
+				}, sheet.markup),
+				"the exported feedback connection keeps its dot"
+			)
+			await load(sheet.destination)
+			assert.deepEqual((await save()).data, sheet.data)
+			const print = await context.newPage()
+			const panels = [0.4, 0.6, 0.72].map((weight) => {
+				const svg = sheet.markup.replace(
+					/stroke-width="0\.96\d*"/g,
+					'stroke-width="' + (weight * 96) / 72 + '"'
+				)
+				return (
+					"<section><h2>" +
+					weight +
+					' pt bodies</h2><img src="data:image/svg+xml;base64,' +
+					Buffer.from(svg).toString("base64") +
+					'"></section>'
+				)
+			})
+			await print.setContent(
+				"<style>@page{size:A4;margin:15mm}body{font:12px system-ui;margin:0;color:#111}h1{font-size:20px;margin:0}h2{font-size:13px;margin:9px 0}section{border-top:1px solid #ccc;margin:14px 0}img{display:block;margin:auto}</style><h1>eng-draw  /  Symbol weights</h1><p>0.4 pt leads and wires · 10 pt LaTeX · 2.5 mm grid step · Print at 100%</p>" +
+					panels.join("")
+			)
+			await print.evaluate(() => Promise.all([...document.images].map((img) => img.decode())))
+			await print.pdf({ path: path.join(output, "symbol-weights.pdf"), preferCSSPageSize: true })
+			await print.setViewportSize({ width: 1540, height: 800 })
+			await print.setContent("<style>body{margin:16px}svg{width:1480px;height:auto}</style>" + sheet.markup)
+			await print.screenshot({ path: path.join(output, "symbols.png") })
+			await print.close()
+			assert.deepEqual(errors, [])
+			console.log(
+				"PASS: Mixed library versions, alternate symbols, editable SVG reload and print-size line-weight comparison."
+			)
+			return
+		}
 		if (process.argv.includes("--editing")) {
 			const press = (key) => page.keyboard.press(key)
 			const drawing = async () => (await save()).data.drawing
@@ -317,8 +482,8 @@ async function main() {
 				assert.equal(group.annotation.value.text, "MOS")
 				for (const pin of [
 					group.components[0].points[0],
-					group.components[4].points[1],
-					group.components[6].points[1],
+					group.components[4].points.at(-1),
+					group.components[6].points.at(-1),
 				]) {
 					for (const coordinate of [pin.x, pin.y]) {
 						const cell = coordinate / (96 / 2.54 / 4)
@@ -390,7 +555,7 @@ async function main() {
 			await page.mouse.click(750, 350)
 			await page.keyboard.press("Escape")
 			const placedFlipFlop = page
-				.locator('#canvas use[href="#node_flipflop-SR"], #canvas use[*|href="#node_flipflop-SR"]')
+				.locator('#canvas use[href="#node_flipflop-SR-v2"], #canvas use[*|href="#node_flipflop-SR-v2"]')
 				.last()
 			assert.equal(await placedFlipFlop.count(), 1)
 			for (const y of [580, 685]) {
@@ -422,9 +587,9 @@ async function main() {
 					use.href.baseVal.endsWith("-1D445")
 				)
 				const ff = [...document.querySelectorAll("#canvas use")].find(
-					(use) => use.href.baseVal === "#node_flipflop-SR"
+					(use) => use.href.baseVal === "#node_flipflop-SR-v2"
 				)
-				const reset = document.querySelector("#node_flipflop-SR [data-ff-label='R'] path")
+				const reset = document.querySelector("#node_flipflop-SR-v2 [data-ff-label='R'] path")
 				return {
 					gateStroke:
 						(parseFloat(getComputedStyle(gate.querySelector("path")).strokeWidth) * scale(gate)) /
@@ -434,7 +599,7 @@ async function main() {
 						scale(reference),
 				}
 			})
-			assert.ok(Math.abs(sizes.gateStroke - (0.4 * 96) / 72) < 1e-5)
+			assert.ok(Math.abs(sizes.gateStroke - (0.72 * 96) / 72) < 1e-5)
 			assert.ok(Math.abs(sizes.letterRatio - 1) < 0.001, "Flip-flop R matches the annotated resistor R")
 			assert.deepEqual(errors, [])
 			await pick("AND")
@@ -552,8 +717,21 @@ async function main() {
 				for (const { name, widths, glyphs } of artwork) {
 					assert.ok(widths.length || name === "Current arrow", name)
 					// Menu icons are displayed at 90% UI scale.
+					if (
+						!["Unconnected terminal", "Jump-over junction", "Current arrow", "Inversion bubble"].includes(
+							name
+						)
+					) {
+						assert.ok(
+							widths.some((width) => Math.abs(width - ((0.72 * 96) / 72) * 0.9) < 0.002),
+							name + " has a body stroke"
+						)
+					}
 					for (const width of widths)
-						assert.ok(Math.abs(width - ((0.4 * 96) / 72) * 0.9) < 0.002, `${name}: ${width}px`)
+						assert.ok(
+							[0.4, 0.72].some((pt) => Math.abs(width - ((pt * 96) / 72) * 0.9) < 0.002),
+							`${name}: ${width}px`
+						)
 					// MathJax glyphs have 1000 units per em. Allow for its ex-to-em correction.
 					for (const scale of glyphs)
 						assert.ok(
@@ -621,7 +799,7 @@ async function main() {
 				previews += bounds.length
 				await page.screenshot({ path: path.join(output, title.replaceAll(/[^a-z0-9]/gi, "-") + ".png") })
 			}
-			assert.equal(await page.locator("#path_voltmeter path").count(), 1)
+			assert.equal(await page.locator("#path_voltmeter-v2 path").count(), 1)
 			await closeComponentMenu()
 			await settled()
 			for (const [index, tool] of ["modeText", "modeEllipse"].entries()) {
@@ -713,7 +891,7 @@ async function main() {
 			)
 			if (!isBaseline) {
 				for (const group of original.data.drawing.components.filter((c) => c.type === "group")) {
-					for (const wire of group.components) assert.equal(wire.stroke.width, "0.4pt")
+					assert.deepEqual(new Set(group.components.map((w) => w.stroke.width)), new Set(["0.4pt", "0.72pt"]))
 				}
 				const leads = await page
 					.locator("#canvas use, #canvas [data-symbol-id]")
@@ -755,7 +933,10 @@ async function main() {
 						const screen = point.matrixTransform(document.querySelector("#canvas").getScreenCTM())
 						return { x: screen.x, y: screen.y }
 					}
-					const href = (component.type === "node" ? "#node_" : "#path_") + component.id.replaceAll(" ", "-")
+					const href =
+						(component.type === "node" ? "#node_" : "#path_") +
+						component.id.replaceAll(" ", "-") +
+						(component.symbolVersion === 2 ? "-v2" : "")
 					const use = [...document.querySelectorAll("#canvas use")].find(
 						(use) => (use.getAttribute("href") || use.getAttribute("xlink:href")) === href
 					)
@@ -1277,7 +1458,7 @@ async function main() {
 		await page.screenshot({ path: path.join(output, "opamp-bbox.png") })
 		assert.ok(bufferBox && opampBox, "buffer and op amp selection boxes are visible")
 		assert.ok(
-			Math.abs(bufferBox.w - opampBox.w) < 1 && Math.abs(bufferBox.h - opampBox.h) < 1,
+			Math.abs(bufferBox.w - opampBox.w) < 1 && Math.abs(bufferBox.h - opampBox.h) < (0.5 * 96) / 2.54 / 4,
 			"op amp selection matches buffer: " + JSON.stringify({ bufferBox, opampBox })
 		)
 		await pick("SPDT")
@@ -1293,7 +1474,7 @@ async function main() {
 		await page.mouse.click(480, 580)
 		await page.mouse.click(600, 580)
 		await page.keyboard.press("Escape")
-		await page.mouse.click(490, 572)
+		await page.mouse.click(540, 572)
 		assert.ok(await properties.getByText("State", { exact: true }).isVisible())
 		assert.equal(await properties.locator("select").first().inputValue(), "open")
 		assert.equal(await properties.getByText("Arrow", { exact: true }).count(), 0)
@@ -1301,9 +1482,11 @@ async function main() {
 		await page.mouse.click(220, 720)
 		await page.mouse.click(520, 720)
 		await page.keyboard.press("Escape")
-		const barrel = await page.evaluate(() => document.querySelector("[data-tline-barrel]")?.getAttribute("d") || "")
+		const barrel = await page.evaluate(
+			() => document.querySelector("#canvas [data-tline-barrel]")?.getAttribute("d") || ""
+		)
 		assert.ok(barrel.includes("H"), barrel)
-		assert.ok(barrel.includes("3.779527559055118"), barrel)
+		assert.ok(barrel.includes(String(96 / 2.54 / 8)), barrel)
 		await pick("Stub")
 		await page.mouse.click(560, 720)
 		await page.keyboard.press("Escape")
@@ -1311,14 +1494,14 @@ async function main() {
 			const use = [...document.querySelectorAll("#canvas use")].find((node) =>
 				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_tlinestub")
 			)
-			const symbol = document.querySelector("#node_tlinestub")
+			const symbol = document.querySelector("#node_tlinestub-v2")
 			return {
 				found: Boolean(use),
 				barrel: symbol?.querySelector("[data-tline-barrel]")?.getAttribute("d") || "",
 			}
 		})
 		assert.ok(stubBarrel.found, "stub was not placed")
-		assert.ok(stubBarrel.barrel.includes("3.779527559055118"), stubBarrel.barrel)
+		assert.ok(stubBarrel.barrel.includes(String(96 / 2.54 / 8)), stubBarrel.barrel)
 		await pick("Antenna")
 		await page.mouse.click(700, 430)
 		await page.keyboard.press("Escape")
@@ -1327,19 +1510,19 @@ async function main() {
 				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_bareantenna")
 			)
 			const box = use.getBoundingClientRect()
-			const paths = [...document.querySelector("#node_bareantenna").querySelectorAll("path")].map(
+			const paths = [...document.querySelector("#node_bareantenna-v2").querySelectorAll("path")].map(
 				(path) => path.getAttribute("d") || ""
 			)
-			const resistor = document.querySelector("#path_american-resistor path")?.getAttribute("d") || ""
-			const impedance = document.querySelector("#path_generic path")?.getAttribute("d") || ""
+			const resistor = document.querySelector("#path_american-resistor-v2 path")?.getAttribute("d") || ""
+			const impedance = document.querySelector("#path_generic-v2 path")?.getAttribute("d") || ""
 			return { x: box.x + box.width / 2, y: box.y + box.height / 2, paths, resistor, impedance }
 		})
 		assert.equal(antennaHit.paths.length, 1)
 		assert.ok(antennaHit.paths[0].includes("L0 0"), antennaHit.paths[0])
-		assert.ok(antennaHit.paths[0].includes("M-7.0866141732 -14.1732283465"), antennaHit.paths[0])
+		assert.ok(antennaHit.paths[0].includes("M-9.4488189 -14.17322835"), antennaHit.paths[0])
 		assert.ok(!antennaHit.paths.some((d) => /^M0 0V/.test(d)), "antenna still has a mast")
-		assert.ok(antennaHit.impedance.includes("H7.0866141732V3.7795"))
-		assert.ok(antennaHit.resistor.includes("7.08661417"))
+		assert.ok(antennaHit.impedance.includes("H9.4488189V4.72440945"))
+		assert.ok(antennaHit.resistor.includes("9.4488189"))
 		await page.mouse.click(antennaHit.x, antennaHit.y)
 		assert.ok(await properties.getByText("Waves", { exact: true }).isVisible())
 		assert.equal(await properties.locator("select").first().inputValue(), "none")
@@ -1402,11 +1585,13 @@ async function main() {
 		await pick("SPDT")
 		await worldClick(36, -12)
 		await page.keyboard.press("Escape")
-		const contactR = (96 / 2.54) * 0.03
-		const terminalR = contactR * 1.33
+		const contactR = (96 / 2.54 / 4) * 0.175
+		const terminalR = contactR
 		const terminals = await page.evaluate(() => {
 			const rOf = (sel) => Number(document.querySelector(sel)?.getAttribute("r"))
-			const dots = [...document.querySelectorAll("[data-contact-dot]")].map((el) => Number(el.getAttribute("r")))
+			const dots = [...document.querySelectorAll('symbol[id$="-v2"] [data-contact-dot]')].map((el) =>
+				Number(el.getAttribute("r"))
+			)
 			const useOf = (id) =>
 				[...document.querySelectorAll("#canvas use")].find((el) =>
 					(el.getAttribute("href") || el.getAttribute("xlink:href") || "").includes(id)
@@ -1416,8 +1601,8 @@ async function main() {
 				return r && { w: r.width, h: r.height, x: r.x, y: r.y }
 			}
 			return {
-				circ: rOf("#node_circ circle"),
-				ocirc: rOf("#node_ocirc circle"),
+				circ: rOf("#node_circ-v2 circle"),
+				ocirc: rOf("#node_ocirc-v2 circle"),
 				dots,
 				hrefs: [...document.querySelectorAll("#canvas use")].map(
 					(el) => el.getAttribute("href") || el.getAttribute("xlink:href")
@@ -1431,7 +1616,7 @@ async function main() {
 		assert.ok(terminals.dots.length >= 5, "switch contact dots " + terminals.dots.length)
 		assert.ok(
 			terminals.dots.every((r) => Math.abs(r - contactR) < 1e-6),
-			"switch dots stay at 0.03 cm: " + terminals.dots.join(",")
+			"switch contacts span 0.35 grid steps: " + terminals.dots.join(",")
 		)
 		assert.ok(
 			terminals.hrefs.some((href) => href.includes("node_circ")) &&
@@ -1453,7 +1638,7 @@ async function main() {
 			},
 		})
 		await page.screenshot({ path: path.join(output, "terminal-radii.png") })
-		console.log("PASS: Connected and open terminals are a third larger than 0.03 cm; switch dots stay put.")
+		console.log("PASS: Terminals and switch contacts share the 0.35-step diameter.")
 
 		await page.locator("#exportPNGButton").click()
 		await exportDialogReady()

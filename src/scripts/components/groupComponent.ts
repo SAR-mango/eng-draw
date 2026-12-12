@@ -19,6 +19,7 @@ import { rectRectIntersection } from "../utils/selectionHelper"
 export type GroupSaveObject = ComponentSaveObject & {
 	components: ComponentSaveObject[]
 	templateName?: string
+	symbolVersion?: number
 }
 
 export class GroupComponent extends CircuitComponent {
@@ -29,7 +30,12 @@ export class GroupComponent extends CircuitComponent {
 
 	public groupedComponents: CircuitComponent[] = []
 
-	constructor(components: CircuitComponent[], selectAfterCreate = true, templateName?: string) {
+	constructor(
+		components: CircuitComponent[],
+		selectAfterCreate = true,
+		templateName?: string,
+		private readonly symbolVersion?: number
+	) {
 		super()
 		MainController.instance.circuitComponents.pop() // add later at specific index instead
 		this.templateName = templateName
@@ -59,7 +65,12 @@ export class GroupComponent extends CircuitComponent {
 		this.update()
 		if (templateName) installAnnotations(this)
 		if (selectAfterCreate) SelectionController.instance.selectComponents([this], SelectionMode.RESET)
-		this.snappingPoints = this.groupedComponents.map((component) => component.snappingPoints).flat()
+		// Only exposed wire ends are terminals. The bends behind transistor arrows can lie
+		// on the outer edge while being off the terminal grid.
+		this.snappingPoints = this.groupedComponents.flatMap(({ snappingPoints: points }) =>
+			this.symbolVersion === 2 && points.length > 2 ? [points[0], points.at(-1)] : points
+		)
+		if (this.symbolVersion === 2) this.snappingPoints = terminalSnapPoints(this.snappingPoints)
 	}
 
 	public static leaves(components: CircuitComponent[]): CircuitComponent[] {
@@ -166,9 +177,9 @@ export class GroupComponent extends CircuitComponent {
 			}
 		}
 		this.position = new SVG.Point(this._bbox.cx, this._bbox.cy)
-		// The shortened gate puts the MOSFET box center half a grid step off the pin lattice.
+		// The 3 × 4 envelope puts the box center half a grid step off the pin lattice.
 		// Rotate about the original channel axis, one step in from the gate terminal.
-		if (this.templateName === "nmos" || this.templateName === "pmos") {
+		if (this.symbolVersion === 2 || this.templateName === "nmos" || this.templateName === "pmos") {
 			const gate = this.groupedComponents[0].snappingPoints[0]
 			if (gate) this.position = this.position.add(new SVG.Point(gate.x, gate.y).sub(this.position).div(3))
 		}
@@ -194,6 +205,7 @@ export class GroupComponent extends CircuitComponent {
 			type: GroupComponent.jsonID,
 			components: componentSaveObjects,
 			templateName: this.templateName,
+			symbolVersion: this.symbolVersion,
 		}
 
 		writeAnnotations(this, saveObject)
@@ -204,12 +216,12 @@ export class GroupComponent extends CircuitComponent {
 		for (const saveObj of saveObject.components) {
 			components.push(CircuitComponent.fromJson(saveObj))
 		}
-		return new GroupComponent(components, false, saveObject.templateName)
+		return new GroupComponent(components, false, saveObject.templateName, saveObject.symbolVersion)
 	}
 	/** Build an unselected group for the component placer, without changing normal group loading. */
 	public static fromJsonForPlacement(saveObject: GroupSaveObject): GroupComponent {
 		const components = saveObject.components.map((component) => CircuitComponent.fromJson(component))
-		const group = new GroupComponent(components, false, saveObject.templateName)
+		const group = new GroupComponent(components, false, saveObject.templateName, saveObject.symbolVersion)
 		group.finishedPlacing = false
 		group.draggable(false)
 		return group

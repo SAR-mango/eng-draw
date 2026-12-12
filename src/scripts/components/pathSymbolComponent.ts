@@ -1,6 +1,8 @@
+import { barrelRim } from "../utils/symbolDesign"
+import { gridStep } from "../utils/rfGeometry"
 import * as SVG from "@svgdotjs/svg.js"
 import { reverseInitialArtwork } from "../utils/placementOrientation"
-import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
+import { libraryStrokePx } from "../utils/libraryScale"
 import {
 	CanvasController,
 	ComponentSymbol,
@@ -61,6 +63,7 @@ export type Pole = {
 
 export type PathSymbolSaveObject = PathSaveObject & {
 	id: string
+	symbolVersion?: number
 	scale?: SVG.Point
 	options?: string[]
 	poles?: Pole
@@ -131,7 +134,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	constructor(symbol: ComponentSymbol) {
 		super()
-		const bodyScale = librarySymbolScale(symbol.tikzName)
+		const bodyScale = symbol.placementScale
 		this.scaleState = new SVG.Point(bodyScale, bodyScale)
 		this.scaleProperty = new SliderProperty(
 			"Scale",
@@ -225,7 +228,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}
 
 		this.displayName = familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
-		const placedScale = librarySymbolScale(symbol.tikzName)
+		const placedScale = symbol.placementScale
 		this.scaleState = new SVG.Point(placedScale, placedScale)
 		this.componentVisualization = this.buildSymbolDrawing()
 		this.syncSymbolGeometry()
@@ -383,7 +386,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	private applyFamilySymbol(tikzName: string) {
 		if (this.referenceSymbol.tikzName === tikzName) return
-		const next = MainController.instance.symbols.find((symbol) => symbol.tikzName == tikzName)
+		const next = MainController.instance.drawingSymbol(tikzName, this.referenceSymbol.version)
 		if (!next) return
 		this.referenceSymbol = next
 		this.displayName = familyForTikz(tikzName)?.label ?? next.displayName
@@ -656,7 +659,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		if (this.sineWave) {
 			const degrees = (Math.atan2(m.b, m.a) * 180) / Math.PI
 			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01
-			this.sineWave.attr("transform", vertical ? `rotate(${-degrees} 16.40544 16.40544)` : null)
+			const mid = this.componentVariant.mid
+			this.sineWave.attr("transform", vertical ? `rotate(${-degrees} ${mid.x} ${mid.y})` : null)
 		}
 		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
 		if (this.fixedDirectionMark) {
@@ -741,15 +745,23 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	private stretchTline() {
 		const distance = this.referencePoints[0].sub(this.referencePoints[1]).abs()
-		this.tlineBody = tlineBodyLength(distance, Math.abs(this.scaleState.x))
+		const revised = this.referenceSymbol.version === 2
+		const scale = Math.abs(this.scaleState.x)
+		this.tlineBody =
+			revised ? Math.max(2 * gridStep, distance / scale - 2 * gridStep) : tlineBodyLength(distance, scale)
 		this.relSymbolStart = new SVG.Point(-this.tlineBody / 2, 0)
 		this.relSymbolEnd = new SVG.Point(this.tlineBody / 2, 0)
-		this.tlineBarrel?.attr("d", tlineBarrelPath(this.tlineBody))
+		this.tlineBarrel?.attr("d", tlineBarrelPath(this.tlineBody, revised ? gridStep / 2 : tlineHalfHeight, !revised))
+		if (revised)
+			this.componentVisualization.node
+				.querySelector("[data-tline-rim]")
+				?.setAttribute("d", barrelRim(this.tlineBody))
 	}
 
 	private symbolBodyBox(): SVG.Box {
 		if (this.referenceSymbol.tikzName === "tline") {
-			return new SVG.Box(-this.tlineBody / 2, -tlineHalfHeight, this.tlineBody, 2 * tlineHalfHeight)
+			const half = this.referenceSymbol.version === 2 ? gridStep / 2 : tlineHalfHeight
+			return new SVG.Box(-this.tlineBody / 2, -half, this.tlineBody, 2 * half)
 		}
 		return this.componentVariant.viewBox
 	}
@@ -859,6 +871,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let data = super.toJson() as PathSymbolSaveObject
 		data.type = PathSymbolComponent.jsonID
 		data.id = this.referenceSymbol.tikzName
+		if (this.referenceSymbol.version === 2) data.symbolVersion = 2
 
 		if (this.componentVariant.options.length > 0) {
 			data.options = this.componentVariant.options.map((option) => option.displayName ?? option.name)
@@ -913,8 +926,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let options = saveObject.options ?? []
 		this.setPropertiesFromOptions(this.referenceSymbol.getOptionsFromOptionNames(options))
 
-		// A drawing saved before the menu symbols were doubled has no scale. That still means
-		// the original size. New symbols write 2.
+		// Both original artwork and version 2 are native size when no scale was stored.
 		this.scaleState = saveObject.scale ? new SVG.Point(saveObject.scale) : new SVG.Point(1, 1)
 		this.mirror.value = this.scaleState.y < 0
 		this.invert.value = this.scaleState.x * this.voltageConventionInvert() < 0
@@ -942,12 +954,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let symbol: ComponentSymbol
 
 		if (SaveController.instance.currentlyLoadedSaveVersion != "") {
-			symbol = MainController.instance.symbols.find((symbol) => symbol.tikzName == saveObject.id)
+			symbol = MainController.instance.drawingSymbol(saveObject.id, saveObject.symbolVersion)
 		} else {
 			let idParts = saveObject.id.split("_")
-			symbol = MainController.instance.symbols.find(
-				(symbol) => symbol.tikzName == idParts[1].replaceAll("-", " ")
-			)
+			symbol = MainController.instance.drawingSymbol(idParts[1].replaceAll("-", " "))
 			saveObject.options = idParts.slice(2)
 			// @ts-ignore
 			saveObject.points = [saveObject.start, saveObject.end]

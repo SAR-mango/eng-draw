@@ -1,4 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
+import { symbolDesign } from "../utils/symbolDesign"
+import { bodyStrokePx, gridStep } from "../utils/rfGeometry"
 import { ensureInPx } from "../utils/impSVGNumber"
 import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
 import { CanvasController, familyForTikz, symbolInPicker } from "../internal"
@@ -75,7 +77,55 @@ export class ComponentSymbol extends SVG.Symbol {
 
 	maxStroke: number = 0
 
-	constructor(componentMetadata: Element) {
+	/** A drawing can contain both generations of the same part. Keep their SVG IDs distinct. */
+	public static fromLibrary(metadata: Element): ComponentSymbol {
+		const original = new ComponentSymbol(metadata)
+		const name = original.tikzName
+		const junction = name === "summing junction" || name === "multiplying junction"
+		const revised = metadata.cloneNode(true) as Element
+		for (const variant of revised.getElementsByTagName("variant")) {
+			const design = symbolDesign(name, !!variant.querySelector('option[name="schmitt"]'))
+			if (!design && !junction) return original
+			const id = variant.getAttribute("for")
+			const source = document.getElementById(id)
+			const art = source.cloneNode(junction) as SVGSymbolElement
+			art.id = id + "-v2"
+			variant.setAttribute("for", art.id)
+			if (junction) {
+				art.querySelector(".clickBackground")?.remove()
+				const ring = art.querySelector("circle")
+				ring.setAttribute("r", String(gridStep - bodyStrokePx / 2))
+				ring.setAttribute("stroke-width", String(bodyStrokePx))
+			} else {
+				art.innerHTML = design.svg
+				variant.setAttribute("x", "0")
+				variant.setAttribute("y", "0")
+				variant.removeAttribute("viewBox")
+				for (const old of variant.querySelectorAll("pin,textpos")) old.remove()
+				for (const [name, x, y] of design.pins) {
+					const pin = document.createElementNS(variant.namespaceURI, "pin")
+					pin.setAttribute("name", name)
+					pin.setAttribute("x", String(x * gridStep))
+					pin.setAttribute("y", String(y * gridStep))
+					variant.appendChild(pin)
+				}
+			}
+			source.after(art)
+		}
+		return new ComponentSymbol(revised, original)
+	}
+
+	public get version() {
+		return this.legacy ? 2 : 1
+	}
+	public get placementScale() {
+		return librarySymbolScale(this.tikzName, this.version)
+	}
+
+	constructor(
+		componentMetadata: Element,
+		readonly legacy?: ComponentSymbol
+	) {
 		const variants = componentMetadata.getElementsByTagName("variant")
 
 		const firstSymbol = componentMetadata.ownerDocument.getElementById(variants[0].getAttribute("for"))
@@ -115,10 +165,10 @@ export class ComponentSymbol extends SVG.Symbol {
 			this.possibleEnumOptions = []
 		}
 
-		this.viewBox = new SVG.Box(variants[0].getAttribute("viewBox"))
+		this.viewBox = new SVG.Box(variants[0].getAttribute("viewBox") ?? "0 0 0 0")
 		this._mapping = new Map<string, Variant>()
 		// Transistors in the menu are wire groups. Their old SVG variants are only used by legacy drawings.
-		const scale = librarySymbolScale(this.tikzName)
+		const scale = this.placementScale
 		const menuArtwork =
 			this.groupName !== "Transistors" && scale !== 1 && (symbolInPicker(this) || familyForTikz(this.tikzName))
 		for (const variant of variants) {
@@ -225,6 +275,7 @@ export class ComponentSymbol extends SVG.Symbol {
 		}
 
 		const first = this._mapping.values().toArray()[0]
+		if (this.legacy) this.viewBox = first.viewBox
 		this.symbolElement = first.symbol
 		this.maxStroke = first.maxStroke
 	}

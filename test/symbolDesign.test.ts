@@ -1,0 +1,106 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { symbolDesign } from "../src/scripts/utils/symbolDesign.ts"
+import { gridStep, strokePx, bodyStrokePx } from "../src/scripts/utils/rfGeometry.ts"
+import { ieeeGateLayout } from "../src/scripts/utils/ieeeGateGeometry.ts"
+
+const near = (value: number, target: number) => assert.ok(Math.abs(value - target) < 1e-6, `${value} vs ${target}`)
+const paths = (name: string) =>
+	[...symbolDesign(name)!.svg.matchAll(/<path d="([^"]+)"/g)].map((match) =>
+		[...match[1].matchAll(/-?[\d.]+/g)].map((n) => Number(n[0]) / gridStep)
+	)
+
+test("battery cell pairs use distinct plate lengths, inner gaps and cell pitch", () => {
+	const [plate] = paths("battery")
+	const xs = [-0.825, -0.375, 0.375, 0.825]
+	for (const [index, x] of xs.entries()) {
+		near(plate[index * 3], x)
+		near(plate[index * 3 + 2] - plate[index * 3 + 1], index % 2 ? 0.8 : 2)
+	}
+})
+
+test("one-step power symbols have the same connection point and a 100/50/10 earth taper", () => {
+	for (const name of ["sground", "tlground", "vcc", "supply-up-flat"]) {
+		assert.deepEqual(symbolDesign(name)!.pins, [["center", 0, 0]])
+		const [stem, bar] = paths(name)
+		near(stem[0], 0)
+		near(stem[1], 0)
+		near(bar[0], -0.5)
+		near(bar[2], name === "vcc" ? 0 : 0.5)
+	}
+	const [bottom, bars] = paths("tlground")
+	near(bars[2] - bars[0], 1)
+	near(bars[5] - bars[3], 0.5)
+	near(bottom[5] - bottom[3], 0.1)
+	near(bottom[4] - bars[4], 0.25)
+})
+
+test("passive bodies, switches and amplifiers use stable variant anchors", () => {
+	for (const name of [
+		"american resistor",
+		"american inductor",
+		"generic",
+		"normal open switch",
+		"normal closed switch",
+	]) {
+		assert.deepEqual(symbolDesign(name)!.pins.slice(0, 2), [
+			["START", -1, 0],
+			["END", 1, 0],
+		])
+	}
+	for (const name of ["capacitor", "american resistor", "american inductor"]) {
+		assert.deepEqual(symbolDesign("variable " + name)!.pins.slice(0, 2), symbolDesign(name)!.pins)
+	}
+	const [cap] = paths("capacitor")
+	near(cap[3] - cap[0], 0.4)
+	near(cap[2] - cap[1], 1.6)
+	assert.equal((symbolDesign("american inductor")!.svg.match(/C-?[\d.]+ -/g) ?? []).length, 4)
+	assert.deepEqual(symbolDesign("spdt")!.pins, symbolDesign("cute spdt down")!.pins)
+	assert.deepEqual(symbolDesign("op amp")!.pins.slice(0, 3), [
+		["+", -3, -1],
+		["-", -3, 1],
+		["out", 4, 0],
+	])
+	assert.deepEqual(symbolDesign("buffer")!.pins[1], ["out", 4, 0])
+})
+
+test("digital gates keep one pin span across families and cap width at five steps", () => {
+	for (let inputs = 2; inputs <= 8; inputs++) {
+		const common = ieeeGateLayout("ieeestd and port", inputs, false, [], 2)!
+		for (const kind of ["and", "nand", "or", "nor", "xor", "xnor"]) {
+			const layout = ieeeGateLayout("ieeestd " + kind + " port", inputs, true, ["in 1"], 2)!
+			assert.deepEqual(layout.pins, common.pins)
+			assert.ok(layout.svg.includes('stroke-width="' + bodyStrokePx + '"'))
+			assert.ok(layout.svg.includes('data-user-bubble="in 1"'))
+			const d = layout.svg.match(/<path class="fillable"[^>]* d="([^"]+)"/)![1]
+			const left = Number(d.match(/^M(-?[\d.]+)/)![1])
+			const right = kind.endsWith("and") ? -left : Number(d.split("C")[1].split(" ")[4])
+			const width = (right - left) / gridStep
+			if (inputs === 2) near(width, 3.5)
+			assert.ok(width <= 5.00001)
+		}
+	}
+	assert.deepEqual(symbolDesign("ieeestd buffer port")!.pins, symbolDesign("ieeestd not port")!.pins)
+})
+
+test("stroke weights are in paper units, independent of the snap grid", () => {
+	near((strokePx * 72) / 96, 0.4)
+	near((bodyStrokePx * 72) / 96, 0.72)
+	for (const name of [
+		"op amp",
+		"battery",
+		"american resistor",
+		"empty Schottky diode",
+		"tline",
+		"bareTXantenna",
+		"latch JK",
+		"spdt",
+		"american controlled voltage source",
+	]) {
+		const { svg } = symbolDesign(name)!
+		assert.ok(svg.includes('stroke-width="' + bodyStrokePx + '"'), name)
+		assert.ok(svg.includes('stroke-width="' + strokePx + '"'), name)
+		assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
+	}
+	assert.equal(symbolDesign("european resistor"), undefined)
+})

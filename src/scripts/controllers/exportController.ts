@@ -178,7 +178,8 @@ export class ExportController {
 		for (const removeElement of svgObj.find(
 			':is([fill-opacity="0"],[fill="none"],[fill="transparent"]):is([stroke-opacity="0"],[stroke="none"],[stroke-width="0"],[stroke="transparent"])'
 		)) {
-			removeElement.remove()
+			// A group with no ink of its own may still contain a filled mark such as a junction dot.
+			if (!removeElement.node.childElementCount) removeElement.remove()
 		}
 		for (const removeClass of svgObj.find(".draggable")) {
 			removeClass.removeClass("draggable")

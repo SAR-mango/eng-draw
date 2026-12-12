@@ -46,7 +46,7 @@ import {
 	Undo,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
-import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
+import { libraryGlyphPt, libraryStrokePx } from "../utils/libraryScale"
 import { placeMathJax } from "../utils/textHelper"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -54,6 +54,7 @@ import { XY } from "../snapDrag/connectedNodeMath"
 
 export type NodeSymbolSaveObject = NodeSaveObject & {
 	id: string
+	symbolVersion?: number
 	options?: string[]
 	color?: string
 	corners?: Partial<JunctionCornerSigns>
@@ -100,7 +101,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.optionProperties = new Map()
 		this.optionEnumProperties = new Map()
 
-		const bodyScale = librarySymbolScale(symbol.tikzName)
+		const bodyScale = symbol.placementScale
 		this.scaleState = new SVG.Point(bodyScale, bodyScale)
 		this.scaleProperty = new SliderProperty(
 			"Scale",
@@ -280,8 +281,14 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		const marks = CanvasController.instance.canvas.group()
 		const place = (tex: string, y: number) => {
-			const inside = y - Math.sign(y) * gridStep * 0.55
-			placeMathJax(marks.node, `\\mathrm{${tex}}`, 0, inside, libraryGlyphPt(this.referenceSymbol.tikzName))
+			const inside = y - Math.sign(y) * gridStep * (this.referenceSymbol.version === 2 ? 0.8 : 0.55)
+			placeMathJax(
+				marks.node,
+				`\\mathrm{${tex}}`,
+				0,
+				inside,
+				libraryGlyphPt(this.referenceSymbol.tikzName, 1, this.referenceSymbol.version)
+			)
 		}
 		if (this.prePin?.value) place("PRE", -edge)
 		if (this.rstPin?.value) place("RST", edge)
@@ -319,7 +326,13 @@ export class NodeSymbolComponent extends NodeComponent {
 	private applyIeeeGateArtwork() {
 		const tikzName = this.referenceSymbol.tikzName
 		const schmitt = this.optionsFromProperties().some((option) => option.name == "schmitt")
-		const layout = ieeeGateLayout(tikzName, this.gateInputCount(), schmitt, this.toggledPins)
+		const layout = ieeeGateLayout(
+			tikzName,
+			this.gateInputCount(),
+			schmitt,
+			this.toggledPins,
+			this.referenceSymbol.version
+		)
 		if (!layout) return
 		const opposite = {
 			and: "NAND",
@@ -535,7 +548,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	private applyFamilySymbol(tikzName: string) {
 		if (this.referenceSymbol.tikzName === tikzName) return
-		const next = MainController.instance.symbols.find((symbol) => symbol.tikzName == tikzName)
+		const next = MainController.instance.drawingSymbol(tikzName, this.referenceSymbol.version)
 		if (!next) return
 		this.referenceSymbol = next
 		this.displayName = familyForTikz(tikzName)?.label ?? next.displayName
@@ -697,7 +710,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		const copiedSVG = super.toSVG(defs)
 		for (const mark of copiedSVG.node.querySelectorAll(".bubble-delete")) mark.remove()
 		if (this.referenceSymbol.tikzName === "circ") {
-			const circ = defs.get("node_circ")
+			const circ = defs.get(this.componentVariant.symbol.id())
 			if (circ) {
 				circ.node.setAttribute("stroke", "none")
 				circ.node.querySelectorAll("*").forEach((node) => {
@@ -759,6 +772,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		let data = super.toJson() as NodeSymbolSaveObject
 		data.type = NodeSymbolComponent.jsonID
 		data.id = this.referenceSymbol.tikzName
+		if (this.referenceSymbol.version === 2) data.symbolVersion = 2
 
 		if (this.componentVariant.options.length > 0) {
 			data.options = this.componentVariant.options.map((option) => option.displayName ?? option.name)
@@ -816,12 +830,10 @@ export class NodeSymbolComponent extends NodeComponent {
 		let symbol: ComponentSymbol
 
 		if (SaveController.instance.currentlyLoadedSaveVersion != "") {
-			symbol = MainController.instance.symbols.find((symbol) => symbol.tikzName == saveObject.id)
+			symbol = MainController.instance.drawingSymbol(saveObject.id, saveObject.symbolVersion)
 		} else {
 			let idParts = saveObject.id.split("_")
-			symbol = MainController.instance.symbols.find(
-				(symbol) => symbol.tikzName == idParts[1].replaceAll("-", " ")
-			)
+			symbol = MainController.instance.drawingSymbol(idParts[1].replaceAll("-", " "))
 			saveObject.options = idParts.slice(2)
 		}
 		if (symbol) {

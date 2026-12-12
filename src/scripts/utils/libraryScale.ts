@@ -2,11 +2,12 @@ import { defaultFontPt } from "./drawingFonts"
 import { strokePx } from "./rfGeometry"
 
 /**
- * Components chosen from the symbol menu are drawn at twice the authored size so a
+ * Legacy menu symbols were drawn at twice the authored size so a
  * default 10 pt LaTeX label is in proportion with the body. The connected terminal,
  * the open terminal, and the junction stay at their authored size.
  */
-export function librarySymbolScale(tikzName: string): number {
+export function librarySymbolScale(tikzName: string, version = 1): number {
+	if (version === 2) return 1
 	if (
 		tikzName === "circ" ||
 		tikzName === "ocirc" ||
@@ -24,6 +25,6 @@ export function libraryStrokePx(scale: number, artworkScale = 1): number {
 	return strokePx / (Math.abs(scale) * artworkScale)
 }
 
-export function libraryGlyphPt(tikzName: string, artworkScale = 1): number {
-	return defaultFontPt / (librarySymbolScale(tikzName) * artworkScale)
+export function libraryGlyphPt(tikzName: string, artworkScale = 1, version = 1): number {
+	return defaultFontPt / (librarySymbolScale(tikzName, version) * artworkScale)
 }

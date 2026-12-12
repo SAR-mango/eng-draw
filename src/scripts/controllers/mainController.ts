@@ -42,7 +42,7 @@ import {
 	setAnnotationMode,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
-import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
+import { libraryGlyphPt, libraryStrokePx } from "../utils/libraryScale"
 import { placeMathJax } from "../utils/textHelper"
 import { ieeeGateLayout } from "../utils/ieeeGateGeometry"
 import {
@@ -291,7 +291,7 @@ export class MainController {
 				}
 			}
 			var script = document.createElement("script")
-			script.src = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
+			script.src = "./mathjax/es5/tex-svg.js"
 			document.head.appendChild(script)
 
 			script.addEventListener(
@@ -892,9 +892,12 @@ export class MainController {
 		if (canvasElement) this.canvasController = new CanvasController(new SVG.Svg(canvasElement))
 	}
 
-	/**
-	 * Fetch & parse the symbol(s) svg.
-	 */
+	/** Unversioned drawings use the original pins even when the picker offers a revised symbol. */
+	public drawingSymbol(name: string, version = 1) {
+		const symbol = this.symbols.find((item) => item.tikzName === name)
+		return version === 1 ? (symbol?.legacy ?? symbol) : symbol
+	}
+
 	private async initSymbolDB() {
 		// Fetch symbol DB
 		const symbolDBlink: HTMLLinkElement = await waitForElementLoaded("symbolDBlink")
@@ -920,7 +923,7 @@ export class MainController {
 		const componentsMetadata = Array.from(this.symbolsSVG.node.getElementsByTagName("component"))
 
 		this.symbols = componentsMetadata.flatMap((componentMetadata) => {
-			return new ComponentSymbol(componentMetadata)
+			return ComponentSymbol.fromLibrary(componentMetadata)
 		})
 	}
 
@@ -1033,21 +1036,19 @@ export class MainController {
 	}
 
 	private createTemplateComponent(symbol: ComponentSymbol): CircuitComponent | null {
-		if (symbol.groupName === "Grounds and supply voltages") return null
 		const template = symbolTemplate(symbol.tikzName)
 		if (!template) return null
-		const scale = librarySymbolScale(symbol.tikzName)
 		const components: WireSaveObject[] = template.components.map((wire) => ({
 			...wire,
-			points: wire.points.map(({ x, y }) => new SVG.Point(x * scale, y * scale)),
+			points: wire.points.map(({ x, y }) => new SVG.Point(x, y)),
 			directions: wire.directions.map((direction) => direction as WireDirection),
-			stroke:
-				wire.stroke ? { width: new SVG.Number(wire.stroke.width.value, wire.stroke.width.unit) } : undefined,
+			stroke: { width: new SVG.Number(wire.stroke.width.value, wire.stroke.width.unit) },
 		}))
 		const component = GroupComponent.fromJsonForPlacement({
 			type: "group",
 			components,
 			templateName: symbol.tikzName,
+			symbolVersion: 2,
 		})
 		component.displayName = symbol.displayName
 		return component
@@ -1055,14 +1056,12 @@ export class MainController {
 
 	/** Render the same wire geometry and stealth arrows used by placed symbols. */
 	private renderTemplateIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol): boolean {
-		if (symbol.groupName === "Grounds and supply voltages") return false
 		const template = symbolTemplate(symbol.tikzName)
 		if (!template) return false
-		const scale = librarySymbolScale(symbol.tikzName)
 		for (const wire of template.components) {
-			const widthPt = wire.stroke?.width.value ?? 0.4
+			const widthPt = wire.stroke.width.value
 			const widthPx = (widthPt * 96) / 72
-			const points = wire.points.map(({ x, y }) => [x * scale, y * scale] as [number, number])
+			const points = wire.points.map(({ x, y }) => [x, y] as [number, number])
 			svgIcon
 				.polyline(points)
 				.fill("none")
@@ -1071,12 +1070,12 @@ export class MainController {
 				if (!(start ? wire.startArrow : wire.endArrow)) continue
 				const tip =
 					start ?
-						{ x: wire.points[0].x * scale, y: wire.points[0].y * scale }
-					:	{ x: wire.points.at(-1).x * scale, y: wire.points.at(-1).y * scale }
+						{ x: wire.points[0].x, y: wire.points[0].y }
+					:	{ x: wire.points.at(-1).x, y: wire.points.at(-1).y }
 				const from =
 					start ?
-						{ x: wire.points[1].x * scale, y: wire.points[1].y * scale }
-					:	{ x: wire.points.at(-2).x * scale, y: wire.points.at(-2).y * scale }
+						{ x: wire.points[1].x, y: wire.points[1].y }
+					:	{ x: wire.points.at(-2).x, y: wire.points.at(-2).y }
 				const angle = (Math.atan2(tip.y - from.y, tip.x - from.x) * 180) / Math.PI
 				const arrowScale = widthPt * 4.5 + 2.8
 				svgIcon
@@ -1089,31 +1088,19 @@ export class MainController {
 					)
 			}
 		}
-		const points = template.components.flatMap((wire) =>
-			wire.points.map((point) => ({ x: point.x * scale, y: point.y * scale }))
-		)
+		const points = template.components.flatMap((wire) => wire.points)
 		const left = Math.min(...points.map((point) => point.x)) - 2
 		const top = Math.min(...points.map((point) => point.y)) - 2
 		const width = Math.max(...points.map((point) => point.x)) - left + 2
 		const height = Math.max(...points.map((point) => point.y)) - top + 2
-		// Ground/supply icons keep their natural size; transistors share a consistent box.
-		if (["sground", "vcc"].includes(symbol.tikzName)) {
-			svgIcon.viewbox(left, top, width, height).size(width, height)
-		} else {
-			const g = 96 / 2.54 / 4
-			const pad = 2 * scale
-			const half = g * scale
-			const size = 2 * half + 2 * pad
-			svgIcon.viewbox(-half - pad, -half - pad, size, size).size(size, size)
-		}
+		svgIcon.viewbox(left, top, width, height).size(width, height)
 		return true
 	}
 
-	/** Draw previews in the symbol's actual coordinates, including upright source terminals. */
 	private renderLibraryIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol) {
-		const scale = librarySymbolScale(symbol.tikzName)
+		const scale = symbol.placementScale
 		const width = libraryStrokePx(scale)
-		const gate = ieeeGateLayout(symbol.tikzName, 2)
+		const gate = ieeeGateLayout(symbol.tikzName, 2, false, [], symbol.version)
 		if (gate) {
 			svgIcon.node.innerHTML = gate.svg
 			svgIcon.stroke({ width })
@@ -1127,17 +1114,6 @@ export class MainController {
 		let box = new SVG.Box(variant.viewBox)
 		const art = svgIcon.group().stroke({ width: libraryStrokePx(scale, variant.artworkScale) })
 		art.use(variant.symbol.id()).stroke(defaultStroke).fill("none").node.style.color = defaultStroke
-		if (symbol.groupName === "Grounds and supply voltages") {
-			const step = 96 / 2.54 / 4
-			const tail = ["vcc", "supply-up-flat"].includes(symbol.tikzName) ? step : -step
-			const center = variant.mid
-			art.line(center.x, center.y, center.x, center.y + tail)
-				.stroke({ color: defaultStroke, width, linecap: "round" })
-				.attr("data-preview-tail", true)
-			const top = Math.min(box.y, center.y + tail),
-				bottom = Math.max(box.y2, center.y + tail)
-			box = new SVG.Box(box.x, top, box.width, bottom - top)
-		}
 		if (["bareantenna", "bareTXantenna", "bareRXantenna"].includes(symbol.tikzName)) {
 			const step = 96 / 2.54 / 4
 			const center = variant.mid
@@ -1523,12 +1499,12 @@ export class MainController {
 
 	/** Use the same MathJax rendering as labels, before previews copy the symbol artwork. */
 	private installLibraryGlyphs() {
-		const letters = new Map<string, Element>()
-		for (const symbol of this.symbols) {
+		for (const symbol of this.symbols.flatMap((item) => (item.legacy ? [item, item.legacy] : [item]))) {
+			const letters = new Map<string, Element>()
 			const polarity = symbol.source === "isVoltage" || symbol.tikzName === "op amp"
 			if (!polarity && symbol.groupName !== "Flipflops") continue
 			for (const { symbol: art, artworkScale } of symbol._mapping.values()) {
-				const fontPt = libraryGlyphPt(symbol.tikzName, artworkScale)
+				const fontPt = libraryGlyphPt(symbol.tikzName, artworkScale, symbol.version)
 				if (polarity) {
 					for (const mark of art.node.querySelectorAll("[data-polarity]")) {
 						mark.replaceChildren()
@@ -1563,10 +1539,13 @@ export class MainController {
 			["path_ammeter", "ammeter", "\\mathrm{A}"],
 			["path_voltmeter", "voltmeter", "\\mathrm{V}"],
 		] as const) {
-			const mark = this.symbolsSVG.node.querySelector(`#${id} [data-upright-mark]`)
-			if (!mark) continue
-			mark.querySelectorAll("path").forEach((path) => path.remove())
-			placeMathJax(mark, letter, 0, 0, libraryGlyphPt(tikz))
+			for (const version of [1, 2]) {
+				const suffix = version === 2 ? "-v2" : ""
+				const mark = this.symbolsSVG.node.querySelector(`#${id}${suffix} [data-upright-mark]`)
+				if (!mark) continue
+				mark.querySelectorAll("path").forEach((path) => path.remove())
+				placeMathJax(mark, letter, 0, 0, libraryGlyphPt(tikz, 1, version))
+			}
 		}
 	}
 

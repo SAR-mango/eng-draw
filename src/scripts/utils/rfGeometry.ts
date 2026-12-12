@@ -1,9 +1,10 @@
-/** Quarter-centimeter grid step used by rebuilt RF and switch artwork. */
+/** Fixed paper unit for library artwork, independent of the active snap setting. */
 export const gridStep = 96 / 2.54 / 4
+export const bodyStrokePt = 0.72
+export const bodyStrokePx = (bodyStrokePt * 96) / 72
 export const strokePx = (0.4 * 96) / 72
-/** Barrel radius. The diameter matches the resistor zigzag width, 0.8 grid steps. */
+/** Legacy transmission-line dimensions for unversioned components. */
 export const tlineHalfHeight = 0.4 * gridStep
-/** Default coaxial body, matching resistor/inductor 2→1.5 unit shrinking of a 4-step span. */
 export const tlineDefaultBody = 3 * gridStep
 
 export function tlineBodyLength(placementDistance: number, scale = 1): number {
@@ -14,7 +15,7 @@ export function tlineBodyLength(placementDistance: number, scale = 1): number {
 }
 
 /** Coaxial capsule of length `body` centered on the origin, matching the stub's narrower width. */
-export function tlineBarrelPath(body: number, half = tlineHalfHeight): string {
+export function tlineBarrelPath(body: number, half = tlineHalfHeight, includeRim = true): string {
 	const hx = body / 2
 	const rx = half * 0.5
 	const left = -hx + rx
@@ -26,8 +27,7 @@ export function tlineBarrelPath(body: number, half = tlineHalfHeight): string {
 		`H${left}`,
 		`A${rx} ${half} 0 0 1 ${left} ${-half}`,
 		"Z",
-		`M${right} ${-half}`,
-		`A${rx} ${half} 0 0 0 ${right} ${half}`,
+		...(includeRim ? [`M${right} ${-half}A${rx} ${half} 0 0 0 ${right} ${half}`] : []),
 	].join("")
 }
 

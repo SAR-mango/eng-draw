@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BIN = ROOT / "node_modules" / ".bin"
-TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts", "symbolTemplates", "symbolCatalog", "symbolFamilies", "terminalSnapPoints", "placementOrientation", "rfGeometry", "ieeeGateGeometry", "designators")
+TS_TESTS = ("connectedNodeMath", "drawOrder", "propertyCatalog", "drawingFile", "drawingFonts", "symbolTemplates", "symbolDesign", "symbolCatalog", "symbolFamilies", "terminalSnapPoints", "placementOrientation", "rfGeometry", "ieeeGateGeometry", "designators")
 PAGES = ("src/pages/index.html",)
 NODE_TESTS = ("fontAssets", "favicon", "sourceSymbols", "passiveSymbols", "diodeSymbols", "meterWiringSymbols", "amplifierSymbols", "rfSwitchSymbols", "junctionSymbols", "digitalSymbols")
 
@@ -35,7 +35,7 @@ def run_step(command, what):
 
 
 def ensure_packages():
-    if all(os.access(BIN / name, os.X_OK) for name in ("parcel", "tsc")):
+    if (BIN.parent / "mathjax/es5/tex-svg.js").is_file() and all(os.access(BIN / name, os.X_OK) for name in ("parcel", "tsc")):
         return
     print("Installing packages (npm ci).", flush=True)
     run_step(["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"], "The package install")
@@ -49,6 +49,14 @@ def build():
         ["node", "scripts/build.cjs"],
         "The site build",
     )
+    # Keep the TeX loader and extensions together so requests resolve locally.
+    mathjax = ROOT / "node_modules" / "mathjax"
+    for asset in ("LICENSE", "es5/tex-svg.js"):
+        target = ROOT / "dist" / "mathjax" / asset
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(mathjax / asset, target)
+    extensions = "es5/input/tex/extensions"
+    shutil.copytree(mathjax / extensions, ROOT / "dist" / "mathjax" / extensions)
     for page in PAGES:
         if not (ROOT / "dist" / Path(page).name).is_file():
             raise SystemExit("The site build did not write dist/" + Path(page).name + ".")

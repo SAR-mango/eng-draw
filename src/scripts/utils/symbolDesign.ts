@@ -1,0 +1,252 @@
+import { bodyStrokePx, gridStep as g, strokePx, tlineBarrelPath } from "./rfGeometry"
+import { ieeeGateLayout } from "./ieeeGateGeometry"
+
+type Pin = [name: string, x: number, y: number]
+export type SymbolDesign = { svg: string; pins: Pin[] }
+
+// Dimensions and terminals share the same fixed 2.5 mm unit. Convert only at the SVG boundary.
+const coord = (n: number) => +(n * g).toFixed(8)
+const thin = `stroke-width="${strokePx}"`
+const body = `stroke-width="${bodyStrokePx}"`
+const fillable = 'class="fillable"'
+function path(commands: string, attrs = body) {
+	// M, L, H, V, Q, S and C have only coordinate operands.
+	const d = commands.replace(/-?(?:\d+\.?\d*|\.\d+)/g, (n) => String(coord(Number(n))))
+	return `<path d="${d}" ${attrs}/>`
+}
+function circle(x: number, y: number, r: number, attrs = body) {
+	return `<circle cx="${coord(x)}" cy="${coord(y)}" r="${coord(r)}" ${attrs}/>`
+}
+function design(svg: string, pins: Pin[]): SymbolDesign {
+	return {
+		svg: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ${thin}>${svg}</g>`,
+		pins,
+	}
+}
+function bipole(svg: string, half: number, other: Pin[] = []) {
+	return design(svg, [["START", -half, 0], ["END", half, 0], ...other])
+}
+function sign(plus: boolean, x: number, y: number) {
+	return `<g data-polarity="${plus ? "plus" : "minus"}" data-cx="${coord(x)}" data-cy="${coord(y)}" transform="translate(${coord(x)} ${coord(y)})"/>`
+}
+
+function passive(name: string) {
+	const variable = name.startsWith("variable ")
+	const kind = name.replace(/^variable /, "")
+	let svg: string
+	switch (kind) {
+		case "american resistor":
+			svg = path("M-1 0L-.833333 -.5 -.5 .5 -.166667 -.5 .166667 .5 .5 -.5 .833333 .5 1 0")
+			break
+		case "american inductor":
+			// Four equal arches and three rounded return loops, with both leads on the axis.
+			svg = path(
+				"M-1 0" +
+					[-1, -0.5, 0, 0.5]
+						.map((x, i) => {
+							const arch = `C${x} -.666667 ${x + 0.5} -.666667 ${x + 0.5} 0`
+							const loop = `C${x + 0.85} .666667 ${x + 0.15} .666667 ${x + 0.5} 0`
+							return arch + (i === 3 ? "" : loop)
+						})
+						.join("")
+			)
+			break
+		case "capacitor":
+			svg = path("M-.2 -.8V.8M.2 -.8V.8")
+			break
+		case "generic":
+			svg = path("M-1 -.5H1V.5H-1Z", body + " " + fillable)
+			break
+		default:
+			return
+	}
+	if (variable) {
+		svg +=
+			path("M-1.15 1.15L1.15 -1.15", thin) +
+			path("M1.15 -1.15L.94 -.61 .61 -.94Z", 'stroke="none" fill="currentColor"')
+	}
+	return bipole(svg, kind === "capacitor" ? 0.2 : 1, variable ? [["wiper", -1.15, 1.15]] : [])
+}
+
+function source(name: string) {
+	const meter = name === "ammeter" || name === "voltmeter"
+	const sine = name === "sinusoidal voltage source"
+	if (!meter && !sine && !/^american (controlled )?(voltage|current) source$/.test(name)) return
+	const controlled = name.includes("controlled")
+	const r = controlled ? 1.75 : 1.5
+	let svg =
+		controlled ?
+			path("M-1.75 0L0 -1.75 1.75 0 0 1.75Z", body + " " + fillable)
+		:	circle(0, 0, r, body + " " + fillable)
+	if (meter) svg += '<g data-upright-mark="true" fill="currentColor" stroke="none"/>'
+	else if (sine) svg += path("M-1 0C-.667 -1 -.333 -1 0 0S.667 1 1 0", thin + ' data-sine-wave="true"')
+	else if (name.includes("current"))
+		svg += path("M-1 0H.65", thin) + path("M1 0L.43 -.26 .43 .26Z", 'stroke="none" fill="currentColor"')
+	else svg += sign(true, -0.68, 0) + sign(false, 0.68, 0)
+	return bipole(svg, r)
+}
+
+function amplifier(opAmp: boolean) {
+	const h = opAmp ? 2.2 : 2
+	let svg = path(`M-2 -${h}L3 0 -2 ${h}Z`, body + " " + fillable) + path("M3 0H4", thin)
+	if (!opAmp)
+		return design(svg + path("M-3 0H-2", thin), [
+			["in", -3, 0],
+			["out", 4, 0],
+		])
+	// The supply leads meet the sloped edges, while their external pins stay on the grid.
+	svg += path(`M-3 -1H-2M-3 1H-2M0 -2V-${h * 0.6}M0 2V${h * 0.6}`, thin)
+	return design(svg + sign(true, -1.12, -1) + sign(false, -1.12, 1), [
+		["+", -3, -1],
+		["-", -3, 1],
+		["out", 4, 0],
+		["up", 0, -2],
+		["down", 0, 2],
+	])
+}
+
+function sequential(name: string, schmitt: boolean) {
+	const flipFlop = name.startsWith("flipflop")
+	const jk = name.endsWith("JK"),
+		sr = name.endsWith("SR")
+	const clockY = jk || sr ? 0 : 2
+	// Seven steps wide leave room for PRE/RST between the input letters and Q-bar at 10 pt.
+	let svg = path("M-3.5 -3H3.5V3H-3.5Z", body + " " + fillable)
+	const pins: Pin[] = []
+	const labels: string[] = []
+	const row = (slot: number, x: number, y: number, label: string) => {
+		pins.push(["pin " + slot, x * 4, y])
+		svg += path(`M${x * 4} ${y}H${x * 3.5}`, thin)
+		if (label) labels.push(`<path data-ff-label="${label}" transform="translate(${coord(x * 2.55)} ${coord(y)})"/>`)
+	}
+	row(
+		1,
+		-1,
+		-2,
+		jk ? "J"
+		: sr ? "S"
+		: "D"
+	)
+	if (jk || sr) {
+		if (flipFlop || jk) row(2, -1, 0, flipFlop ? "" : "E")
+		row(3, -1, 2, jk ? "K" : "R")
+	} else row(3, -1, 2, flipFlop ? "" : "E")
+	row(6, 1, -2, "Q")
+	row(4, 1, 2, "Qn")
+	if (flipFlop)
+		svg += path(`M-3.5 ${clockY - 0.38}L-2.85 ${clockY} -3.5 ${clockY + 0.38}`, thin + ' data-clock="true"')
+	if (schmitt) svg += path("M-.7 .3H.2V-.3H.7M-.2 .3V-.3H.2", thin + ' data-schmitt="true"')
+	return design(svg + `<g data-ff-labels="true" fill="currentColor" stroke="none">${labels.join("")}</g>`, pins)
+}
+
+const contact = (x: number, y: number) =>
+	circle(x, y, 0.175, thin + ' data-contact-dot="true" data-wire-cover="true" fill="#fff"')
+function switchDesign(name: string) {
+	if (name === "spdt" || name === "cute spdt down") {
+		const y = name === "spdt" ? -1 : 1
+		return design(
+			path("M-2 0H-1.175M1.175 -1H2M1.175 1H2", thin) +
+				path(`M-1 0L1 ${y}`) +
+				contact(-1, 0) +
+				contact(1, -1) +
+				contact(1, 1),
+			[
+				["in", -2, 0],
+				["out 1", 2, -1],
+				["out 2", 2, 1],
+			]
+		)
+	}
+	return bipole(
+		path(name === "normal open switch" ? "M-1 0L.8 -.87" : "M-1 0H1") + contact(-1, 0) + contact(1, 0),
+		1,
+		[
+			["left", -1, 0],
+			["right", 1, 0],
+		]
+	)
+}
+
+export function barrelArtwork(length: number) {
+	const half = g / 2
+	return `<path ${body} data-tline-barrel="true" d="${tlineBarrelPath(length, half, false)}"/><path ${thin} data-tline-rim="true" d="${barrelRim(length)}"/>`
+}
+export function barrelRim(length: number) {
+	const x = length / 2 - g / 4
+	return `M${x} ${-g / 2}A${g / 4} ${g / 2} 0 0 0 ${x} ${g / 2}`
+}
+
+/** New library geometry. Unrecognized entries retain their original authored definition. */
+export function symbolDesign(name: string, schmitt = false): SymbolDesign | undefined {
+	const gate = ieeeGateLayout(name, 2, schmitt, [], 2)
+	if (gate) return { svg: gate.svg, pins: gate.pins.map((pin) => [pin.name, pin.x / g, pin.y / g]) }
+	const plain = passive(name) ?? source(name)
+	if (plain) return plain
+	const center: Pin[] = [["center", 0, 0]]
+	switch (name) {
+		case "battery":
+			return bipole(path("M-.825 -1V1M-.375 -.4V.4M.375 -1V1M.825 -.4V.4"), 0.825)
+		case "empty diode":
+		case "empty Zener diode":
+		case "empty Schottky diode": {
+			const bar =
+				name.includes("Zener") ? "M.32 -.8L.52 -.6V.6L.72 .8"
+				: name.includes("Schottky") ? "M.26 -.4V-.6H.52V.6H.78V.4"
+				: "M.52 -.6V.6"
+			return bipole(path("M-.52 -.6L.52 0 -.52 .6Z", body + " " + fillable) + path(bar), 0.52)
+		}
+		case "op amp":
+		case "buffer":
+			return amplifier(name === "op amp")
+		case "flipflop SR":
+		case "flipflop D":
+		case "flipflop JK":
+		case "latch":
+		case "latch SR":
+		case "latch JK":
+			return sequential(name, schmitt)
+		case "sground":
+			return design(path("M0 0V.5", thin) + path("M-.5 .5H.5L0 1Z"), center)
+		case "tlground":
+			return design(path("M0 0V.5M-.05 1H.05", thin) + path("M-.5 .5H.5M-.25 .75H.25"), center)
+		case "vcc":
+			return design(path("M0 0V-1", thin) + path("M-.5 -.5L0 -1 .5 -.5"), center)
+		case "supply-up-flat":
+			return design(path("M0 0V-.5", thin) + path("M-.5 -.5H.5"), center)
+		case "spdt":
+		case "cute spdt down":
+		case "normal open switch":
+		case "normal closed switch":
+			return switchDesign(name)
+		case "circ":
+			return design(circle(0, 0, 0.175, 'stroke="none" fill="currentColor"'), [])
+		case "ocirc":
+			return design(circle(0, 0, 0.175, thin + ' data-wire-cover="true" fill="#fff"'), center)
+		case "current arrow":
+			return design(path("M-.45 -.3L.45 0 -.45 .3Z", 'fill="currentColor" stroke="none"'), [])
+		case "inversion bubble":
+			return design(circle(0, 0, 0.2, thin), [["out", 0, 0]])
+		case "bareantenna":
+		case "bareTXantenna":
+		case "bareRXantenna": {
+			const dir = name.includes("TX") ? 1 : -1
+			let svg = path("M-1 -1.5L0 0 1 -1.5Z", body + " " + fillable)
+			if (name !== "bareantenna")
+				for (const n of [1.35, 1.75, 2.15]) {
+					const x = dir * n
+					svg += path(`M${x} -1.5Q${x + 0.66 * dir} -.75 ${x} 0`, thin + ' data-antenna-waves="true"')
+				}
+			return design(svg, center)
+		}
+		case "tline":
+			return bipole(barrelArtwork(3 * g), 1.5)
+		case "tlinestub":
+			return design(
+				path("M0 0H1M3 0H4", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
+				[
+					["center", 0, 0],
+					["end", 4, 0],
+				]
+			)
+	}
+}
