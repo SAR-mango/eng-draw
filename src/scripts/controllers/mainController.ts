@@ -886,7 +886,7 @@ export class MainController {
 				if (ev.key === "Delete") this.switchMode(Modes.ERASE)
 			} else {
 				SelectionController.instance.removeSelection()
-				Undo.addState()
+				Undo.addState(true)
 			}
 			return false
 		})

@@ -270,7 +270,7 @@ export class SnapDragHandler {
 		}
 
 		if (trackState) {
-			Undo.addState()
+			Undo.addState(true)
 		}
 		// change the selection last: it can remove the pressed element and this handler with it
 		if (clicked && pointerEvent) {
@@ -466,7 +466,7 @@ export class AdjustDragHandler {
 				parent.recalculateSnappingPoints()
 			}
 			if (trackState && moved) {
-				Undo.addState()
+				Undo.addState(true)
 			}
 		} else {
 			let shouldUndo = false

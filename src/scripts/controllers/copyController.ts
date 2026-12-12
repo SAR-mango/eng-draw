@@ -96,7 +96,7 @@ export class CopyPaste {
 			CopyPaste.copy()
 
 			SelectionController.instance.removeSelection()
-			Undo.addState()
+			Undo.addState(true)
 		}
 	}
 }

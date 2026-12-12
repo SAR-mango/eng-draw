@@ -522,7 +522,7 @@ export class SelectionController {
 			component.recalculateSnappingPoints()
 		}
 		if (trackState) {
-			Undo.addState()
+			Undo.addState(true)
 		}
 	}
 
@@ -625,7 +625,7 @@ export class SelectionController {
 			let delta = referencePosition.sub(elementReferencePoint).mul(direction)
 			element.moveRel(delta)
 		}
-		Undo.addState()
+		Undo.addState(true)
 	}
 
 	public distributeSelection(mode: DistributionMode, horizontal: boolean) {
@@ -700,7 +700,7 @@ export class SelectionController {
 			}
 		}
 		if (shouldUndo) {
-			Undo.addState()
+			Undo.addState(true)
 		}
 	}
 }

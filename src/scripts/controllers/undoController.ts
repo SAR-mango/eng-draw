@@ -34,11 +34,12 @@ export class Undo {
 	}
 
 	//TODO discuss if selections should be remembered or not???
-	public static addState() {
+	public static addState(renumber = false) {
 		const preview = ComponentPlacer.instance.component
 		if (SelectionController.instance.isInMoveMode() || (preview && !preview.isPlaced)) return
 		pruneWireJunctions()
-		refreshAnnotations()
+		// Numbers update only after a whole part is added, removed, or moved. Positions stay as they were.
+		if (renumber) refreshAnnotations()
 		let currentState = Undo.captureState()
 
 		let shouldAddState = true
@@ -130,7 +131,6 @@ export class Undo {
 			}
 		}
 
-		refreshAnnotations()
 		SelectionController.instance.selectComponents(components, SelectionMode.RESET)
 	}
 }

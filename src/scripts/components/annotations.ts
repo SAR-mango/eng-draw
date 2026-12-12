@@ -320,11 +320,13 @@ function settleAnnotations(
 	alignGlyphs(items, at.column, at.side)
 }
 
-function obstacles(components: CircuitComponent[]): Obstacle[] {
+function obstacles(components: CircuitComponent[], skip?: AnnotationText): Obstacle[] {
 	return components.flatMap((component): Obstacle[] => {
+		if (component === skip) return []
 		if (component instanceof GroupComponent && !component.templateName)
-			return obstacles(component.groupedComponents)
-		if (!component.bbox || (component instanceof AnnotationText && component.automatic)) return []
+			return obstacles(component.groupedComponents, skip)
+		if (!component.bbox) return []
+		if (component instanceof AnnotationText) return [textArea(component)]
 		if (component instanceof PathSymbolComponent) {
 			const leads = component.junctionLeads().map(
 				([a, b]): Obstacle => [
@@ -349,16 +351,9 @@ function install(host: CircuitComponent) {
 	if (host.annotations) return
 	const hasValue = !!annotationPrefix(symbolName(host)) || symbolName(host) === "current arrow"
 	let previous = host.position.clone()
-	let lastVertical: boolean | null = null
 	let labelBox: AnnotationText | null = null
 	let valueBox: AnnotationText | null = null
 	let syncing = false
-	const reflow = () => {
-		const label = labelBox?.automatic ? labelBox : null
-		const value = valueBox?.automatic ? valueBox : null
-		if (!label && !value) return
-		settleAnnotations(host, label, value, obstacles(MainController.instance.circuitComponents))
-	}
 	const header = new SectionHeaderProperty("Annotation", undefined, "annotation:header")
 	const labelProperty = new TextAreaProperty("", undefined, "annotation:label", "label")
 	const valueProperty = new TextAreaProperty("", undefined, "annotation:value", "value")
@@ -381,6 +376,7 @@ function install(host: CircuitComponent) {
 			}
 			return
 		}
+		const created = !box
 		if (!box) {
 			box = new AnnotationText(host, role)
 			setBox(role, box)
@@ -394,10 +390,7 @@ function install(host: CircuitComponent) {
 				property.value = next
 				syncing = false
 				if (!next) ensure(role, "")
-				else {
-					box.fitText()
-					if (box.automatic) reflow()
-				}
+				else box.fitText()
 			})
 		}
 		if (box.textContent !== text) {
@@ -407,7 +400,14 @@ function install(host: CircuitComponent) {
 			syncing = false
 		}
 		if (at) box.followTo(at)
-		else if (box.automatic) reflow()
+		else if (created) {
+			settleAnnotations(
+				host,
+				role === "label" ? box : null,
+				role === "value" ? box : null,
+				obstacles(MainController.instance.circuitComponents, box)
+			)
+		}
 	}
 
 	const setText = (role: AnnotationRole, text: string) => {
@@ -434,7 +434,7 @@ function install(host: CircuitComponent) {
 		if (!ev.value && valueBox) clearedValue = { position: valueBox.position.clone(), automatic: valueBox.automatic }
 		const formatted = formatSiunitx(ev.value ?? "")
 		const text = formatted ?? ev.value ?? ""
-		ensure("value", text, clearedValue && !clearedValue.automatic ? clearedValue.position : undefined)
+		ensure("value", text, clearedValue?.position)
 		if (text && clearedValue && valueBox) {
 			valueBox.automatic = clearedValue.automatic
 			clearedValue = undefined
@@ -458,25 +458,18 @@ function install(host: CircuitComponent) {
 		follow() {
 			const delta = host.position.sub(previous)
 			previous = host.position.clone()
-			const vertical = isVertical(host)
-			const turned = lastVertical !== null && vertical !== lastVertical
-			lastVertical = vertical
-			if (turned) {
-				reflow()
-				return
-			}
 			if (!delta.x && !delta.y) return
 			for (const box of [labelBox, valueBox]) if (box) box.followTo(box.position.add(delta))
 		},
-		write(save, includeLayout = false) {
+		write(save) {
 			const record: AnnotationSave = {}
 			const writeRole = (role: AnnotationRole, box: AnnotationText | null) => {
 				if (!box || !box.textContent) return
 				record[role] = {
 					text: box.textContent,
 					rotation: box.rotationDeg || undefined,
-					dx: box.automatic && !includeLayout ? undefined : +(box.position.x - host.position.x).toFixed(3),
-					dy: box.automatic && !includeLayout ? undefined : +(box.position.y - host.position.y).toFixed(3),
+					dx: +(box.position.x - host.position.x).toFixed(3),
+					dy: +(box.position.y - host.position.y).toFixed(3),
 					auto: box.automatic || undefined,
 				}
 			}
@@ -532,44 +525,21 @@ function annotatable(components: CircuitComponent[]): SymbolHost[] {
 
 export type AnnotationMode = "rows" | "columns"
 
+/** Update reference numbers. Existing label and value boxes stay where they are; only a new box is placed. */
 export function refreshAnnotations() {
 	const { circuitComponents, annotationMode } = MainController.instance
-	if (annotationMode) {
-		const ordered = readingOrder(
-			annotatable(circuitComponents).map((host) => ({ host, x: host.position.x, y: host.position.y })),
-			annotationMode,
-			annotationStep()
-		)
-		const counts = new Map<string, number>()
-		for (const { host } of ordered) {
-			const prefix = annotationPrefix(symbolName(host))
-			const index = (counts.get(prefix) ?? 0) + 1
-			counts.set(prefix, index)
-			host.annotations.setText("label", "$" + prefix + "_{" + index + "}$")
-		}
-	}
-	const occupied = obstacles(circuitComponents)
-	// Use the same order on first edit, paste, undo and reload, even if the value was typed first.
-	const boxes = circuitComponents.filter(
-		(item): item is AnnotationText => item instanceof AnnotationText && item.automatic
+	if (!annotationMode) return
+	const ordered = readingOrder(
+		annotatable(circuitComponents).map((host) => ({ host, x: host.position.x, y: host.position.y })),
+		annotationMode,
+		annotationStep()
 	)
-	const order = new Map(circuitComponents.map((item, index) => [item, index]))
-	boxes.sort(
-		(a, b) =>
-			order.get(a.annotationOwner) - order.get(b.annotationOwner) ||
-			a.annotationRole.localeCompare(b.annotationRole)
-	)
-	const groups = new Map<CircuitComponent, { label?: AnnotationText; value?: AnnotationText }>()
-	for (const box of boxes) {
-		const pair = groups.get(box.annotationHost) ?? {}
-		if (box.annotationRole === "label") pair.label = box
-		else pair.value = box
-		groups.set(box.annotationHost, pair)
-	}
-	for (const [host, pair] of groups) {
-		settleAnnotations(host, pair.label ?? null, pair.value ?? null, occupied)
-		if (pair.label) occupied.push(textArea(pair.label))
-		if (pair.value) occupied.push(textArea(pair.value))
+	const counts = new Map<string, number>()
+	for (const { host } of ordered) {
+		const prefix = annotationPrefix(symbolName(host))
+		const index = (counts.get(prefix) ?? 0) + 1
+		counts.set(prefix, index)
+		host.annotations.setText("label", "$" + prefix + "_{" + index + "}$")
 	}
 }
 
@@ -577,6 +547,7 @@ export function setAnnotationMode(mode?: AnnotationMode) {
 	const main = MainController.instance
 	main.annotationMode = mode
 	if (!mode) for (const host of annotatable(main.circuitComponents)) host.annotations.setText("label", "")
+	else refreshAnnotations()
 	Undo.addState()
 }
 
