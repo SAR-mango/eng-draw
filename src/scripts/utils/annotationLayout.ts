@@ -1,0 +1,50 @@
+export type AnnotationSize = { w: number; h: number }
+export type AnnotationPoint = { x: number; y: number }
+export type AnnotationBody = { x: number; y: number; x2: number; y2: number; cx: number; cy: number }
+
+/**
+ * Where an automatic label and value sit relative to a symbol body.
+ * Horizontal parts keep both centered on the body, the label above and the value below.
+ * Vertical parts keep them in a column beside the body, sharing one edge so a longer value
+ * grows away from the symbol, with the label above the value.
+ * `shift` steps the pair further out when the first spot is blocked.
+ */
+export function annotationLayout(options: {
+	body: AnnotationBody
+	vertical: boolean
+	side?: 1 | -1
+	label?: AnnotationSize
+	value?: AnnotationSize
+	step: number
+	shift?: number
+}): { label?: AnnotationPoint; value?: AnnotationPoint } {
+	const { body, vertical, label, value, step } = options
+	const side = options.side ?? 1
+	const shift = options.shift ?? 0
+	const gap = step * 2 + shift * step
+	const between = step
+	const result: { label?: AnnotationPoint; value?: AnnotationPoint } = {}
+
+	if (!vertical) {
+		const x = body.cx
+		if (label) result.label = { x, y: body.y - gap - label.h / 2 }
+		if (value) result.value = { x, y: body.y2 + gap + value.h / 2 }
+		return result
+	}
+
+	const edge = side > 0 ? body.x2 + gap : body.x - gap
+	const labelH = label?.h ?? 0
+	const valueH = value?.h ?? 0
+	const stack = labelH + (label && value ? between : 0) + valueH
+	const top = body.cy - stack / 2
+	if (label) {
+		const x = side > 0 ? edge + label.w / 2 : edge - label.w / 2
+		result.label = { x, y: top + labelH / 2 }
+	}
+	if (value) {
+		const x = side > 0 ? edge + value.w / 2 : edge - value.w / 2
+		const y = label ? top + labelH + between + valueH / 2 : top + valueH / 2
+		result.value = { x, y }
+	}
+	return result
+}

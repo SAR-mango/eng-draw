@@ -5,6 +5,7 @@ import { Undo } from "../controllers/undoController"
 import { PropertyCategories } from "../controllers/propertiesController"
 import { SectionHeaderProperty } from "../properties/sectionHeaderProperty"
 import { TextAreaProperty } from "../properties/textAreaProperty"
+import { annotationLayout, type AnnotationBody } from "../utils/annotationLayout"
 import { annotationPrefix, formatSiunitx, readingOrder } from "../utils/designators"
 import { lineRectIntersection } from "../utils/selectionHelper"
 import { defaultStroke } from "../utils/utils"
@@ -158,52 +159,165 @@ function textArea(box: AnnotationText) {
 	return new SVG.Box(b.x + 2, b.y + 1, b.w - 4, b.h - 2)
 }
 
-function defaultPosition(box: AnnotationText, occupied: Obstacle[], paired: boolean) {
-	const host = box.annotationHost
-	const body = bodyBox(host) ?? new SVG.Box(host.position.x, host.position.y, 0, 0)
-	const step = annotationStep()
-	const gap = 1
-	const { w: width, h: height } = textArea(box)
-	const sign = box.annotationRole === "label" ? -1 : 1
-	// Capacitor plates run across the lead axis. Use the leads for orientation and
-	// the artwork for clearance, independent of how far the leads were stretched.
-	const terminals = host instanceof PathSymbolComponent ? host.connectionTouchPoints() : []
-	const side =
-		terminals.length === 2 ?
-			Math.abs(terminals[1].y - terminals[0].y) > Math.abs(terminals[1].x - terminals[0].x)
-		:	body.h > body.w * 1.2 || !!host.templateName
-	const up = (n: number) => Math.ceil(n / step) * step
-	const down = (n: number) => Math.floor(n / step) * step
-	const above = down(body.y - gap - height / 2)
-	const below = up(body.y2 + gap + height / 2)
-	const right = up(body.x2 + gap + width / 2)
-	const left = down(body.x - gap - width / 2)
-	const stack = body.cy + (paired ? sign * up(Math.max(height / 2, 7) + 0.5) : 0)
-	const candidates = [
-		new SVG.Point(body.cx, sign < 0 ? above : below),
-		new SVG.Point(body.cx, sign < 0 ? below : above),
-		new SVG.Point(right, stack),
-		new SVG.Point(left, stack),
-	]
-	// Prefer a stacked pair beside vertical parts and above/below horizontal parts.
-	// If an adjacent wire or label is in the way, try the other faces, then step outward.
-	for (let ring = 0; ring < 7; ring++) {
-		for (const index of side ? [2, 3, 0, 1] : [0, 1, 2, 3]) {
-			const pt = snapAnnotation(candidates[index])
-			const area = new SVG.Box(pt.x - width / 2 - 0.5, pt.y - height / 2 - 0.5, width + 1, height + 1)
-			if (
-				!occupied.some((other) =>
-					Array.isArray(other) ?
-						lineRectIntersection(other, area)
-					:	area.x < other.x2 && area.x2 > other.x && area.y < other.y2 && area.y2 > other.y
-				)
-			)
-				return pt
-			if (index < 2) candidates[index].y += Math.sign(pt.y - body.cy) * step
-			else candidates[index].x += Math.sign(pt.x - body.cx) * step
+function hits(area: SVG.Box, occupied: Obstacle[]) {
+	return occupied.some((other) =>
+		Array.isArray(other) ?
+			lineRectIntersection(other, area)
+		:	area.x < other.x2 && area.x2 > other.x && area.y < other.y2 && area.y2 > other.y
+	)
+}
+
+/** Lead direction: the longest span between terminals, so a rotated part changes which way its text sits. */
+function isVertical(host: CircuitComponent) {
+	const points = host.connectionTouchPoints()
+	let best = 0
+	let vertical = false
+	for (let i = 0; i < points.length; i++) {
+		for (let j = i + 1; j < points.length; j++) {
+			const dx = points[j].x - points[i].x
+			const dy = points[j].y - points[i].y
+			const span = dx * dx + dy * dy
+			if (span > best) {
+				best = span
+				vertical = Math.abs(dy) > Math.abs(dx)
+			}
 		}
 	}
-	return snapAnnotation(new SVG.Point(body.cx, sign < 0 ? above : below))
+	if (best > 1) return vertical
+	const body = bodyBox(host)
+	return !!body && body.h > body.w
+}
+
+function layoutBody(host: CircuitComponent): AnnotationBody {
+	const body = bodyBox(host) ?? new SVG.Box(host.position.x, host.position.y, 0, 0)
+	return { x: body.x, y: body.y, x2: body.x2, y2: body.y2, cx: body.cx, cy: body.cy }
+}
+
+function textSize(box: AnnotationText | null) {
+	if (!box) return undefined
+	const area = textArea(box)
+	return { w: area.w, h: area.h }
+}
+
+/** Place a label and value together so they share a center or an edge, stepping out if something is in the way. */
+function placeAnnotations(
+	host: CircuitComponent,
+	label: AnnotationText | null,
+	value: AnnotationText | null,
+	occupied: Obstacle[]
+) {
+	const body = layoutBody(host)
+	const step = annotationStep()
+	const labelSize = textSize(label)
+	const valueSize = textSize(value)
+	const vertical = isVertical(host)
+	const kinds = vertical ? (["right", "left", "across"] as const) : (["across", "right", "left"] as const)
+	const areaFor = (at: { x: number; y: number }, size: { w: number; h: number }) =>
+		new SVG.Box(at.x - size.w / 2 - 0.5, at.y - size.h / 2 - 0.5, size.w + 1, size.h + 1)
+	const clear = (at: { label?: { x: number; y: number }; value?: { x: number; y: number } }) => {
+		if (at.label && labelSize && hits(areaFor(at.label, labelSize), occupied)) return false
+		if (at.value && valueSize && hits(areaFor(at.value, valueSize), occupied)) return false
+		return true
+	}
+	for (const kind of kinds) {
+		for (let shift = 0; shift < 6; shift++) {
+			const column = kind !== "across"
+			const side: 1 | -1 = kind === "left" ? -1 : 1
+			const at = annotationLayout({
+				body,
+				vertical: column,
+				side,
+				label: labelSize,
+				value: valueSize,
+				step,
+				shift,
+			})
+			if (clear(at)) return { ...at, column, side }
+		}
+	}
+	return {
+		...annotationLayout({ body, vertical, side: 1, label: labelSize, value: valueSize, step }),
+		column: vertical,
+		side: 1 as const,
+	}
+}
+
+function moveAnnotation(box: AnnotationText | null, at?: { x: number; y: number }) {
+	if (box && at) box.followTo(new SVG.Point(at.x, at.y))
+}
+
+/** Bounds of the drawn glyphs, which sit inside the text box and are not always centered in it. */
+function glyphBox(box: AnnotationText) {
+	const canvas = CanvasController.instance.canvas.node
+	const inverse = canvas.getScreenCTM()?.inverse()
+	if (!inverse) return null
+	let x = Infinity
+	let y = Infinity
+	let x2 = -Infinity
+	let y2 = -Infinity
+	let found = false
+	for (const glyph of box.visualization.node.querySelectorAll("path, use")) {
+		const rect = (glyph as SVGGraphicsElement).getBoundingClientRect()
+		if (rect.width < 0.2 && rect.height < 0.2) continue
+		found = true
+		const start = new DOMPoint(rect.left, rect.top).matrixTransform(inverse)
+		const end = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse)
+		x = Math.min(x, start.x, end.x)
+		y = Math.min(y, start.y, end.y)
+		x2 = Math.max(x2, start.x, end.x)
+		y2 = Math.max(y2, start.y, end.y)
+	}
+	if (!found) return null
+	return { x, y, x2, y2, cx: (x + x2) / 2, cy: (y + y2) / 2 }
+}
+
+/**
+ * Shift the boxes so the glyphs, not the padding around them, share a center or an edge.
+ * Horizontal text shares the body's center line. A side column shares the edge nearer the body.
+ */
+function alignGlyphs(items: { box: AnnotationText; at: { x: number; y: number } }[], vertical: boolean, side: 1 | -1) {
+	const drawn = items
+		.map((item) => ({ ...item, ink: glyphBox(item.box) }))
+		.filter(
+			(
+				item
+			): item is {
+				box: AnnotationText
+				at: { x: number; y: number }
+				ink: NonNullable<ReturnType<typeof glyphBox>>
+			} => !!item.ink
+		)
+	if (!drawn.length) return
+	if (!vertical) {
+		const target = drawn[0].at.x
+		for (const item of drawn) {
+			const dx = target - item.ink.cx
+			if (Math.abs(dx) > 0.15) item.box.followTo(item.box.position.add(new SVG.Point(dx, 0)))
+		}
+		return
+	}
+	const target =
+		side > 0 ? Math.min(...drawn.map((item) => item.ink.x)) : Math.max(...drawn.map((item) => item.ink.x2))
+	for (const item of drawn) {
+		const dx = side > 0 ? target - item.ink.x : target - item.ink.x2
+		if (Math.abs(dx) > 0.15) item.box.followTo(item.box.position.add(new SVG.Point(dx, 0)))
+	}
+}
+
+function settleAnnotations(
+	host: CircuitComponent,
+	label: AnnotationText | null,
+	value: AnnotationText | null,
+	occupied: Obstacle[]
+) {
+	const at = placeAnnotations(host, label, value, occupied)
+	moveAnnotation(label, at.label)
+	moveAnnotation(value, at.value)
+	const items = [
+		label && at.label ? { box: label, at: at.label } : null,
+		value && at.value ? { box: value, at: at.value } : null,
+	].filter((item): item is { box: AnnotationText; at: { x: number; y: number } } => !!item)
+	alignGlyphs(items, at.column, at.side)
 }
 
 function obstacles(components: CircuitComponent[]): Obstacle[] {
@@ -235,9 +349,16 @@ function install(host: CircuitComponent) {
 	if (host.annotations) return
 	const hasValue = !!annotationPrefix(symbolName(host)) || symbolName(host) === "current arrow"
 	let previous = host.position.clone()
+	let lastVertical: boolean | null = null
 	let labelBox: AnnotationText | null = null
 	let valueBox: AnnotationText | null = null
 	let syncing = false
+	const reflow = () => {
+		const label = labelBox?.automatic ? labelBox : null
+		const value = valueBox?.automatic ? valueBox : null
+		if (!label && !value) return
+		settleAnnotations(host, label, value, obstacles(MainController.instance.circuitComponents))
+	}
 	const header = new SectionHeaderProperty("Annotation", undefined, "annotation:header")
 	const labelProperty = new TextAreaProperty("", undefined, "annotation:label", "label")
 	const valueProperty = new TextAreaProperty("", undefined, "annotation:value", "value")
@@ -260,7 +381,6 @@ function install(host: CircuitComponent) {
 			}
 			return
 		}
-		const created = !box
 		if (!box) {
 			box = new AnnotationText(host, role)
 			setBox(role, box)
@@ -274,7 +394,10 @@ function install(host: CircuitComponent) {
 				property.value = next
 				syncing = false
 				if (!next) ensure(role, "")
-				else box.fitText()
+				else {
+					box.fitText()
+					if (box.automatic) reflow()
+				}
 			})
 		}
 		if (box.textContent !== text) {
@@ -282,18 +405,9 @@ function install(host: CircuitComponent) {
 			box.setTextContent(text)
 			box.fitText()
 			syncing = false
-			// Freeze the center while typing. Commit recalculates clearance once using the final glyphs.
-			if (!at && created) {
-				const occupied = obstacles(MainController.instance.circuitComponents)
-				const other = role === "label" ? valueBox : labelBox
-				if (other?.automatic) {
-					other.followTo(defaultPosition(other, occupied, true))
-					occupied.push(textArea(other))
-				}
-				box.followTo(defaultPosition(box, occupied, !!other?.automatic))
-			}
 		}
 		if (at) box.followTo(at)
+		else if (box.automatic) reflow()
 	}
 
 	const setText = (role: AnnotationRole, text: string) => {
@@ -320,7 +434,7 @@ function install(host: CircuitComponent) {
 		if (!ev.value && valueBox) clearedValue = { position: valueBox.position.clone(), automatic: valueBox.automatic }
 		const formatted = formatSiunitx(ev.value ?? "")
 		const text = formatted ?? ev.value ?? ""
-		ensure("value", text, clearedValue?.position)
+		ensure("value", text, clearedValue && !clearedValue.automatic ? clearedValue.position : undefined)
 		if (text && clearedValue && valueBox) {
 			valueBox.automatic = clearedValue.automatic
 			clearedValue = undefined
@@ -344,6 +458,13 @@ function install(host: CircuitComponent) {
 		follow() {
 			const delta = host.position.sub(previous)
 			previous = host.position.clone()
+			const vertical = isVertical(host)
+			const turned = lastVertical !== null && vertical !== lastVertical
+			lastVertical = vertical
+			if (turned) {
+				reflow()
+				return
+			}
 			if (!delta.x && !delta.y) return
 			for (const box of [labelBox, valueBox]) if (box) box.followTo(box.position.add(delta))
 		},
@@ -438,15 +559,17 @@ export function refreshAnnotations() {
 			order.get(a.annotationOwner) - order.get(b.annotationOwner) ||
 			a.annotationRole.localeCompare(b.annotationRole)
 	)
-	const hosts = new Set<CircuitComponent>()
-	const paired = new Set<CircuitComponent>()
+	const groups = new Map<CircuitComponent, { label?: AnnotationText; value?: AnnotationText }>()
 	for (const box of boxes) {
-		if (hosts.has(box.annotationHost)) paired.add(box.annotationHost)
-		hosts.add(box.annotationHost)
+		const pair = groups.get(box.annotationHost) ?? {}
+		if (box.annotationRole === "label") pair.label = box
+		else pair.value = box
+		groups.set(box.annotationHost, pair)
 	}
-	for (const box of boxes) {
-		box.followTo(defaultPosition(box, occupied, paired.has(box.annotationHost)))
-		occupied.push(textArea(box))
+	for (const [host, pair] of groups) {
+		settleAnnotations(host, pair.label ?? null, pair.value ?? null, occupied)
+		if (pair.label) occupied.push(textArea(pair.label))
+		if (pair.value) occupied.push(textArea(pair.value))
 	}
 }
 
