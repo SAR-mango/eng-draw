@@ -53,7 +53,7 @@ The editor stays light-only and preserves editable SVG. The toolbar transistor o
 
 Placing or pasting repeats until Esc or a right-click. M moves, C copies into paste mode and R rotates 90° counterclockwise. These act on a selection or the object under the pointer. Esc restores an unfinished move. X deletes the selection or the hovered object. Backspace requires a selection.
 
-A new drawing and Reset view open at zoom 2.15, with the axes about two centimetres in from the lower left. Saved drawings keep their own view. Auto junction dots is on by default in General settings and saved in local browser preferences. New wires, lines, arrows and path leads join at explicit branches. Unmarked crossings, transistor internals and placement previews stay out of junction creation. The editor removes generated dots when a branch goes away. Power pins on new op amps and buffers start off. Flip SPDT vertically to change throws. Hover a manually attached gate bubble for the red delete mark. Built-in bubbles remain part of the gate.
+A new drawing and Reset view open at zoom 2.15, with the origin about two centimetres from the left and half a centimetre from the bottom. Saved drawings keep their own view. Auto junction dots is on by default in General settings and saved in local browser preferences. New wires, lines, arrows and path leads join at explicit branches. Unmarked crossings, transistor internals and placement previews stay out of junction creation. The editor removes generated dots when a branch goes away. Power pins on new op amps and buffers start off. Flip SPDT vertically to change throws. Hover a manually attached gate bubble for the red delete mark. Built-in bubbles remain part of the gate.
 
 Double-click a wire, straight line or arrow segment to edit its label in place. Enter commits, Shift+Enter adds a line and Esc cancels. A component double-click focuses its Label field in the right pane. Double-click a rectangle, ellipse or annotation to edit its text. Manual component labels are independent of eligibility for automatic numbering.
 
@@ -64,6 +64,8 @@ Automatic labels and values stay with the part. On a horizontal part the label i
 Review the new symbols at normal zoom and on paper. Use `--branches` for junctions, X, power pins and field placement, `--labels` for double-click editing, `--design` to regenerate the editable comparison and A4 print proof, `--editing` for shortcuts and annotations, `--gates` for digital placement, `--picker` for flyouts and `--symbols` for export checks. Older groups without template identity lack automatic numbering. Offline icons remain open. Website publication requires a separate request.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-12: Moved the default origin six minor grid squares lower. The left inset stays two centimetres, and the bottom inset is now half a centimetre. Reset view uses the same framing. Saved drawings keep their view. Typecheck and 146 tests passed. A 1512×834 window showed zoom 2.15, eight squares to the left of the origin and two below it, and Reset view matched. Restarted port 8080.
 
 - 2026-12-12: Made Align and Justify move annotation glyphs. Left, center, and right now share an edge or the midpoint, including from the selection align buttons. A vertical part still starts with the text against the body. The choice is saved in the drawing. Typecheck and 146 tests passed. Chromium set a label to the left and the right of its box, then aligned the label and a long value on one edge. Restarted port 8080.
 

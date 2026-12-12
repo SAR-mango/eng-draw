@@ -5,7 +5,10 @@ export const userUnitsPerCm = 96 / 2.54
 export const defaultZoom = 2.15
 
 const defaultOriginLeftCm = 2
-const defaultOriginBottomCm = 2
+/** One minor square. The major grid is 1 cm, divided into four. */
+const gridUnitCm = 0.25
+/** Two centimetres, then six squares closer to the bottom edge. */
+const defaultOriginBottomCm = 2 - 6 * gridUnitCm
 
 export type DefaultView = {
 	zoom: number
@@ -17,7 +20,8 @@ export type DefaultView = {
 
 /**
  * View box for a canvas of `widthPx` by `heightPx`. The origin sits in the lower left, with about
- * two centimetres of grid to its left and below it. On a small canvas those margins shrink so the axes stay on screen.
+ * two centimetres of grid to its left and half a centimetre below it. On a small canvas those
+ * margins shrink so the axes stay on screen.
  */
 export function defaultView(widthPx: number, heightPx: number): DefaultView {
 	const zoom = defaultZoom

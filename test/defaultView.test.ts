@@ -8,9 +8,9 @@ test("The default view puts the origin in the lower left at a readable zoom", ()
 	const leftPx = -view.x * view.zoom
 	const bottomPx = (view.y + view.height) * view.zoom
 	assert.ok(leftPx > 100 && leftPx < 220, "left margin " + leftPx)
-	assert.ok(bottomPx > 100 && bottomPx < 220, "bottom margin " + bottomPx)
+	assert.ok(bottomPx > 20 && bottomPx < 80, "bottom margin " + bottomPx)
 	assert.ok(Math.abs(leftPx - 2 * userUnitsPerCm * defaultZoom) < 1)
-	assert.ok(Math.abs(bottomPx - 2 * userUnitsPerCm * defaultZoom) < 1)
+	assert.ok(Math.abs(bottomPx - 0.5 * userUnitsPerCm * defaultZoom) < 1)
 	assert.ok(Math.abs(view.width * view.zoom - 1134) < 1e-6)
 	assert.ok(Math.abs(view.height * view.zoom - 792) < 1e-6)
 })
