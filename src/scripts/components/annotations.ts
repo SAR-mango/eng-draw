@@ -212,7 +212,7 @@ function obstacles(components: CircuitComponent[]): Obstacle[] {
 
 function install(host: CircuitComponent) {
 	if (host.annotations) return
-	if (!annotationPrefix(symbolName(host)) && symbolName(host) !== "current arrow") return
+	const hasValue = !!annotationPrefix(symbolName(host)) || symbolName(host) === "current arrow"
 	let previous = host.position.clone()
 	let labelBox: AnnotationText | null = null
 	let valueBox: AnnotationText | null = null
@@ -222,7 +222,7 @@ function install(host: CircuitComponent) {
 	const valueProperty = new TextAreaProperty("", undefined, "annotation:value", "value")
 	host.properties.add(PropertyCategories.info, header)
 	host.properties.add(PropertyCategories.info, labelProperty)
-	host.properties.add(PropertyCategories.info, valueProperty)
+	if (hasValue) host.properties.add(PropertyCategories.info, valueProperty)
 
 	const boxFor = (role: AnnotationRole) => (role === "label" ? labelBox : valueBox)
 	const setBox = (role: AnnotationRole, box: AnnotationText | null) => {

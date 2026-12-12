@@ -315,6 +315,8 @@ export class PropertyController {
 			let category: PropertyCategories = PropertyCategories[element]
 			const categoryMap: Map<string, EditableProperty<any>[]> = new Map()
 			for (const component of components) {
+				// An assembled symbol has one label, not a shared text field for every internal wire.
+				if (category === PropertyCategories.text && component.parentGroup?.templateName) continue
 				const properties = component.properties.get(category)
 				if (properties == undefined) {
 					continue

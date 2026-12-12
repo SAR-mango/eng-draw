@@ -33,6 +33,7 @@ async function main() {
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: pickerReview ? ".cache/picker-review"
 		: process.argv.includes("--design") ? ".cache/design-review"
+		: process.argv.includes("--labels") ? ".cache/label-review"
 		: process.argv.includes("--editing") ? ".cache/editing-review"
 		: process.argv.includes("--gates") ? ".cache/gate-review"
 		: ".cache/browser-tests"
@@ -358,6 +359,99 @@ async function main() {
 			assert.deepEqual(errors, [])
 			console.log(
 				"PASS: Mixed library versions, alternate symbols, editable SVG reload and print-size line-weight comparison."
+			)
+			return
+		}
+		if (process.argv.includes("--labels")) {
+			const press = (key) => page.keyboard.press(key)
+			const editor = page.locator(".line-label-editor")
+			const segmentField = page.locator('#properties textarea[placeholder="segment label"]')
+			const edit = async (x, y, expected = "") => {
+				await page.mouse.dblclick(x, y)
+				await editor.waitFor({ state: "visible", timeout: 2500 })
+				assert.equal(await editor.inputValue(), expected)
+				assert.ok(await editor.evaluate((input) => input === document.activeElement))
+			}
+			await press("w")
+			await page.mouse.click(220, 300)
+			await page.mouse.click(580, 300)
+			await page.mouse.click(580, 600)
+			await press("Enter")
+			await press("Escape")
+			await edit(385, 300)
+			await page.keyboard.type("Bus")
+			await press("Shift+Enter")
+			await page.keyboard.type("A")
+			await press("Enter")
+			assert.equal(await segmentField.inputValue(), "Bus\nA")
+			await edit(580, 425)
+			await editor.fill("CLK")
+			await press("Enter")
+			assert.equal(await segmentField.inputValue(), "CLK")
+			await page.locator('#properties label[for="wire:vertical_label-inline"]').click()
+			await edit(400, 300, "Bus\nA")
+			await editor.fill("Discard")
+			await press("Escape")
+			assert.equal(await segmentField.inputValue(), "Bus\nA")
+			await segmentField.fill("Data")
+			await segmentField.blur()
+			await press("Control+z")
+			await edit(385, 300, "Bus\nA")
+			await press("Escape")
+			await press("Control+Shift+z")
+			await edit(385, 300, "Data")
+			await press("Enter")
+			const focusField = async (x, y, placeholder) => {
+				await page.mouse.dblclick(x, y)
+				const field = page.locator('#properties textarea[placeholder="' + placeholder + '"]:focus')
+				await field.waitFor({ state: "visible", timeout: 2500 })
+				return field
+			}
+			await pick("Resistor")
+			await page.mouse.click(240, 510)
+			await page.mouse.click(460, 510)
+			await press("Escape")
+			await (await focusField(350, 510, "label")).fill("Rin")
+			await pick("Signal ground")
+			await page.mouse.click(740, 350)
+			await press("Escape")
+			const ground = await page.locator('#canvas use[*|href="#node_sground-v2"]').boundingBox()
+			await (await focusField(ground.x + ground.width / 2, ground.y + ground.height / 2, "label")).fill("GND")
+			await page.locator("#modeText").click()
+			await page.mouse.click(220, 680)
+			await page.mouse.click(480, 775)
+			await press("Escape")
+			await (await focusField(350, 730, "text")).fill("Notes")
+			await page.locator("#modeEllipse").click()
+			await page.mouse.click(690, 680)
+			await page.mouse.click(900, 775)
+			await press("Escape")
+			await (await focusField(790, 730, "text")).fill("Start")
+			await pick("NPN")
+			await page.mouse.click(800, 510)
+			await press("Escape")
+			await (await focusField(800, 510, "label")).fill("Qin")
+			assert.equal(await segmentField.count(), 0, "the transistor label belongs to the entire symbol")
+			await page.mouse.click(120, 850)
+			const saved = await save()
+			const [wire, resistor, groundPart, rect, ellipse, transistor] = saved.data.drawing.components
+			assert.deepEqual(
+				wire.segmentLabels.map((entry) => entry.text),
+				["Data", "CLK"]
+			)
+			assert.equal(wire.verticalLabelOrientation, "inline")
+			assert.equal(resistor.annotation.label.text, "Rin")
+			assert.equal(groundPart.annotation.label.text, "GND")
+			assert.equal(rect.text.text, "Notes")
+			assert.equal(ellipse.text.text, "Start")
+			assert.equal(transistor.annotation.label.text, "Qin")
+			assert.ok(!/<text[\s>]/.test(saved.markup))
+			await load(saved.destination)
+			assert.deepEqual((await save()).data, saved.data)
+			assert.equal(await page.locator("#canvas .segment-label:visible").count(), 2)
+			assert.deepEqual(errors, [])
+			console.log(
+				"PASS: Wire segment editing, multiline input, cancel, undo, redo, component and shape focus, and editable SVG."
 			)
 			return
 		}
@@ -1163,14 +1257,15 @@ async function main() {
 		await page.mouse.click(800, 350)
 		await page.keyboard.press("Escape")
 
-		// Draw a straight segment. Line labels are gone; double-click does not open an editor.
+		// Straight lines and arrows share the wire segment editor.
 		await page.locator("#modeStraightLine").click()
 		await page.mouse.click(250, 520)
 		await page.mouse.click(450, 520)
 		await page.keyboard.press("Enter")
 		await page.keyboard.press("Escape")
 		await page.mouse.dblclick(350, 520)
-		assert.equal(await page.locator(".line-label-editor").count(), 0)
+		await page.locator(".line-label-editor").fill("Gain = 10")
+		await page.keyboard.press("Enter")
 		await page.keyboard.press("Shift+a")
 		assert.equal(
 			await page.locator("#componentMenuList").evaluate((el) => el.classList.contains("show")),
@@ -1181,13 +1276,17 @@ async function main() {
 		await page.mouse.click(450, 620)
 		await page.keyboard.press("Enter")
 		await page.keyboard.press("Escape")
+		await page.mouse.dblclick(350, 620)
+		await page.locator(".line-label-editor").fill("Out")
 		await page.mouse.click(300, 750)
 		await settled()
 		await page.screenshot({ path: path.join(output, "symbols.png") })
 		const original = await save()
 		assert.equal(original.data.drawing.components.length, 8)
 		assert.equal(original.data.drawing.components.at(-1).endArrow, "stealth", "Shift+A draws an arrow")
-		console.log("PASS: Six symbols, Shift+A arrow, and line drawing.")
+		assert.equal(original.data.drawing.components.at(-2).segmentLabels[0].text, "Gain = 10")
+		assert.equal(original.data.drawing.components.at(-1).segmentLabels[0].text, "Out")
+		console.log("PASS: Six symbols, Shift+A arrow, line drawing and double-click labels.")
 
 		const before = await box()
 		await page.mouse.move(500, 700)

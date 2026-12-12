@@ -253,6 +253,7 @@ export class WireComponent extends Strokable(PathComponent) {
 			labelsChanged: () => this.syncLabelControls(),
 		})
 
+		this.properties.add(PropertyCategories.text, new SectionHeaderProperty("Label", undefined, "wire:label_header"))
 		this.labelProperty = new TextAreaProperty("", undefined, "wire:label", "segment label")
 		this.labelProperty.addChangeListener((ev) => {
 			const next = ev.value ?? ""
@@ -263,7 +264,12 @@ export class WireComponent extends Strokable(PathComponent) {
 			this.segmentLabels.set(key, next)
 			this.update()
 		})
+		this.properties.add(PropertyCategories.text, this.labelProperty)
+
 		this.labelColorProperty = new ColorProperty("Color", themeInkColor(), true, undefined, "wire:label_color")
+		this.labelColorProperty.addChangeListener(() => this.update())
+		this.properties.add(PropertyCategories.text, this.labelColorProperty)
+
 		this.verticalLabelProperty = new RadioButtonProperty<RadioButtonOption>(
 			"Orientation",
 			verticalLabelOptions,
@@ -272,6 +278,9 @@ export class WireComponent extends Strokable(PathComponent) {
 			"wire:vertical_label"
 		)
 		this.verticalLabelProperty.hidden = true
+		this.verticalLabelProperty.addChangeListener(() => this.update())
+		this.properties.add(PropertyCategories.text, this.verticalLabelProperty)
+
 		this.dragElement = this.draggableWire
 		this.selectionElement.remove()
 		this.selectionElement = CanvasController.instance.canvas.polyline().fill("none").hide()
@@ -1177,9 +1186,20 @@ export class WireComponent extends Strokable(PathComponent) {
 		}
 	}
 
-	/** Line and wire labels are text boxes, so a double-click does not open an editor on the wire. */
-	public beginTextEdit(_ev?: MouseEvent): boolean {
-		return false
+	/** Edit the clicked leg, including when the pointer is in an existing label's gap. */
+	public beginTextEdit(ev?: MouseEvent): boolean {
+		if (!this.finishedPlacing) return false
+		// Transistors are assembled from wires, but their label belongs to the whole symbol.
+		if (this.parentGroup?.templateName) return this.parentGroup.beginTextEdit(ev)
+		const edge =
+			ev ?
+				nearestEdge(this.pointsFromCornerPoints(), false, ev.clientX, ev.clientY)?.edge
+			:	this.segmentLabels.primaryEdge()
+		if (edge == null) return false
+		SnapController.instance.showSnapPoints(false)
+		this.selectAlone()
+		this.update()
+		return this.segmentLabels.editEdge(edge)
 	}
 
 	public remove(): void {

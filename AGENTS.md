@@ -53,13 +53,17 @@ The editor stays light-only and preserves editable SVG. The toolbar transistor o
 
 Placing or pasting repeats until Esc or a right-click. M moves, C copies into paste mode and R rotates 90° counterclockwise. These act on a selection or the object under the pointer. Esc restores an unfinished move. Hover a manually attached gate bubble for the red delete mark. Built-in bubbles remain part of the gate.
 
+Double-click a wire, straight line or arrow segment to edit its label in place. Enter commits, Shift+Enter adds a line and Esc cancels. A component double-click focuses its Label field in the right pane. Double-click a rectangle, ellipse or annotation to edit its text. Manual component labels are independent of eligibility for automatic numbering.
+
 Circuit annotation lives in General settings. Its row or column order persists in editable SVG and updates after edits. Automatic text avoids nearby bodies, wires and labels. Dragging either field uses twice the grid subdivisions and saves its offset. Current arrow is a separate marker under Sources, wiring, and switches with a manual label and value. It follows the wire angle on placement and R reverses it there.
 
 ## Remaining work and next step
 
-Review the new symbols at normal zoom and on paper. Use `--design` to regenerate the editable comparison and A4 print proof, `--editing` for shortcuts and annotations, `--gates` for digital placement, `--picker` for flyouts and `--symbols` for export checks. Older groups without template identity lack automatic numbering. Offline icons remain open. Website publication requires a separate request.
+Review the new symbols at normal zoom and on paper. Use `--labels` for double-click editing, `--design` to regenerate the editable comparison and A4 print proof, `--editing` for shortcuts and annotations, `--gates` for digital placement, `--picker` for flyouts and `--symbols` for export checks. Older groups without template identity lack automatic numbering. Offline icons remain open. Website publication requires a separate request.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-12: Restored inline segment labels for wires, lines and arrows plus the Label, Color and Orientation controls. Routed symbol double-clicks to the current label field, including single labels for transistor assemblies. Restored manual labels for symbols outside automatic numbering. Build, typecheck, Prettier, 135 tests and Chromium drawing, labels, editing and gate checks passed, including separate wire legs, multiline text, Esc, undo, redo, shape focus, editable SVG reload and PNG export. Restarted port 8080. Next step is user review. Rectangle stroke rendering remains unchanged.
 
 - 2026-12-12: Replaced hanging loops with four open arches on fixed and variable inductors. Removed the extra lead and snap point from the redesigned transmission-line stub. The regular line keeps both terminals. Build, typecheck, 135 tests and Chromium picker, symbol placement, editable SVG reload and export checks passed. Inspected both symbols in the exported drawing. Restarted the editor on port 8080. Next step is visual review. The separate rectangle stroke issue remains unchanged.
 

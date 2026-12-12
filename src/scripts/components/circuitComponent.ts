@@ -337,6 +337,10 @@ export abstract class CircuitComponent {
 		if (textArea) {
 			return textArea
 		}
+		const annotation = this.properties
+			.get(PropertyCategories.info)
+			?.find((property) => property.id === "annotation:label")
+		if (annotation) return annotation
 		const labelProps = this.properties.get(PropertyCategories.label) ?? []
 		const label = labelProps.find((property) => property.id === "label:label")
 		if (label) {
