@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../src/scripts/utils/libraryScale.ts"
 import { gridStep, strokePx } from "../src/scripts/utils/rfGeometry.ts"
 import {
 	clampIeeeGateInputs,
@@ -50,7 +51,7 @@ test("two-input AND has symmetric grid-aligned pins and ±2g leads", () => {
 		]
 	)
 	assert.match(layout.svg, /M-11\.8110236220 -14\.1732283465A23\.6220472441 14\.1732283465/)
-	assert.match(layout.svg, new RegExp(`stroke-width="${strokePx.toFixed(10)}"`))
+	assert.doesNotMatch(layout.svg, /stroke-width=/, "Gate artwork inherits the placement stroke")
 	assert.ok(!layout.svg.includes("data-schmitt"))
 })
 
@@ -211,4 +212,19 @@ test("user-placed inversion bubbles carry a delete mark above the gate hit targe
 	assert.ok(nandInput)
 	assert.match(nandInput.svg, /data-user-bubble="in 2"/)
 	assert.equal(nandInput.svg.includes('data-user-bubble="out"'), false)
+})
+
+test("menu artwork keeps 0.4 pt strokes and 10 pt glyphs after scaling", () => {
+	for (const [name, artworkScale] of [
+		["ieeestd and port", 1],
+		["latch SR", 1],
+		["ocirc", 1],
+		["american voltage source", 0.4464267645],
+		["american controlled voltage source", 0.3826564713],
+	] as const) {
+		const scale = librarySymbolScale(name)
+		assert.ok(Math.abs(libraryStrokePx(-scale, artworkScale) * scale * artworkScale - strokePx) < 1e-8)
+		assert.ok(Math.abs(libraryGlyphPt(name, artworkScale) * scale * artworkScale - 10) < 1e-8)
+	}
+	assert.equal(libraryStrokePx(1), strokePx)
 })

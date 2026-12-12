@@ -40,11 +40,10 @@ import {
 	ieeeGateInputChoices,
 	ieeeGateLayout,
 	clampIeeeGateInputs,
-	strokePx,
 	Undo,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
-import { libraryGlyphPt, librarySymbolScale } from "../utils/libraryScale"
+import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
 import { placeMathJax } from "../utils/textHelper"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -335,7 +334,6 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.componentVisualization.node.innerHTML = layout.svg
 		this.componentVisualization.node.setAttribute("data-gate-inputs", String(layout.inputs))
 		this.componentVisualization.stroke({
-			width: strokePx,
 			linecap: "round",
 			linejoin: "round",
 		})
@@ -413,7 +411,7 @@ export class NodeSymbolComponent extends NodeComponent {
 				.circle(2 * ieeeGateBubbleR)
 				.center(point.x - Math.sign(point.x) * ieeeGateBubbleR, point.y)
 				.fill("none")
-				.stroke({ color: "currentColor", width: strokePx })
+				.stroke({ color: "currentColor" })
 		}
 	}
 
@@ -687,9 +685,10 @@ export class NodeSymbolComponent extends NodeComponent {
 
 	public update() {
 		let m = this.getTransformMatrix()
-		this.componentVisualization.transform(m)
+		const width = libraryStrokePx(this.scaleState.x, this.componentVariant.artworkScale)
+		this.componentVisualization.stroke({ width }).transform(m)
 		this.latchMarks?.transform(m)
-		this.sequentialBubbles?.transform(m)
+		this.sequentialBubbles?.stroke({ width }).transform(m)
 		if (this.polarityMarks.length) keepPolarityUpright(this.polarityMarks, m, this.scaleState.x, this.scaleState.y)
 		this._bbox = this.componentVariant.viewBox.transform(m)
 

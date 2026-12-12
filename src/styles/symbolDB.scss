@@ -70,13 +70,13 @@ div.libComponent {
 	align-items: center;
 	flex: 0 0 auto;
 	width: auto;
+	// Keep a minimum click target without enlarging small symbols and their strokes.
+	min-width: 2.15rem;
 	min-height: 2.4rem;
 	padding: 0.2rem;
 	cursor: pointer;
 	> svg {
 		flex-shrink: 0;
-		min-width: 1.75rem;
-		min-height: 1.75rem;
 		overflow: visible;
 	}
 }

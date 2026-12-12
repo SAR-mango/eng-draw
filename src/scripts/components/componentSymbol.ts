@@ -1,6 +1,7 @@
 import * as SVG from "@svgdotjs/svg.js"
 import { ensureInPx } from "../utils/impSVGNumber"
-import { CanvasController } from "../internal"
+import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
+import { CanvasController, familyForTikz, symbolInPicker } from "../internal"
 
 /**
  * a point where one can snap to relative to the component position
@@ -34,6 +35,7 @@ export type Variant = {
 	textPosition: TikZAnchor
 	defaultAnchor: TikZAnchor
 	maxStroke: number
+	artworkScale: number
 }
 
 /**
@@ -115,6 +117,10 @@ export class ComponentSymbol extends SVG.Symbol {
 
 		this.viewBox = new SVG.Box(variants[0].getAttribute("viewBox"))
 		this._mapping = new Map<string, Variant>()
+		// Transistors in the menu are wire groups. Their old SVG variants are only used by legacy drawings.
+		const scale = librarySymbolScale(this.tikzName)
+		const menuArtwork =
+			this.groupName !== "Transistors" && scale !== 1 && (symbolInPicker(this) || familyForTikz(this.tikzName))
 		for (const variant of variants) {
 			// get options
 			var symbolOptions = this.getOptionsFromOptionNames(
@@ -127,6 +133,7 @@ export class ComponentSymbol extends SVG.Symbol {
 			// must remain visible there; the enclosing preview SVG supplies the tight crop.
 			symbol.attr("overflow", "visible")
 
+			const artworkScale = Number(symbol.node.firstElementChild?.getAttribute("data-artwork-scale") ?? 1)
 			let maxStroke = 0
 			if (symbol.node.id) {
 				symbol.node.querySelectorAll("[stroke-width]").forEach((item) => {
@@ -134,7 +141,13 @@ export class ComponentSymbol extends SVG.Symbol {
 					if (item.hasAttribute("data-latex-glyph")) {
 						return
 					}
-					let strokeWidth = Number.parseFloat(item.getAttribute("stroke-width"))
+					// Inherit the width from the instance so old and new scales can share a definition.
+					if (menuArtwork) {
+						item.removeAttribute("stroke-width")
+						maxStroke = libraryStrokePx(scale)
+						return
+					}
+					const strokeWidth = Number.parseFloat(item.getAttribute("stroke-width"))
 					maxStroke = strokeWidth > maxStroke ? strokeWidth : maxStroke
 				})
 
@@ -197,7 +210,8 @@ export class ComponentSymbol extends SVG.Symbol {
 				textPosition: textAnchor,
 				defaultAnchor: defaultAnchor,
 				options: symbolOptions,
-				maxStroke: maxStroke,
+				maxStroke,
+				artworkScale,
 			}
 
 			const clickElement = symbol

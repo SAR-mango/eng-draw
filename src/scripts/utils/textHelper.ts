@@ -3,7 +3,7 @@ import TextToSVG from "text-to-svg"
 import { CanvasController, fontSizes, Text, TextAlign } from "../internal"
 import { defaultStroke } from "./utils"
 
-import { drawingFont, drawingFonts } from "./drawingFonts"
+import { defaultFontPt, drawingFont, drawingFonts } from "./drawingFonts"
 
 export const textFontFamily = drawingFonts[0].family
 
@@ -21,7 +21,7 @@ function resolveFontSizePt(fontSize: Text["fontSize"]): number {
 			return parsed
 		}
 	}
-	return 10
+	return defaultFontPt
 }
 
 // the information of a single line
@@ -494,7 +494,7 @@ export function placeMathJax(parent: Element, tex: string, x: number, y: number,
 	parent.appendChild(wrap)
 }
 
-export function renderMathJax(text: string, fontSize = 10): MathJaxRenderInfo {
+export function renderMathJax(text: string, fontSize = defaultFontPt): MathJaxRenderInfo {
 	// @ts-ignore
 	window.MathJax.texReset()
 	// @ts-ignore

@@ -40,7 +40,7 @@ import {
 	clearAnnotations,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
-import { libraryGlyphPt, librarySymbolScale } from "../utils/libraryScale"
+import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
 import { placeMathJax } from "../utils/textHelper"
 import { ieeeGateLayout } from "../utils/ieeeGateGeometry"
 import {
@@ -240,7 +240,6 @@ export class MainController {
 		})
 		this.initPromise = Promise.all([canvasPromise, symbolsDBPromise, mathJaxPromise, fontPromise]).then(() => {
 			document.getElementById("loadingSpinner")?.classList.add("d-none")
-			this.initComponentMenu()
 			this.initShortcuts()
 
 			// Prevent "normal" browser menu
@@ -260,7 +259,8 @@ export class MainController {
 			for (const symbol of this.symbolsSVG.defs().node.querySelectorAll("symbol")) {
 				this.preprocessSymbolColors(symbol)
 			}
-			this.installMeterGlyphs()
+			this.installLibraryGlyphs()
+			this.initComponentMenu()
 
 			PropertyController.instance.update()
 			this.isInitDone = true
@@ -1058,9 +1058,7 @@ export class MainController {
 			points: wire.points.map(({ x, y }) => new SVG.Point(x * scale, y * scale)),
 			directions: wire.directions.map((direction) => direction as WireDirection),
 			stroke:
-				wire.stroke ?
-					{ width: new SVG.Number(wire.stroke.width.value * scale, wire.stroke.width.unit) }
-				:	undefined,
+				wire.stroke ? { width: new SVG.Number(wire.stroke.width.value, wire.stroke.width.unit) } : undefined,
 		}))
 		const component = GroupComponent.fromJsonForPlacement({ type: "group", components })
 		component.displayName = symbol.displayName
@@ -1074,7 +1072,7 @@ export class MainController {
 		if (!template) return false
 		const scale = librarySymbolScale(symbol.tikzName)
 		for (const wire of template.components) {
-			const widthPt = (wire.stroke?.width.value ?? 0.4) * scale
+			const widthPt = wire.stroke?.width.value ?? 0.4
 			const widthPx = (widthPt * 96) / 72
 			const points = wire.points.map(({ x, y }) => [x * scale, y * scale] as [number, number])
 			svgIcon
@@ -1125,25 +1123,28 @@ export class MainController {
 
 	/** Draw previews in the symbol's actual coordinates, including upright source terminals. */
 	private renderLibraryIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol) {
+		const scale = librarySymbolScale(symbol.tikzName)
+		const width = libraryStrokePx(scale)
 		const gate = ieeeGateLayout(symbol.tikzName, 2)
 		if (gate) {
 			svgIcon.node.innerHTML = gate.svg
+			svgIcon.stroke({ width })
 			svgIcon.node.style.color = defaultStroke
 			svgIcon.viewbox(gate.viewBox.x, gate.viewBox.y, gate.viewBox.w, gate.viewBox.h)
-			const iconScale = uiScale * librarySymbolScale(symbol.tikzName)
+			const iconScale = uiScale * scale
 			svgIcon.size(gate.viewBox.w * iconScale, gate.viewBox.h * iconScale)
 			return
 		}
 		const variant = symbol._mapping.values().next().value
 		let box = new SVG.Box(variant.viewBox)
-		const art = svgIcon.group()
+		const art = svgIcon.group().stroke({ width: libraryStrokePx(scale, variant.artworkScale) })
 		art.use(variant.symbol.id()).stroke(defaultStroke).fill("none").node.style.color = defaultStroke
 		if (symbol.groupName === "Grounds and supply voltages") {
 			const step = 96 / 2.54 / 4
 			const tail = ["vcc", "supply-up-flat"].includes(symbol.tikzName) ? step : -step
 			const center = variant.mid
 			art.line(center.x, center.y, center.x, center.y + tail)
-				.stroke({ color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" })
+				.stroke({ color: defaultStroke, width, linecap: "round" })
 				.attr("data-preview-tail", true)
 			const top = Math.min(box.y, center.y + tail),
 				bottom = Math.max(box.y2, center.y + tail)
@@ -1153,7 +1154,7 @@ export class MainController {
 			const step = 96 / 2.54 / 4
 			const center = variant.mid
 			art.line(center.x, center.y, center.x, center.y + step)
-				.stroke({ color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" })
+				.stroke({ color: defaultStroke, width, linecap: "round" })
 				.attr("data-preview-tail", true)
 			const top = Math.min(box.y, center.y),
 				bottom = Math.max(box.y2, center.y + step)
@@ -1164,7 +1165,7 @@ export class MainController {
 			const start = variant.pins.find((pin) => pin.name === "START")?.point.add(variant.mid)
 			const end = variant.pins.find((pin) => pin.name === "END")?.point.add(variant.mid)
 			if (start && end) {
-				const stroke = { color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" }
+				const stroke = { color: defaultStroke, width, linecap: "round" }
 				const contact = variant.symbol.node.querySelector("[data-contact-dot]")
 				const inset = contact ? Number(contact.getAttribute("r")) || 0 : 0
 				art.line(start.x - 6, start.y, start.x - inset, start.y)
@@ -1201,7 +1202,7 @@ export class MainController {
 
 		if (symbol.groupName === "Sources and generators") {
 			const center = variant.mid
-			const stroke = { color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" }
+			const stroke = { color: defaultStroke, width, linecap: "round" }
 			if (symbol.tikzName.includes("sinusoidal")) {
 				// Keep the sine glyph horizontal while showing the source terminals vertically.
 				art.line(center.x, box.y - 5, center.x, box.y).stroke(stroke)
@@ -1249,7 +1250,7 @@ export class MainController {
 		}
 		const padding = Math.max(1, symbol.maxStroke)
 		box = new SVG.Box(box.x - padding, box.y - padding, box.width + 2 * padding, box.height + 2 * padding)
-		const iconScale = uiScale * librarySymbolScale(symbol.tikzName)
+		const iconScale = uiScale * scale
 		svgIcon.viewbox(box).size(box.width * iconScale, box.height * iconScale)
 	}
 
@@ -1536,17 +1537,44 @@ export class MainController {
 		}
 	}
 
-	/**
-	 * add missing fill attributes to all symbol db entries where fill is undefined --> needs explicit setting, otherwise the color theme change does strange things.
-	 * called once on initialization
-	 * @param {Element} node
-	 */
-	/**
-	 * Replace the stroked A and V with 10 pt LaTeX. The voltmeter also gets a minus on the
-	 * left and a plus on the right. Glyphs are authored in symbol space, which is drawn at
-	 * librarySymbolScale, so they come out at 10 pt on the canvas.
-	 */
-	private installMeterGlyphs() {
+	/** Use the same MathJax rendering as labels, before previews copy the symbol artwork. */
+	private installLibraryGlyphs() {
+		const letters = new Map<string, Element>()
+		for (const symbol of this.symbols) {
+			const polarity = symbol.source === "isVoltage" || symbol.tikzName === "op amp"
+			if (!polarity && symbol.groupName !== "Flipflops") continue
+			for (const { symbol: art, artworkScale } of symbol._mapping.values()) {
+				const fontPt = libraryGlyphPt(symbol.tikzName, artworkScale)
+				if (polarity) {
+					for (const mark of art.node.querySelectorAll("[data-polarity]")) {
+						mark.replaceChildren()
+						placeMathJax(mark, mark.getAttribute("data-polarity") === "plus" ? "+" : "-", 0, 0, fontPt)
+					}
+					continue
+				}
+
+				// Sequential symbols store the position on each outline. Q and its bar share one position.
+				for (const path of art.node.querySelectorAll("path[data-ff-label]")) {
+					if (path.getAttribute("data-latex-glyph") === "overline") {
+						path.remove()
+						continue
+					}
+					const label = path.getAttribute("data-ff-label")
+					let letter = letters.get(label)
+					if (!letter) {
+						letter = document.createElementNS("http://www.w3.org/2000/svg", "g")
+						letter.setAttribute("data-ff-label", label)
+						const tex = label === "Qn" ? "\\overline{\\mathrm{Q}}" : `\\mathrm{${label}}`
+						placeMathJax(letter, tex, 0, 0, fontPt)
+						letters.set(label, letter)
+					}
+					const positioned = letter.cloneNode(true) as Element
+					positioned.setAttribute("transform", path.getAttribute("transform"))
+					path.replaceWith(positioned)
+				}
+			}
+		}
+
 		const radius = 0.75 * (96 / 2.54 / 4)
 		const place = (parent: Element, tex: string, x: number, y: number, tikz: string) => {
 			placeMathJax(parent, tex, x, y, libraryGlyphPt(tikz))

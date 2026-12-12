@@ -1,6 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
 import { reverseInitialArtwork } from "../utils/placementOrientation"
-import { librarySymbolScale } from "../utils/libraryScale"
+import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
 import {
 	CanvasController,
 	ComponentSymbol,
@@ -38,6 +38,7 @@ import {
 	tlineBarrelPath,
 	tlineBodyLength,
 	tlineHalfHeight,
+	strokePx,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
@@ -232,7 +233,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.startLine = CanvasController.instance.canvas
 			.line()
 			.fill("none")
-			.stroke({ color: defaultStroke, width: (0.4 * 96) / 72, linecap: "round" })
+			.stroke({ color: defaultStroke, width: strokePx, linecap: "round" })
 		this.endLine = this.startLine.clone(true)
 
 		this.dragStartLine = CanvasController.instance.canvas
@@ -338,7 +339,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 					.group()
 					.attr("data-variable-arrow", "true")
 					.fill("none")
-					.stroke({ width: (0.4 * 96) / 72, linecap: "round", linejoin: "round" })
+					.stroke({ linecap: "round", linejoin: "round" })
 				for (const path of Array.from(paths).slice(-2)) this.fixedDirectionMark.node.appendChild(path)
 			} else if (meter)
 				this.fixedDirectionMark = SVG.adopt(group.node.querySelector("[data-upright-mark]")) as SVG.G
@@ -650,7 +651,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		if (this.referenceSymbol.tikzName === "tline") this.stretchTline()
 
 		let m = this.getTransformMatrix()
-		this.componentVisualization.transform(m)
+		const width = libraryStrokePx(this.scaleState.x, this.componentVariant.artworkScale)
+		this.componentVisualization.stroke({ width }).transform(m)
 		if (this.sineWave) {
 			const degrees = (Math.atan2(m.b, m.a) * 180) / Math.PI
 			const vertical = Math.abs(Math.abs(degrees) - 90) < 0.01

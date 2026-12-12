@@ -1,3 +1,5 @@
+export const defaultFontPt = 10
+
 /** Bundled fonts used for drawing text; keys are stable save-file identifiers. */
 export const drawingFonts = [
 	{ key: "computer-modern", name: "LaTeX (Computer Modern)", family: "Computer Modern Serif" },

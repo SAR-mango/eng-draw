@@ -281,9 +281,9 @@ function hitRect(viewBox: IeeeGateLayout["viewBox"]): string {
 	return `<rect class="clickBackground" fill="transparent" stroke="none" width="${fmt(viewBox.w)}" height="${fmt(viewBox.h)}" x="${fmt(viewBox.x)}" y="${fmt(viewBox.y)}"/>`
 }
 
-/** Match symbols.svg IEEE gates: 0.4 pt, not the SVG default of 1px. */
+/** The preview or placed gate supplies the stroke width for its own scale. */
 function wrapGateStroke(parts: string[]): string {
-	return `<g fill="none" stroke="currentColor" stroke-width="${fmt(strokePx)}" stroke-linecap="round" stroke-linejoin="round">${parts.join("")}</g>`
+	return `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${parts.join("")}</g>`
 }
 
 function boxFor(halfHeight: number, pinX = ieeeGatePinX): IeeeGateLayout["viewBox"] {

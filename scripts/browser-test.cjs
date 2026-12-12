@@ -267,6 +267,30 @@ async function main() {
 			assert.deepEqual(references, ["$R_{1}$", "$R_{2}$"])
 			await load(numbered.destination)
 			assert.deepEqual((await save()).data, numbered.data)
+			const sizes = await page.evaluate(() => {
+				const scale = (node) => {
+					const { a, b } = node.getScreenCTM()
+					return Math.hypot(a, b)
+				}
+				const gate = document.querySelector("#canvas [data-gate-inputs]")
+				const reference = [...document.querySelectorAll("#canvas use")].find((use) =>
+					use.href.baseVal.endsWith("-1D445")
+				)
+				const ff = [...document.querySelectorAll("#canvas use")].find(
+					(use) => use.href.baseVal === "#node_flipflop-SR"
+				)
+				const reset = document.querySelector("#node_flipflop-SR [data-ff-label='R'] path")
+				return {
+					gateStroke:
+						(parseFloat(getComputedStyle(gate.querySelector("path")).strokeWidth) * scale(gate)) /
+						scale(document.querySelector("#canvas")),
+					letterRatio:
+						(scale(ff) * reset.closest("[transform^='matrix']").transform.baseVal.getItem(0).matrix.a) /
+						scale(reference),
+				}
+			})
+			assert.ok(Math.abs(sizes.gateStroke - (0.4 * 96) / 72) < 1e-5)
+			assert.ok(Math.abs(sizes.letterRatio - 1) < 0.001, "Flip-flop R matches the annotated resistor R")
 			assert.deepEqual(errors, [])
 			await pick("AND")
 			await page.mouse.click(900, 180)
@@ -350,6 +374,48 @@ async function main() {
 				// Doubled icons keep their own size, so a short row can be narrower than the widest row.
 				assert.ok(layout.subW > 40 && layout.subW < 700, `${title}: flyout size ${JSON.stringify(layout)}`)
 				assert.equal(layout.overlap, false, `${title}: icons overlap ${JSON.stringify(layout)}`)
+				// Expand <use> in a temporary copy so Chromium can measure inherited strokes inside symbols.
+				const artwork = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
+					svgs.map((svg) => {
+						const copy = svg.cloneNode(true)
+						copy.style.position = "absolute"
+						svg.after(copy)
+						for (const use of copy.querySelectorAll("use")) {
+							const group = document.createElementNS(svg.namespaceURI, "g")
+							group.innerHTML = document.querySelector(use.href.baseVal).innerHTML
+							use.replaceWith(group)
+						}
+						const widths = []
+						for (const shape of copy.querySelectorAll(
+							"path, line, circle, polyline, rect, ellipse, polygon"
+						)) {
+							const style = getComputedStyle(shape)
+							if (style.stroke === "none" || !parseFloat(style.strokeWidth)) continue
+							const { a, b } = shape.getCTM()
+							widths.push(parseFloat(style.strokeWidth) * Math.hypot(a, b))
+						}
+						const glyphs = [
+							...copy.querySelectorAll("[data-ff-label], [data-upright-mark], [data-polarity]"),
+						].map((mark) => {
+							const { a, b } = mark.querySelector("path").getScreenCTM()
+							return Math.hypot(a, b)
+						})
+						copy.remove()
+						return { name: svg.parentElement.title, widths, glyphs }
+					})
+				)
+				for (const { name, widths, glyphs } of artwork) {
+					assert.ok(widths.length, name)
+					// Menu icons are displayed at 90% UI scale.
+					for (const width of widths)
+						assert.ok(Math.abs(width - ((0.4 * 96) / 72) * 0.9) < 0.002, `${name}: ${width}px`)
+					// MathJax glyphs have 1000 units per em. Allow for its ex-to-em correction.
+					for (const scale of glyphs)
+						assert.ok(
+							Math.abs((((scale * 1000) / 0.9) * 72) / 96 - 10) < 0.15,
+							`${name}: glyph scale ${scale}`
+						)
+				}
 				const bounds = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
 					svgs.map((svg) => {
 						const b = svg.getBBox(),
@@ -434,7 +500,7 @@ async function main() {
 		}
 		if (symbolReview) {
 			await page.setViewportSize({ width: 1440, height: 1950 })
-			const groups = new Set(["NPN", "PNP", "NMOS", "PMOS"])
+			const threeTerminal = new Set(["NPN", "PNP", "NMOS", "PMOS", "SPDT"])
 			const samples = [
 				"NPN",
 				"PNP",
@@ -461,7 +527,7 @@ async function main() {
 				await page.mouse.click(100, 1900)
 				await pick(title)
 				await settled()
-				if (groups.has(title)) {
+				if (threeTerminal.has(title)) {
 					await page.mouse.click(x, y)
 				} else {
 					await page.mouse.click(x - 65, y)
@@ -469,8 +535,9 @@ async function main() {
 				}
 				await page.keyboard.press("Escape")
 				await page.locator("#modeStraightLine").click()
-				await page.mouse.click(x - 65, y + 60)
-				await page.mouse.click(x + 65, y + 60)
+				// Keep the comparison wire clear of the lower terminal during the drag below.
+				await page.mouse.click(x - 65, y + 90)
+				await page.mouse.click(x + 65, y + 90)
 				await page.keyboard.press("Enter")
 				await page.keyboard.press("Escape")
 			}
@@ -523,7 +590,7 @@ async function main() {
 									.map((element) => Number.parseFloat(getComputedStyle(element).strokeWidth))
 							)
 					)
-				assert.equal(leads.length, samples.filter((title) => !groups.has(title)).length * 2)
+				assert.equal(leads.length, samples.filter((title) => !threeTerminal.has(title)).length * 2)
 				for (const width of leads) assert.ok(Math.abs(width - (0.4 * 96) / 72) < 1e-5)
 			}
 			const portable = await context.newPage()
@@ -542,7 +609,7 @@ async function main() {
 						const screen = point.matrixTransform(document.querySelector("#canvas").getScreenCTM())
 						return { x: screen.x, y: screen.y }
 					}
-					const href = "#path_" + component.id.replaceAll(" ", "-")
+					const href = (component.type === "node" ? "#node_" : "#path_") + component.id.replaceAll(" ", "-")
 					const use = [...document.querySelectorAll("#canvas use")].find(
 						(use) => (use.getAttribute("href") || use.getAttribute("xlink:href")) === href
 					)
@@ -557,7 +624,11 @@ async function main() {
 				await page.mouse.move(start.x, start.y)
 				await page.mouse.down()
 				await page.mouse.move(start.x + 24, start.y + 14, { steps: 5 })
-				assert.ok((await page.locator("#canvas [data-snap-indicator]").count()) <= 1, name)
+				assert.equal(
+					await page.locator("#canvas [data-snap-indicator]").count(),
+					threeTerminal.has(name) ? 3 : 2,
+					name
+				)
 				assert.equal(await page.locator('#canvas rect[stroke="var(--bs-blue)"]').count(), 0, name)
 				if (index === 0 || name === "Resistor")
 					await page.screenshot({ path: path.join(output, `moving-${name.toLowerCase()}.png`) })

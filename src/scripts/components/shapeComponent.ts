@@ -32,7 +32,7 @@ import {
 	textConverter,
 	themeInkColor,
 } from "../internal"
-import { drawingFonts, drawingFont, DrawingFont } from "../utils/drawingFonts"
+import { defaultFontPt, drawingFonts, drawingFont, DrawingFont } from "../utils/drawingFonts"
 import { resizeSVG } from "../utils/selectionHelper"
 
 export type FontSize = ChoiceEntry & {
@@ -43,7 +43,7 @@ export const fontSizes: FontSize[] = [
 	{ key: "scriptsize", name: "scriptsize", size: 7 },
 	{ key: "footnotesize", name: "footnotesize", size: 8 },
 	{ key: "small", name: "small", size: 9 },
-	{ key: "normalsize", name: "normalsize", size: 10 },
+	{ key: "normalsize", name: "normalsize", size: defaultFontPt },
 	{ key: "large", name: "large", size: 12 },
 	{ key: "Large", name: "Large", size: 14.4 },
 	{ key: "LARGE", name: "LARGE", size: 17.28 },
@@ -232,7 +232,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			4,
 			72,
 			0.5,
-			new SVG.Number(10, "pt"),
+			new SVG.Number(defaultFontPt, "pt"),
 			undefined,
 			undefined,
 			"text:fontsize"
@@ -361,7 +361,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 			if (this.textFontFamily.value.key !== drawingFonts[0].key) {
 				textData.fontFamily = this.textFontFamily.value.key
 			}
-			if (this.textFontSize.value.value !== 10) {
+			if (this.textFontSize.value.value !== defaultFontPt) {
 				textData.fontSize = this.textFontSize.value.value
 			}
 			if (this.textInnerSep.value.value !== 5) {
@@ -392,7 +392,7 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 				return new SVG.Number(parsed, "pt")
 			}
 		}
-		return new SVG.Number(10, "pt")
+		return new SVG.Number(defaultFontPt, "pt")
 	}
 
 	public getTransformMatrix(): SVG.Matrix {
