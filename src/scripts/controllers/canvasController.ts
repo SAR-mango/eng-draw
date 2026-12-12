@@ -10,6 +10,7 @@ import {
 	CanvasSettings,
 	PropertyController,
 } from "../internal"
+import { defaultView, defaultZoom } from "../utils/defaultView"
 import { applySelectionOutlineZoom } from "../utils/selectionHelper"
 import { oneStepBackward, oneStepForward, toBack, toFront } from "../utils/drawOrder"
 
@@ -91,7 +92,7 @@ export class CanvasController {
 	private zoomFactor = 0.1
 	private zoomMin = 0.25
 	private zoomMax = 10
-	private zoomCurrent = 2
+	private zoomCurrent = defaultZoom
 	public get currentZoom() {
 		return this.zoomCurrent
 	}
@@ -215,19 +216,13 @@ export class CanvasController {
 	}
 
 	public resetView() {
-		// shift whole canvas down such that the origin is in the bottom left corner
-		let box = this.canvas.viewbox()
-		box.x = 0
-		box.y = 0
-
-		box.y -= box.h
-		// shift canvas up right to see the axes with the default view
-		let moveAmount = Math.max(0.05 * Math.min(box.w, box.h), 10)
-		box.x -= moveAmount
-		box.y += moveAmount
-		this.canvas.viewbox(box)
-		this.zoomCurrent = 2
-		this.canvas.zoom(this.zoomCurrent, new SVG.Point())
+		const bounds = this.canvas.node.getBoundingClientRect()
+		if (bounds.width < 1 || bounds.height < 1) return
+		const view = defaultView(bounds.width, bounds.height)
+		this.zoomCurrent = view.zoom
+		this.canvas.viewbox(view.x, view.y, view.width, view.height)
+		// onResizeCanvas derives zoom from the previous bounds, so record the size this view was built for.
+		this.canvasBounds = bounds
 		this.onResizeCanvas()
 	}
 
