@@ -5,7 +5,7 @@ import { Undo } from "../controllers/undoController"
 import { PropertyCategories } from "../controllers/propertiesController"
 import { SectionHeaderProperty } from "../properties/sectionHeaderProperty"
 import { TextAreaProperty } from "../properties/textAreaProperty"
-import { annotationLayout, type AnnotationBody } from "../utils/annotationLayout"
+import { annotationFrameWidth, annotationLayout, type AnnotationBody } from "../utils/annotationLayout"
 import { annotationPrefix, formatSiunitx, readingOrder } from "../utils/designators"
 import { lineRectIntersection } from "../utils/selectionHelper"
 import { defaultStroke } from "../utils/utils"
@@ -45,6 +45,11 @@ export function snapAnnotation(point: SVG.Point) {
 
 export class AnnotationText extends RectangleComponent {
 	public automatic = true
+	/** Painted width of the glyphs, without the padding of the box. */
+	public inkWidth = 0
+	/** Box height fitted to this string. The width is shared with the other field. */
+	public frameHeight = 16
+	private measuring = false
 	private leader: SVG.Line | null = null
 	private dropping = false
 
@@ -108,14 +113,61 @@ export class AnnotationText extends RectangleComponent {
 		if (!this.position.eq(point, 1e-6)) super.moveTo(point)
 	}
 
+	public update(): void {
+		super.update()
+		if (!this.measuring) this.alignInk()
+	}
+
 	public fitText() {
 		// Measure without wrapping first so a long value remains on a single baseline.
+		this.measuring = true
+		const previous = this.size.clone()
 		this.size = new SVG.Point(4096, 20)
-		this.update()
-		const bounds = this.textSVG.bbox()
-		this.size = new SVG.Point(Math.max(14, Math.ceil(bounds.w) + 6), Math.max(16, Math.ceil(bounds.h) + 3))
 		this.referencePosition = this.size.div(2)
 		this.update()
+		const ink = glyphBox(this)
+		const bounds = this.textSVG?.bbox()
+		const inkW = ink ? ink.x2 - ink.x : 0
+		const inkH = ink ? ink.y2 - ink.y : 0
+		this.inkWidth = inkW > 0.5 ? inkW : Math.min(bounds?.w ?? 14, 400)
+		const measuredH = inkH > 0.5 ? inkH : (bounds?.h ?? 10)
+		this.frameHeight = annotationFrameWidth(measuredH, annotationStep())
+		this.measuring = false
+		this.size = previous
+		this.referencePosition = this.size.div(2)
+	}
+
+	public width() {
+		return this.size.x
+	}
+
+	/** Give this field the shared width. `shiftX` keeps a vertical column's near edge in place. */
+	public applySharedWidth(width: number, shiftX = 0) {
+		this.size = new SVG.Point(width, this.frameHeight)
+		this.referencePosition = this.size.div(2)
+		if (shiftX) this.position = new SVG.Point(this.position.x + shiftX, this.position.y)
+		this.update()
+	}
+
+	/** Put the glyphs in the box: centered on a horizontal part, against the body on a vertical one. */
+	public alignInk() {
+		if (!this.textSVG || !this.bbox) return
+		const ink = glyphBox(this)
+		if (!ink) return
+		const box = this.bbox
+		const host = this.annotationHost
+		const vertical = !!host && isVertical(host)
+		let dx = box.cx - ink.cx
+		const dy = box.cy - ink.cy
+		if (vertical && host) {
+			const body = layoutBody(host)
+			const pad = 3
+			dx = this.position.x >= body.cx ? box.x + pad - ink.x : box.x2 - pad - ink.x2
+		}
+		if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return
+		const matrix = this.textSVG.matrixify()
+		matrix.translateO(dx, dy)
+		this.textSVG.transform(matrix)
 	}
 
 	public showLeader() {
@@ -232,14 +284,10 @@ function placeAnnotations(
 				step,
 				shift,
 			})
-			if (clear(at)) return { ...at, column, side }
+			if (clear(at)) return at
 		}
 	}
-	return {
-		...annotationLayout({ body, vertical, side: 1, label: labelSize, value: valueSize, step }),
-		column: vertical,
-		side: 1 as const,
-	}
+	return annotationLayout({ body, vertical, side: 1, label: labelSize, value: valueSize, step })
 }
 
 function moveAnnotation(box: AnnotationText | null, at?: { x: number; y: number }) {
@@ -271,60 +319,28 @@ function glyphBox(box: AnnotationText) {
 	return { x, y, x2, y2, cx: (x + x2) / 2, cy: (y + y2) / 2 }
 }
 
-/**
- * Shift the boxes so the glyphs, not the padding around them, share a center or an edge.
- * Horizontal text shares the body's center line. A side column shares the edge nearer the body.
- */
-function alignGlyphs(items: { box: AnnotationText; at: { x: number; y: number } }[], vertical: boolean, side: 1 | -1) {
-	const drawn = items
-		.map((item) => ({ ...item, ink: glyphBox(item.box) }))
-		.filter(
-			(
-				item
-			): item is {
-				box: AnnotationText
-				at: { x: number; y: number }
-				ink: NonNullable<ReturnType<typeof glyphBox>>
-			} => !!item.ink
-		)
-	if (!drawn.length) return
-	if (!vertical) {
-		const target = drawn[0].at.x
-		for (const item of drawn) {
-			const dx = target - item.ink.cx
-			if (Math.abs(dx) > 0.15) item.box.followTo(item.box.position.add(new SVG.Point(dx, 0)))
-		}
-		return
-	}
-	const target =
-		side > 0 ? Math.min(...drawn.map((item) => item.ink.x)) : Math.max(...drawn.map((item) => item.ink.x2))
-	for (const item of drawn) {
-		const dx = side > 0 ? target - item.ink.x : target - item.ink.x2
-		if (Math.abs(dx) > 0.15) item.box.followTo(item.box.position.add(new SVG.Point(dx, 0)))
-	}
-}
-
 function settleAnnotations(
 	host: CircuitComponent,
 	label: AnnotationText | null,
 	value: AnnotationText | null,
-	occupied: Obstacle[]
+	occupied: Obstacle[],
+	hold?: AnnotationText | null
 ) {
 	const at = placeAnnotations(host, label, value, occupied)
-	moveAnnotation(label, at.label)
-	moveAnnotation(value, at.value)
-	const items = [
-		label && at.label ? { box: label, at: at.label } : null,
-		value && at.value ? { box: value, at: at.value } : null,
-	].filter((item): item is { box: AnnotationText; at: { x: number; y: number } } => !!item)
-	alignGlyphs(items, at.column, at.side)
+	// A field the user has dragged stays where they put it. An automatic one joins the pair.
+	if (label !== hold) moveAnnotation(label, at.label)
+	if (value !== hold) moveAnnotation(value, at.value)
 }
 
-function obstacles(components: CircuitComponent[], skip?: AnnotationText): Obstacle[] {
+function obstacles(components: CircuitComponent[], skip?: AnnotationText, ignoreHost?: CircuitComponent): Obstacle[] {
 	return components.flatMap((component): Obstacle[] => {
-		if (component === skip) return []
+		if (
+			component === skip ||
+			(ignoreHost && component instanceof AnnotationText && component.annotationHost === ignoreHost)
+		)
+			return []
 		if (component instanceof GroupComponent && !component.templateName)
-			return obstacles(component.groupedComponents, skip)
+			return obstacles(component.groupedComponents, skip, ignoreHost)
 		if (!component.bbox) return []
 		if (component instanceof AnnotationText) return [textArea(component)]
 		if (component instanceof PathSymbolComponent) {
@@ -367,12 +383,33 @@ function install(host: CircuitComponent) {
 		else valueBox = box
 	}
 
+	// One width for the label and the value, so their edges can sit on the same line.
+	const harmonizeFrames = () => {
+		const boxes = [labelBox, valueBox].filter((box): box is AnnotationText => !!box && box.inkWidth > 0)
+		if (!boxes.length) return
+		const width = annotationFrameWidth(Math.max(...boxes.map((box) => box.inkWidth)), annotationStep())
+		const vertical = isVertical(host)
+		const body = vertical ? layoutBody(host) : null
+		for (const box of boxes) {
+			const old = box.width()
+			const settled = Math.abs(box.position.x) > 0.01 || Math.abs(box.position.y) > 0.01
+			let dx = 0
+			// Keep the edge nearer the body when an automatic column changes width. A dragged box keeps its center.
+			if (vertical && body && box.automatic && settled && Math.abs(old - width) >= 0.01) {
+				const side = box.position.x >= body.cx ? 1 : -1
+				dx = (side * (width - old)) / 2
+			}
+			box.applySharedWidth(width, dx)
+		}
+	}
+
 	const ensure = (role: AnnotationRole, text: string, at?: SVG.Point) => {
 		let box = boxFor(role)
 		if (!text) {
 			if (box) {
 				setBox(role, null)
 				MainController.instance.removeComponent(box)
+				harmonizeFrames()
 			}
 			return
 		}
@@ -390,7 +427,10 @@ function install(host: CircuitComponent) {
 				property.value = next
 				syncing = false
 				if (!next) ensure(role, "")
-				else box.fitText()
+				else {
+					box.fitText()
+					harmonizeFrames()
+				}
 			})
 		}
 		if (box.textContent !== text) {
@@ -399,13 +439,16 @@ function install(host: CircuitComponent) {
 			box.fitText()
 			syncing = false
 		}
+		if (box.inkWidth > 0) harmonizeFrames()
 		if (at) box.followTo(at)
 		else if (created) {
+			const sibling = role === "label" ? valueBox : labelBox
 			settleAnnotations(
 				host,
-				role === "label" ? box : null,
-				role === "value" ? box : null,
-				obstacles(MainController.instance.circuitComponents, box)
+				labelBox,
+				valueBox,
+				obstacles(MainController.instance.circuitComponents, box, host),
+				sibling?.automatic ? null : sibling
 			)
 		}
 	}

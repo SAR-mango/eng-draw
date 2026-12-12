@@ -3,6 +3,18 @@ export type AnnotationPoint = { x: number; y: number }
 export type AnnotationBody = { x: number; y: number; x2: number; y2: number; cx: number; cy: number }
 
 /**
+ * Width of a label or value box. The label and the value of one part share this width, taken from
+ * the wider string. It is a multiple of two snap steps, so the center and both edges sit on the
+ * same grid and the two boxes can be lined up exactly.
+ */
+export function annotationFrameWidth(inkWidth: number, step: number): number {
+	const raw = Math.max(14, inkWidth + 6)
+	const quantum = step * 2
+	if (!(quantum > 0)) return raw
+	return Math.ceil((raw - 1e-6) / quantum) * quantum
+}
+
+/**
  * Where an automatic label and value sit relative to a symbol body.
  * Horizontal parts keep both centered on the body, the label above and the value below.
  * Vertical parts keep them in a column beside the body, sharing one edge so a longer value

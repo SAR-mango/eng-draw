@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { annotationLayout } from "../src/scripts/utils/annotationLayout.ts"
+import { annotationFrameWidth, annotationLayout } from "../src/scripts/utils/annotationLayout.ts"
 
 const step = 96 / 2.54 / 8
 const body = { x: 0, y: -8, x2: 36, y2: 8, cx: 18, cy: 0 }
@@ -31,6 +31,19 @@ test("The left side of a vertical part aligns the text edges away from the body"
 	const at = annotationLayout({ body, vertical: true, side: -1, label, value, step })
 	assert.ok(Math.abs(at.label.x + label.w / 2 - (at.value.x + value.w / 2)) < 1e-6)
 	assert.ok(at.label.x + label.w / 2 <= body.x - step)
+})
+
+test("A label and a value share a width whose edges sit on the snap grid", () => {
+	const label = annotationFrameWidth(14.28, step)
+	const value = annotationFrameWidth(19.22, step)
+	const onGrid = (width: number) => Math.abs(width / step - Math.round(width / step)) < 1e-6
+	assert.equal(label, value)
+	assert.ok(onGrid(label))
+	assert.ok(onGrid(label / 2))
+	const longer = annotationFrameWidth(46, step)
+	assert.ok(longer > label)
+	assert.ok(onGrid(longer / 2))
+	assert.equal(annotationFrameWidth(longer - 6, step), longer)
 })
 
 test("A lone value stays centered on the free axis", () => {
