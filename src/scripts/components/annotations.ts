@@ -5,7 +5,12 @@ import { Undo } from "../controllers/undoController"
 import { PropertyCategories } from "../controllers/propertiesController"
 import { SectionHeaderProperty } from "../properties/sectionHeaderProperty"
 import { TextAreaProperty } from "../properties/textAreaProperty"
-import { annotationFrameWidth, annotationLayout, type AnnotationBody } from "../utils/annotationLayout"
+import {
+	annotationFrameWidth,
+	annotationInkShift,
+	annotationLayout,
+	type AnnotationBody,
+} from "../utils/annotationLayout"
 import { annotationPrefix, formatSiunitx, readingOrder } from "../utils/designators"
 import { lineRectIntersection } from "../utils/selectionHelper"
 import { defaultStroke } from "../utils/utils"
@@ -15,6 +20,7 @@ import { PathSymbolComponent } from "./pathSymbolComponent"
 import { WireComponent } from "./wireComponent"
 import { GroupComponent } from "./groupComponent"
 import { RectangleComponent } from "./rectangleComponent"
+import { TextAlign, TextJustify } from "./shapeComponent"
 
 type SymbolHost = CircuitComponent & {
 	referenceSymbol?: { tikzName: string }
@@ -26,6 +32,8 @@ type SavedAnnotation = {
 	dy?: number
 	auto?: boolean
 	rotation?: number
+	align?: number
+	justify?: number
 }
 
 type AnnotationSave = {
@@ -49,6 +57,8 @@ export class AnnotationText extends RectangleComponent {
 	public inkWidth = 0
 	/** Box height fitted to this string. The width is shared with the other field. */
 	public frameHeight = 16
+	/** The user picked Align or Justify, so placement must not replace it. */
+	public alignmentChosen = false
 	private measuring = false
 	private leader: SVG.Line | null = null
 	private dropping = false
@@ -81,6 +91,9 @@ export class AnnotationText extends RectangleComponent {
 			.hide()
 		this.leader.node.style.pointerEvents = "none"
 		this.draggable(MainController.instance.mode === Modes.DRAG_PAN)
+		this.watchTextAlignment(() => {
+			this.alignmentChosen = true
+		})
 		this.update()
 		this.updateTheme()
 		this.componentVisualization.show()
@@ -149,25 +162,49 @@ export class AnnotationText extends RectangleComponent {
 		this.update()
 	}
 
-	/** Put the glyphs in the box: centered on a horizontal part, against the body on a vertical one. */
+	/** Line the glyphs up with the Align and Justify controls. */
 	public alignInk() {
 		if (!this.textSVG || !this.bbox) return
 		const ink = glyphBox(this)
 		if (!ink) return
-		const box = this.bbox
-		const host = this.annotationHost
-		const vertical = !!host && isVertical(host)
-		let dx = box.cx - ink.cx
-		const dy = box.cy - ink.cy
-		if (vertical && host) {
-			const body = layoutBody(host)
-			const pad = 3
-			dx = this.position.x >= body.cx ? box.x + pad - ink.x : box.x2 - pad - ink.x2
-		}
+		const place = this.textPlacement()
+		const align =
+			place.align === TextAlign.RIGHT ? "right"
+			: place.align === TextAlign.LEFT || place.align === TextAlign.JUSTIFY ? "left"
+			: "center"
+		const justify =
+			place.justify === TextJustify.START ? "top"
+			: place.justify === TextJustify.END ? "bottom"
+			: "center"
+		const { dx, dy } = annotationInkShift(align, justify, this.bbox, ink)
 		if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return
 		const matrix = this.textSVG.matrixify()
 		matrix.translateO(dx, dy)
 		this.textSVG.transform(matrix)
+	}
+
+	/** Align or Justify from the selection buttons. `mode` is -1, 0, or 1. */
+	public alignGlyphsTo(horizontal: boolean, mode: number) {
+		this.alignmentChosen = true
+		if (horizontal) {
+			this.setHorizontalTextAlign(
+				mode < 0 ? TextAlign.LEFT
+				: mode > 0 ? TextAlign.RIGHT
+				: TextAlign.CENTER
+			)
+		} else {
+			this.setVerticalTextAlign(
+				mode < 0 ? TextJustify.START
+				: mode > 0 ? TextJustify.END
+				: TextJustify.CENTER
+			)
+		}
+	}
+
+	/** A vertical part starts with the text against the body. A chosen alignment is left alone. */
+	public pinToSymbolSide(side: 1 | -1) {
+		if (this.alignmentChosen) return
+		this.setHorizontalTextAlign(side > 0 ? TextAlign.LEFT : TextAlign.RIGHT)
 	}
 
 	public showLeader() {
@@ -328,8 +365,18 @@ function settleAnnotations(
 ) {
 	const at = placeAnnotations(host, label, value, occupied)
 	// A field the user has dragged stays where they put it. An automatic one joins the pair.
-	if (label !== hold) moveAnnotation(label, at.label)
-	if (value !== hold) moveAnnotation(value, at.value)
+	placeField(label, at.label, label === hold)
+	placeField(value, at.value, value === hold)
+}
+
+function placeField(box: AnnotationText | null, at: { x: number; y: number } | undefined, hold: boolean) {
+	if (!box || !at || hold) return
+	if (isVertical(box.annotationHost)) {
+		const body = layoutBody(box.annotationHost)
+		box.pinToSymbolSide(at.x >= body.cx ? 1 : -1)
+	}
+	moveAnnotation(box, at)
+	box.update()
 }
 
 function obstacles(components: CircuitComponent[], skip?: AnnotationText, ignoreHost?: CircuitComponent): Obstacle[] {
@@ -508,12 +555,15 @@ function install(host: CircuitComponent) {
 			const record: AnnotationSave = {}
 			const writeRole = (role: AnnotationRole, box: AnnotationText | null) => {
 				if (!box || !box.textContent) return
+				const place = box.textPlacement()
 				record[role] = {
 					text: box.textContent,
 					rotation: box.rotationDeg || undefined,
 					dx: +(box.position.x - host.position.x).toFixed(3),
 					dy: +(box.position.y - host.position.y).toFixed(3),
 					auto: box.automatic || undefined,
+					align: place.align === TextAlign.CENTER ? undefined : place.align,
+					justify: place.justify === TextJustify.CENTER ? undefined : place.justify,
 				}
 			}
 			writeRole("label", labelBox)
@@ -534,8 +584,20 @@ function install(host: CircuitComponent) {
 				property.value = saved.text
 				syncing = false
 				ensure(role, saved.text, at)
-				boxFor(role).automatic = saved.auto ?? !at
-				if (saved.rotation) boxFor(role).rotate(saved.rotation)
+				const box = boxFor(role)
+				box.automatic = saved.auto ?? !at
+				if (saved.align != null) {
+					box.setHorizontalTextAlign(saved.align)
+					box.alignmentChosen = true
+				} else if (isVertical(host)) {
+					box.pinToSymbolSide(box.position.x >= layoutBody(host).cx ? 1 : -1)
+				}
+				if (saved.justify != null) {
+					box.setVerticalTextAlign(saved.justify)
+					box.alignmentChosen = true
+				}
+				box.update()
+				if (saved.rotation) box.rotate(saved.rotation)
 			}
 			restore("label", record.label)
 			restore("value", record.value)

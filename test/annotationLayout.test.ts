@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { annotationFrameWidth, annotationLayout } from "../src/scripts/utils/annotationLayout.ts"
+import { annotationFrameWidth, annotationInkShift, annotationLayout } from "../src/scripts/utils/annotationLayout.ts"
 
 const step = 96 / 2.54 / 8
 const body = { x: 0, y: -8, x2: 36, y2: 8, cx: 18, cy: 0 }
@@ -44,6 +44,21 @@ test("A label and a value share a width whose edges sit on the snap grid", () =>
 	assert.ok(longer > label)
 	assert.ok(onGrid(longer / 2))
 	assert.equal(annotationFrameWidth(longer - 6, step), longer)
+})
+
+test("Left, center, and right alignment share one edge or the midpoint", () => {
+	const box = { x: 0, y: 0, x2: 40, y2: 20, cx: 20, cy: 10 }
+	const short = { x: 12, y: 4, x2: 22, y2: 14, cx: 17, cy: 9 }
+	const long = { x: 6, y: 2, x2: 34, y2: 16, cx: 20, cy: 9 }
+	const leftShort = annotationInkShift("left", "center", box, short)
+	const leftLong = annotationInkShift("left", "center", box, long)
+	assert.equal(short.x + leftShort.dx, 3)
+	assert.equal(long.x + leftLong.dx, 3)
+	const rightShort = annotationInkShift("right", "center", box, short)
+	assert.equal(short.x2 + rightShort.dx, 37)
+	const centered = annotationInkShift("center", "top", box, short)
+	assert.equal(short.cx + centered.dx, box.cx)
+	assert.equal(short.y + centered.dy, 3)
 })
 
 test("A lone value stays centered on the free axis", () => {

@@ -14,6 +14,27 @@ export function annotationFrameWidth(inkWidth: number, step: number): number {
 	return Math.ceil((raw - 1e-6) / quantum) * quantum
 }
 
+export type AnnotationInkBox = { x: number; y: number; x2: number; y2: number; cx: number; cy: number }
+
+/** Shift already-drawn glyphs so they sit on the alignment the user chose. */
+export function annotationInkShift(
+	align: "left" | "center" | "right",
+	justify: "top" | "center" | "bottom",
+	box: AnnotationInkBox,
+	ink: AnnotationInkBox,
+	pad = 3
+): { dx: number; dy: number } {
+	const dx =
+		align === "left" ? box.x + pad - ink.x
+		: align === "right" ? box.x2 - pad - ink.x2
+		: box.cx - ink.cx
+	const dy =
+		justify === "top" ? box.y + pad - ink.y
+		: justify === "bottom" ? box.y2 - pad - ink.y2
+		: box.cy - ink.cy
+	return { dx, dy }
+}
+
 /**
  * Where an automatic label and value sit relative to a symbol body.
  * Horizontal parts keep both centered on the body, the label above and the value below.

@@ -362,6 +362,28 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 		return new SVG.Number(defaultFontPt, "pt")
 	}
 
+	public textPlacement(): { align: TextAlign; justify: TextJustify } {
+		return {
+			align: this.textAreaAlign.value?.numberID ?? TextAlign.CENTER,
+			justify: this.textAreaJustify.value?.numberID ?? TextJustify.CENTER,
+		}
+	}
+
+	public setHorizontalTextAlign(align: TextAlign) {
+		const option = this.textAreaAlign.options.find((item) => item.numberID === align)
+		if (option) this.textAreaAlign.value = option
+	}
+
+	public setVerticalTextAlign(justify: TextJustify) {
+		const option = this.textAreaJustify.options.find((item) => item.numberID === justify)
+		if (option) this.textAreaJustify.value = option
+	}
+
+	protected watchTextAlignment(listener: () => void) {
+		this.textAreaAlign.addChangeListener(() => listener())
+		this.textAreaJustify.addChangeListener(() => listener())
+	}
+
 	public getTransformMatrix(): SVG.Matrix {
 		return new SVG.Matrix({
 			scaleX: this.scaleState.x,

@@ -617,6 +617,7 @@ export class SelectionController {
 			referencePosition = selectionCenter.add(halfSelectionSize.mul(direction).mul(mode))
 		}
 		for (const element of this.currentlySelectedComponents) {
+			if (element instanceof AnnotationText) element.alignGlyphsTo(horizontal, mode)
 			let elementBBox = element.bbox
 			let elementHalfSize = new SVG.Point(elementBBox.w / 2, elementBBox.h / 2)
 			let elementReferencePoint = new SVG.Point(elementBBox.cx, elementBBox.cy).add(
