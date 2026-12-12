@@ -2,6 +2,7 @@ import * as SVG from "@svgdotjs/svg.js"
 import "@svgdotjs/svg.panzoom.js"
 import {
 	SnapController,
+	refreshAnnotations,
 	Undo,
 	CircuitComponent,
 	MainController,
@@ -478,8 +479,10 @@ export class CanvasController {
 	 * @param {int} majorSubdivisions how many minor grid lines are drawn per major grid line (>=1)
 	 */
 	public changeGrid(majorSizecm: number, majorSubdivisions: number) {
+		const changed = this.majorGridSizecm !== majorSizecm || this.majorGridSubdivisions !== majorSubdivisions
 		this.majorGridSubdivisions = majorSubdivisions
 		this.majorGridSizecm = majorSizecm
+		if (changed && MainController.instance.circuitComponents.length) refreshAnnotations()
 		let minorGridDistance = majorSizecm / majorSubdivisions
 		const snapDistanceNum = new SVG.Number(minorGridDistance, "cm").toString()
 		const snapDistancePx = new SVG.Number(minorGridDistance, "cm").convertToUnit("px").value

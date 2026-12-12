@@ -973,7 +973,7 @@ export class WireComponent extends Strokable(PathComponent) {
 		return false
 	}
 
-	private pointsFromCornerPoints() {
+	public pointsFromCornerPoints() {
 		return this.drawnPointsWithSegments().points
 	}
 

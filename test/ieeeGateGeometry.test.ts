@@ -50,7 +50,7 @@ test("two-input AND has symmetric grid-aligned pins and ±2g leads", () => {
 			["out", ieeeGatePinX, 0],
 		]
 	)
-	assert.match(layout.svg, /M-11\.8110236220 -14\.1732283465A23\.6220472441 14\.1732283465/)
+	assert.match(layout.svg, /M-11\.8110236220 -14\.1732283465H-2\.3622047244A14\.1732283465 14\.1732283465/)
 	assert.doesNotMatch(layout.svg, /stroke-width=/, "Gate artwork inherits the placement stroke")
 	assert.ok(!layout.svg.includes("data-schmitt"))
 })
@@ -64,7 +64,7 @@ test("OR-family shields remain curved and inputs reach the outer edge", () => {
 			assert.ok(d)
 			const values = [...d.matchAll(/-?[\d.]+/g)].map(Number)
 			const [x0, y0, x1, y1, x2, y2, x3, y3] = values
-			// A quarter-ellipse has nonzero curvature throughout, even for tall gates.
+			// The upper edge has nonzero curvature throughout, even for tall gates.
 			for (const t of [0, 0.25, 0.5, 0.75, 1]) {
 				const dx = 3 * ((1 - t) ** 2 * (x1 - x0) + 2 * (1 - t) * t * (x2 - x1) + t * t * (x3 - x2))
 				const dy = 3 * ((1 - t) ** 2 * (y1 - y0) + 2 * (1 - t) * t * (y2 - y1) + t * t * (y3 - y2))

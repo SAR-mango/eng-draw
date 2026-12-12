@@ -99,7 +99,7 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 				return {
 					type: "group",
 					components: [
-						makeWire([makePoint(-span, 0), makePoint(gateBarX, 0)], [WireDirection.Straight]),
+						makeWire([makePoint(-span / 2, 0), makePoint(gateBarX, 0)], [WireDirection.Straight]),
 						makeWire([makePoint(gateBarX, -armY), makePoint(gateBarX, armY)], [WireDirection.Straight]),
 						makeWire([makePoint(channelX, -armY), makePoint(channelX, armY)], [WireDirection.Straight]),
 						makeWire(

@@ -1,6 +1,9 @@
 import * as SVG from "@svgdotjs/svg.js"
 import {
 	BooleanProperty,
+	WireComponent,
+	GroupComponent,
+	wireArrowTarget,
 	CanvasController,
 	ChoiceEntry,
 	ChoiceProperty,
@@ -435,7 +438,30 @@ export class NodeSymbolComponent extends NodeComponent {
 		return closest
 	}
 
+	private arrowReversed = false
+
+	public currentArrowTarget(pos: SVG.Point) {
+		if (this.referenceSymbol.tikzName !== "current arrow") return
+		const wires = GroupComponent.leaves(MainController.instance.circuitComponents)
+			.filter((component): component is WireComponent => component instanceof WireComponent)
+			.map((wire) => wire.pointsFromCornerPoints())
+		return wireArrowTarget(pos, wires, gridStep)
+	}
+
+	public placeRotate(angleDeg: number) {
+		if (this.currentArrowTarget(this.position)) {
+			this.arrowReversed = !this.arrowReversed
+			this.rotate(180)
+		} else super.placeRotate(angleDeg)
+	}
+
 	public placeMove(pos: SVG.Point) {
+		const arrow = this.currentArrowTarget(pos)
+		if (arrow) {
+			this.rotationDeg = arrow.angle + (this.arrowReversed ? 180 : 0)
+			this.simplifyRotationAngle()
+			return this.moveTo(new SVG.Point(arrow.x, arrow.y))
+		}
 		const target = this.bubbleTarget(pos)
 		if (!target) return super.placeMove(pos)
 		this.moveTo(target.pin)
@@ -450,6 +476,10 @@ export class NodeSymbolComponent extends NodeComponent {
 	}
 
 	public placeStep(pos: SVG.Point): boolean {
+		if (this.referenceSymbol.tikzName === "current arrow") {
+			this.placeMove(pos)
+			return true
+		}
 		if (this.referenceSymbol.tikzName === "inversion bubble") {
 			const target = this.bubbleTarget(pos)
 			if (!target) return false
@@ -696,6 +726,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
+		this.annotations?.follow()
 		this.updateTheme()
 	}
 

@@ -120,8 +120,8 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 		this.textAreaProperty.value = value
 	}
 
-	public onTextChange(listener: (value: string) => void) {
-		this.textAreaProperty.addChangeListener((ev) => listener(ev.value ?? ""))
+	public onTextCommit(listener: (value: string) => void) {
+		this.textAreaProperty.onCommit = listener
 	}
 	private textAreaPlaceHolder: BooleanProperty
 	private textAreaHyphenation: BooleanProperty
@@ -129,9 +129,9 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 	private textAreaJustify: RadioButtonProperty<TextAlignOption>
 	private textFontFamily: ChoiceProperty<DrawingFont>
 	private textFontSize: SliderProperty
-	private textInnerSep: SliderProperty
+	protected textInnerSep: SliderProperty
 	private textColor: ColorProperty
-	private textSVG: SVG.G
+	protected textSVG: SVG.G
 
 	protected createAsText: boolean
 	private useHyphenation: boolean

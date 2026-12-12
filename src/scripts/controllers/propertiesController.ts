@@ -101,7 +101,17 @@ export class PropertyController {
 	public syncCircuitAnnotation() {
 		const section = document.getElementById("annotationSettings")
 		if (!section) return
-		const show = drawingHasAnnotationTargets(MainController.instance.circuitComponents)
+		const { annotationMode, circuitComponents } = MainController.instance
+		const show = !!annotationMode || drawingHasAnnotationTargets(circuitComponents)
+		const active =
+			annotationMode === "rows" ? "annotateRows"
+			: annotationMode === "columns" ? "annotateColumns"
+			: "annotateOff"
+		for (const id of ["annotateRows", "annotateColumns", "annotateOff"]) {
+			const button = document.getElementById(id)
+			button?.classList.toggle("active", id === active)
+			button?.setAttribute("aria-pressed", String(id === active))
+		}
 		section.classList.toggle("d-none", !show)
 	}
 

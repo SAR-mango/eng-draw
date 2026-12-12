@@ -106,11 +106,8 @@
 							aria-controls="componentMenuList"
 							aria-label="Component menu (A)"
 							><svg viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M10 6v12" />
-								<path d="M4 12h6" />
-								<path d="M10 8 19 4" />
-								<path d="M10 16 16.2 19.2" />
-								<path d="M13.6 17.4 16.2 19.2 13.4 20.6" /></svg
+								<path d="M2 12H9 M9 4V20 M9 9L19 4V1.5 M9 15L19 20V22.5" />
+								<path class="solid" d="M18.8 19.9L13 19.5 15.2 15.1Z" /></svg
 						></a>
 						<ul class="dropdown-menu" id="componentMenuList"></ul>
 					</div>
@@ -794,11 +791,11 @@
 								</tr>
 								<tr>
 									<td>M</td>
-									<td>Move the selection with the pointer; click or press Esc to drop it</td>
+									<td>Move the selection or hovered object. Click to place it, or press Esc to restore it</td>
 								</tr>
 								<tr>
 									<td>Esc or right-click</td>
-									<td>Stop placing the same object, cancel a paste not yet placed, and return to selecting</td>
+									<td>Cancel placement, a move, or a paste and return to selecting</td>
 								</tr>
 								<tr>
 									<td>Delete/Backspace</td>
@@ -843,6 +840,10 @@
 									<th colspan="2" scope="rowgroup">Edit</th>
 								</tr>
 								<tr>
+									<td>C</td>
+									<td>Copy the selection or hovered object and start pasting</td>
+								</tr>
+								<tr>
 									<td>Ctrl/⌘+C</td>
 									<td>Copy</td>
 								</tr>
@@ -868,7 +869,7 @@
 								</tr>
 								<tr>
 									<td>R</td>
-									<td>Rotate counterclockwise</td>
+									<td>Rotate the selection or hovered object 90° counterclockwise</td>
 								</tr>
 								<tr>
 									<td>Shift+R</td>

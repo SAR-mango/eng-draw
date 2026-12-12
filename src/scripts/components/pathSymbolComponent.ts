@@ -735,6 +735,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
+		this.annotations?.follow()
 		this.updateTheme()
 	}
 

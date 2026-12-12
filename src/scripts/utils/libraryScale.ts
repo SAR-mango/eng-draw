@@ -10,6 +10,8 @@ export function librarySymbolScale(tikzName: string): number {
 	if (
 		tikzName === "circ" ||
 		tikzName === "ocirc" ||
+		tikzName === "current arrow" ||
+		tikzName === "jump crossing" ||
 		tikzName === "summing junction" ||
 		tikzName === "multiplying junction"
 	)

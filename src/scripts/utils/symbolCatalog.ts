@@ -55,7 +55,7 @@ const sourceNames = new Set([
 	"battery",
 ])
 const supplyNames = new Set(["sground", "tlground", "vcc", "supply-up-flat"])
-const wiringNames = new Set(["ocirc", "jump crossing", "ammeter", "voltmeter"])
+const wiringNames = new Set(["ocirc", "current arrow", "jump crossing", "ammeter", "voltmeter"])
 
 export const pickerGroupOrder = ["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"] as const
 export type PickerGroupName = (typeof pickerGroupOrder)[number]
@@ -95,6 +95,7 @@ const tikzOrder = [
 	"ammeter",
 	"voltmeter",
 	"ocirc",
+	"current arrow",
 	"jump crossing",
 	"normal open switch",
 	"spdt",
@@ -107,7 +108,7 @@ const tikzOrder = [
 export function symbolInPicker(symbol: CatalogSymbol): boolean {
 	if (symbol.groupName === "Amplifiers") return ["op amp", "buffer"].includes(symbol.tikzName)
 	if (symbol.groupName === "Instruments") return ["ammeter", "voltmeter"].includes(symbol.tikzName)
-	if (symbol.groupName === "Wiring") return ["ocirc", "jump crossing"].includes(symbol.tikzName)
+	if (symbol.groupName === "Wiring") return ["ocirc", "current arrow", "jump crossing"].includes(symbol.tikzName)
 	if (symbol.groupName === "Grounds and supply voltages") return supplyNames.has(symbol.tikzName)
 	if (/european/i.test(`${symbol.tikzName} ${symbol.displayName}`)) return false
 	if (symbol.groupName === "Miscellaneous" || symbol.componentClass === "misc") return false

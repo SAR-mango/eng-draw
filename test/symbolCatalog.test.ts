@@ -189,7 +189,7 @@ test("grounds and supplies are signal, earth, and two supply markers", () => {
 test("meter, wiring and switch choices merge into Sources, wiring, and switches", () => {
 	for (const [group, names] of [
 		["Instruments", ["ammeter", "voltmeter"]],
-		["Wiring", ["ocirc", "jump crossing"]],
+		["Wiring", ["ocirc", "current arrow", "jump crossing"]],
 		["Switches, buttons and jumpers", ["normal open switch", "spdt"]],
 	] as const)
 		for (const name of names) {

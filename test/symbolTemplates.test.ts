@@ -70,7 +70,7 @@ test("BJT uses 0.4 pt strokes and bent collector/emitter leads", () => {
 		assert.ok(arrows[0].points.every((point) => point.y < 0))
 	}
 	for (const name of ["nmos", "pmos"]) {
-		assert.deepEqual(symbolTemplate(name)!.components[0].points[0], { x: -g, y: 0 })
+		assert.deepEqual(symbolTemplate(name)!.components[0].points[0], { x: -g / 2, y: 0 })
 		const points = symbolTemplate(name)!.components.flatMap((wire) => wire.points)
 		assert.ok(points.some((p) => p.x === g && p.y === -g) && points.some((p) => p.x === g && p.y === g))
 	}
@@ -101,4 +101,5 @@ test("placed signal and earth grounds match the supply bar width", () => {
 	const bars = [...earth.matchAll(/M(-?[\d.]+) [\d.]+H([\d.]+)/g)].map((match) => Number(match[2]) - Number(match[1]))
 	assert.equal(bars.length, 3)
 	assert.ok(bars[0] > bars[1] && bars[1] > bars[2])
+	assert.ok(bars[2] < bars[0] / 6)
 })

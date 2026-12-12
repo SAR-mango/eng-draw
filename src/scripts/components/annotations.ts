@@ -1,29 +1,29 @@
 import * as SVG from "@svgdotjs/svg.js"
 import { CanvasController } from "../controllers/canvasController"
-import { MainController } from "../controllers/mainController"
-import { SelectionController } from "../controllers/selectionController"
+import { MainController, Modes } from "../controllers/mainController"
 import { Undo } from "../controllers/undoController"
 import { PropertyCategories } from "../controllers/propertiesController"
 import { SectionHeaderProperty } from "../properties/sectionHeaderProperty"
 import { TextAreaProperty } from "../properties/textAreaProperty"
 import { annotationPrefix, formatSiunitx, readingOrder } from "../utils/designators"
-import { gridStep } from "../utils/rfGeometry"
+import { lineRectIntersection } from "../utils/selectionHelper"
 import { defaultStroke } from "../utils/utils"
 import { setAnnotationInstaller, type AnnotationRole } from "./annotationHooks"
 import { CircuitComponent } from "./circuitComponent"
+import { WireComponent } from "./wireComponent"
+import { GroupComponent } from "./groupComponent"
 import { RectangleComponent } from "./rectangleComponent"
 
 type SymbolHost = CircuitComponent & {
 	referenceSymbol?: { tikzName: string }
-	displayName: string
-	position: SVG.Point
-	_annotation?: HostApi
 }
 
 type SavedAnnotation = {
 	text?: string
 	dx?: number
 	dy?: number
+	auto?: boolean
+	rotation?: number
 }
 
 type AnnotationSave = {
@@ -31,21 +31,30 @@ type AnnotationSave = {
 	value?: SavedAnnotation
 }
 
-const gap = gridStep * 0.35
+export function annotationStep() {
+	const canvas = CanvasController.instance
+	return ((96 / 2.54) * canvas.majorGridSizecm) / (2 * canvas.majorGridSubdivisions)
+}
+
+export function snapAnnotation(point: SVG.Point) {
+	const step = annotationStep()
+	return new SVG.Point(Math.round(point.x / step) * step, Math.round(point.y / step) * step)
+}
 
 export class AnnotationText extends RectangleComponent {
-	public readonly annotationRole: AnnotationRole
-	public readonly annotationHost: CircuitComponent
+	public automatic = true
 	private leader: SVG.Line | null = null
 	private dropping = false
 
 	public constructor(host: CircuitComponent, role: AnnotationRole) {
 		super(true)
 		this.annotationRole = role
+		this.visualization.attr("data-annotation", role)
 		this.annotationHost = host
 		this.displayName = role === "label" ? "Label" : "Value"
 		this.finishedPlacing = true
-		this.size = new SVG.Point(36, 18)
+		this.textInnerSep.value = new SVG.Number(0, "pt")
+		this.size = new SVG.Point(24, 16)
 		this.referencePosition = this.size.div(2)
 		// A fresh SVG rect paints black until a fill is written. No fill, and no stroke, until the user sets one.
 		// Opacity stays at 1 so choosing a color actually shows; a 0% opacity never reached updateTheme and left the black rect.
@@ -63,26 +72,48 @@ export class AnnotationText extends RectangleComponent {
 			})
 			.fill("none")
 			.hide()
-		const self = this
-		;(this as unknown as { _annotation: HostApi })._annotation = {
-			strip() {},
-			shift() {},
-			write() {},
-			read() {},
-			setText() {},
-			detach() {},
-			showLeader() {
-				self.showLeader()
-			},
-			hideLeader() {
-				self.hideLeader()
-			},
-		}
 		this.leader.node.style.pointerEvents = "none"
-		this.draggable(true)
+		this.draggable(MainController.instance.mode === Modes.DRAG_PAN)
 		this.update()
 		this.updateTheme()
 		this.componentVisualization.show()
+	}
+
+	// Labels have one center on the fine grid. Their corners are not electrical terminals.
+	public recalculateSnappingPoints() {
+		this.snappingPoints = []
+	}
+	public resizable() {}
+	public connectionOutlines() {
+		return []
+	}
+	public connectionTouchPoints() {
+		return []
+	}
+	public connectedNodeAnchors() {
+		return []
+	}
+	public prepareConnectedNodeDrag() {
+		return null
+	}
+
+	public moveTo(point: SVG.Point) {
+		this.automatic = false
+		super.moveTo(point)
+	}
+
+	public followTo(point: SVG.Point) {
+		if (!this.position.eq(point, 1e-6)) super.moveTo(point)
+	}
+
+	public fitText() {
+		// Measure without wrapping first so a long value remains on a single baseline.
+		this.size = new SVG.Point(4096, 20)
+		this.update()
+		const bounds = this.textSVG.bbox()
+		this.size = new SVG.Point(Math.max(14, Math.ceil(bounds.w) + 6), Math.max(16, Math.ceil(bounds.h) + 3))
+		this.referencePosition = this.size.div(2)
+		this.update()
 	}
 
 	public showLeader() {
@@ -99,56 +130,90 @@ export class AnnotationText extends RectangleComponent {
 		this.leader?.remove()
 		if (!this.dropping) {
 			this.dropping = true
-			const api = (this.annotationHost as SymbolHost & { _annotation?: HostApi })._annotation
-			api?.detach(this.annotationRole)
+			this.annotationHost.annotations?.detach(this.annotationRole)
 		}
 		super.remove()
 	}
 }
 
-type HostApi = {
-	strip: () => void
-	shift: (dx: number, dy: number) => void
-	write: (save: object) => void
-	read: (save: object) => void
-	showLeader?: () => void
-	hideLeader?: () => void
-	setText: (role: AnnotationRole, text: string) => void
-	detach: (role: AnnotationRole) => void
+function symbolName(host: SymbolHost) {
+	return host.templateName ?? host.referenceSymbol?.tikzName ?? ""
 }
 
-function worldTop(host: CircuitComponent): { cx: number; top: number; bottom: number } | null {
-	const node = host.componentVisualization?.node as SVGGraphicsElement | undefined
-	const canvas = CanvasController.instance?.canvas?.node
-	if (!node?.getBBox || !canvas?.getScreenCTM) return null
-	let box: DOMRect
-	try {
-		box = node.getBBox()
-	} catch {
-		return null
+function bodyBox(host: CircuitComponent) {
+	const node = host.componentVisualization?.node as SVGGraphicsElement
+	if (!node?.getScreenCTM()) return host.bbox
+	const canvas = CanvasController.instance.canvas.node
+	const matrix = canvas.getScreenCTM().inverse().multiply(node.getScreenCTM())
+	const { x, y, width, height } = node.getBBox()
+	return new SVG.Box(x, y, width, height).transform(new SVG.Matrix(matrix))
+}
+
+type Obstacle = SVG.Box | [[number, number], [number, number]]
+
+function defaultPosition(box: AnnotationText, occupied: Obstacle[]) {
+	const host = box.annotationHost
+	const body = bodyBox(host) ?? new SVG.Box(host.position.x, host.position.y, 0, 0)
+	const step = annotationStep()
+	const gap = 3
+	const width = box.bbox.w
+	const height = box.bbox.h
+	const sign = box.annotationRole === "label" ? -1 : 1
+	const side = body.h > body.w * 1.2 || !!host.templateName
+	const up = (n: number) => Math.ceil(n / step) * step
+	const down = (n: number) => Math.floor(n / step) * step
+	const above = down(body.y - gap - height / 2)
+	const below = up(body.y2 + gap + height / 2)
+	const right = up(body.x2 + gap + width / 2)
+	const left = down(body.x - gap - width / 2)
+	const stack = body.cy + sign * up(height / 2 + 1)
+	const candidates = [
+		new SVG.Point(body.cx, sign < 0 ? above : below),
+		new SVG.Point(body.cx, sign < 0 ? below : above),
+		new SVG.Point(right, stack),
+		new SVG.Point(left, stack),
+	]
+	// Prefer a stacked pair beside vertical parts and above/below horizontal parts.
+	// If an adjacent wire or label is in the way, try the other faces, then step outward.
+	for (let ring = 0; ring < 7; ring++) {
+		for (const index of side ? [2, 3, 0, 1] : [0, 1, 2, 3]) {
+			const pt = snapAnnotation(candidates[index])
+			const area = new SVG.Box(pt.x - width / 2 - 1, pt.y - height / 2 - 1, width + 2, height + 2)
+			if (
+				!occupied.some((other) =>
+					Array.isArray(other) ?
+						lineRectIntersection(other, area)
+					:	area.x < other.x2 && area.x2 > other.x && area.y < other.y2 && area.y2 > other.y
+				)
+			)
+				return pt
+			if (index < 2) candidates[index].y += Math.sign(pt.y - body.cy) * step
+			else candidates[index].x += Math.sign(pt.x - body.cx) * step
+		}
 	}
-	if (!box.width && !box.height) return null
-	const matrix = canvas.getScreenCTM()?.inverse().multiply(node.getScreenCTM())
-	if (!matrix) return null
-	const corners = [
-		[box.x, box.y],
-		[box.x + box.width, box.y],
-		[box.x, box.y + box.height],
-		[box.x + box.width, box.y + box.height],
-	].map(([x, y]) => new DOMPoint(x, y).matrixTransform(matrix))
-	const ys = corners.map((point) => point.y)
-	const xs = corners.map((point) => point.x)
-	return {
-		cx: (Math.min(...xs) + Math.max(...xs)) / 2,
-		top: Math.min(...ys),
-		bottom: Math.max(...ys),
-	}
+	return snapAnnotation(new SVG.Point(body.cx, sign < 0 ? above : below))
+}
+
+function obstacles(components: CircuitComponent[]): Obstacle[] {
+	return components.flatMap((component): Obstacle[] => {
+		if (component instanceof GroupComponent && !component.templateName)
+			return obstacles(component.groupedComponents)
+		if (!component.bbox || (component instanceof AnnotationText && component.automatic)) return []
+		if (component instanceof WireComponent) {
+			const points = component.pointsFromCornerPoints()
+			return points.slice(1).map((p, i) => [
+				[points[i].x, points[i].y],
+				[p.x, p.y],
+			])
+		}
+		return [component.bbox]
+	})
 }
 
 function install(host: CircuitComponent) {
-	const symbolHost = host as SymbolHost & { _annotation?: HostApi }
-	if (symbolHost._annotation) return
-	if (!annotationPrefix(symbolHost.referenceSymbol?.tikzName ?? "")) return
+	if (host.annotations) return
+	if (!annotationPrefix(symbolName(host)) && symbolName(host) !== "current arrow") return
+	let previous = host.position.clone()
 	let labelBox: AnnotationText | null = null
 	let valueBox: AnnotationText | null = null
 	let syncing = false
@@ -165,30 +230,20 @@ function install(host: CircuitComponent) {
 		else valueBox = box
 	}
 
-	const placeDefault = (role: AnnotationRole) => {
-		const bounds = worldTop(host)
-		if (!bounds) {
-			const y = host.position.y + (role === "label" ? -gridStep : gridStep)
-			return new SVG.Point(host.position.x, y)
-		}
-		const y = role === "label" ? bounds.top - gap - 9 : bounds.bottom + gap + 9
-		return new SVG.Point(bounds.cx, y)
-	}
-
 	const ensure = (role: AnnotationRole, text: string, at?: SVG.Point) => {
 		let box = boxFor(role)
 		if (!text) {
 			if (box) {
 				setBox(role, null)
-				box.remove()
+				MainController.instance.removeComponent(box)
 			}
 			return
 		}
 		if (!box) {
 			box = new AnnotationText(host, role)
 			setBox(role, box)
-			box.moveTo(at ?? placeDefault(role))
-			box.onTextChange((value) => {
+			previous = host.position.clone()
+			box.onTextCommit((value) => {
 				if (syncing) return
 				const next = role === "value" ? (formatSiunitx(value) ?? value) : value
 				syncing = true
@@ -197,20 +252,23 @@ function install(host: CircuitComponent) {
 				property.value = next
 				syncing = false
 				if (!next) ensure(role, "")
+				else box.fitText()
 			})
-		} else if (at) {
-			box.moveTo(at)
 		}
 		if (box.textContent !== text) {
 			syncing = true
 			box.setTextContent(text)
+			box.fitText()
 			syncing = false
+			if (!at && box.automatic)
+				box.followTo(defaultPosition(box, obstacles(MainController.instance.circuitComponents)))
 		}
-		box.update()
+		if (at) box.followTo(at)
 	}
 
 	const setText = (role: AnnotationRole, text: string) => {
 		const property = role === "label" ? labelProperty : valueProperty
+		if (property.value === text && boxFor(role)?.textContent === text) return
 		syncing = true
 		property.value = text
 		syncing = false
@@ -225,15 +283,10 @@ function install(host: CircuitComponent) {
 		if (syncing) return
 		const formatted = formatSiunitx(ev.value ?? "")
 		const text = formatted ?? ev.value ?? ""
-		if (formatted && formatted !== ev.value) {
-			syncing = true
-			valueProperty.value = formatted
-			syncing = false
-		}
 		ensure("value", text)
 	})
 
-	symbolHost._annotation = {
+	host.annotations = {
 		strip() {
 			const list = host.properties.get(PropertyCategories.info) ?? []
 			host.properties.set(
@@ -242,27 +295,27 @@ function install(host: CircuitComponent) {
 					(property) => property !== header && property !== labelProperty && property !== valueProperty
 				)
 			)
-			labelBox?.remove()
-			valueBox?.remove()
+			if (labelBox) MainController.instance.removeComponent(labelBox)
+			if (valueBox) MainController.instance.removeComponent(valueBox)
 			labelBox = null
 			valueBox = null
 		},
-		shift(dx, dy) {
-			const selected = SelectionController.instance.currentlySelectedComponents
-			const delta = new SVG.Point(dx, dy)
-			for (const box of [labelBox, valueBox]) {
-				if (!box || selected.includes(box)) continue
-				box.moveRel(delta)
-			}
+		follow() {
+			const delta = host.position.sub(previous)
+			previous = host.position.clone()
+			if (!delta.x && !delta.y) return
+			for (const box of [labelBox, valueBox]) if (box) box.followTo(box.position.add(delta))
 		},
-		write(save) {
+		write(save, includeLayout = false) {
 			const record: AnnotationSave = {}
 			const writeRole = (role: AnnotationRole, box: AnnotationText | null) => {
 				if (!box || !box.textContent) return
 				record[role] = {
 					text: box.textContent,
-					dx: box.position.x - host.position.x,
-					dy: box.position.y - host.position.y,
+					rotation: box.rotationDeg || undefined,
+					dx: box.automatic && !includeLayout ? undefined : +(box.position.x - host.position.x).toFixed(3),
+					dy: box.automatic && !includeLayout ? undefined : +(box.position.y - host.position.y).toFixed(3),
+					auto: box.automatic || undefined,
 				}
 			}
 			writeRole("label", labelBox)
@@ -283,6 +336,8 @@ function install(host: CircuitComponent) {
 				property.value = saved.text
 				syncing = false
 				ensure(role, saved.text, at)
+				boxFor(role).automatic = saved.auto ?? !at
+				if (saved.rotation) boxFor(role).rotate(saved.rotation)
 			}
 			restore("label", record.label)
 			restore("value", record.value)
@@ -306,37 +361,53 @@ export function drawingHasAnnotationTargets(components: CircuitComponent[]): boo
 }
 
 function annotatable(components: CircuitComponent[]): SymbolHost[] {
-	return components.filter((component): component is SymbolHost => {
-		const symbol = (component as SymbolHost).referenceSymbol
-		return !!symbol && !!annotationPrefix(symbol.tikzName) && !(component as AnnotationText).annotationRole
+	return components.flatMap((component) => {
+		if (component instanceof GroupComponent && !component.templateName)
+			return annotatable(component.groupedComponents)
+		return component.annotations && annotationPrefix(symbolName(component)) ? [component] : []
 	})
 }
 
-export function annotateSymbols(components: CircuitComponent[], mode: "rows" | "columns") {
-	const symbols = annotatable(components)
-	const ordered = readingOrder(
-		symbols.map((host) => ({ host, x: host.position.x, y: host.position.y })),
-		mode,
-		gridStep * 4
-	)
-	const counts = new Map<string, number>()
-	for (const item of ordered) {
-		const prefix = annotationPrefix(item.host.referenceSymbol?.tikzName ?? "") ?? "X"
-		const index = (counts.get(prefix) ?? 0) + 1
-		counts.set(prefix, index)
-		item.host._annotation?.setText("label", `$${prefix}_{${index}}$`)
+export type AnnotationMode = "rows" | "columns"
+
+export function refreshAnnotations() {
+	const { circuitComponents, annotationMode } = MainController.instance
+	if (annotationMode) {
+		const ordered = readingOrder(
+			annotatable(circuitComponents).map((host) => ({ host, x: host.position.x, y: host.position.y })),
+			annotationMode,
+			annotationStep()
+		)
+		const counts = new Map<string, number>()
+		for (const { host } of ordered) {
+			const prefix = annotationPrefix(symbolName(host))
+			const index = (counts.get(prefix) ?? 0) + 1
+			counts.set(prefix, index)
+			host.annotations.setText("label", "$" + prefix + "_{" + index + "}$")
+		}
 	}
-	Undo.addState()
+	const occupied = obstacles(circuitComponents)
+	// Use the same order on first edit, paste, undo and reload, even if the value was typed first.
+	const boxes = circuitComponents.filter(
+		(item): item is AnnotationText => item instanceof AnnotationText && item.automatic
+	)
+	const order = new Map(circuitComponents.map((item, index) => [item, index]))
+	boxes.sort(
+		(a, b) =>
+			order.get(a.annotationOwner) - order.get(b.annotationOwner) ||
+			a.annotationRole.localeCompare(b.annotationRole)
+	)
+	for (const box of boxes) {
+		box.followTo(defaultPosition(box, occupied))
+		occupied.push(box.bbox)
+	}
 }
 
-/** Remove annotation labels. Values the user typed stay. */
-export function clearAnnotations(components: CircuitComponent[]) {
-	for (const host of annotatable(components)) host._annotation?.setText("label", "")
+export function setAnnotationMode(mode?: AnnotationMode) {
+	const main = MainController.instance
+	main.annotationMode = mode
+	if (!mode) for (const host of annotatable(main.circuitComponents)) host.annotations.setText("label", "")
 	Undo.addState()
 }
 
 setAnnotationInstaller(install)
-
-export function annotateDrawing(mode: "rows" | "columns") {
-	annotateSymbols(MainController.instance.circuitComponents, mode)
-}

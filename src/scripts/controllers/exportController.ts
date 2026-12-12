@@ -134,6 +134,7 @@ export class ExportController {
 	 * (utils/drawingFile.ts), so Load reads the file back. The selection is the same afterwards.
 	 */
 	private buildExportSvgMarkup(screenColors = false, withDrawing = false): { markup: string; bbox: SVG.Box } {
+		MainController.instance.cancelPreview()
 		// Capture editable metadata before changing the selection.
 		const drawingFile =
 			withDrawing ?

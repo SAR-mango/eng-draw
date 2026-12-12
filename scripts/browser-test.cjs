@@ -32,6 +32,7 @@ async function main() {
 	const output = path.resolve(
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: pickerReview ? ".cache/picker-review"
+		: process.argv.includes("--editing") ? ".cache/editing-review"
 		: process.argv.includes("--gates") ? ".cache/gate-review"
 		: ".cache/browser-tests"
 	)
@@ -158,6 +159,7 @@ async function main() {
 		"Ammeter": "Sources, wiring, and switches",
 		"Voltmeter": "Sources, wiring, and switches",
 		"Unconnected terminal": "Sources, wiring, and switches",
+		"Current arrow": "Sources, wiring, and switches",
 		"Jump-over junction": "Sources, wiring, and switches",
 		"Antenna": "RF",
 		"Impedance": "RF",
@@ -194,6 +196,149 @@ async function main() {
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (process.argv.includes("--editing")) {
+			const press = (key) => page.keyboard.press(key)
+			const drawing = async () => (await save()).data.drawing
+			const boxes = page.locator("#canvas [data-annotation]")
+			const label = page.locator('#canvas [data-annotation="label"]')
+			const field = (role) => page.locator('#properties textarea[placeholder="' + role + '"]')
+			const clear = () => page.mouse.click(100, 850)
+			const hover = async (x, y, key) => {
+				await clear()
+				await page.mouse.move(x, y)
+				await press(key)
+			}
+			await pick("Resistor")
+			await page.mouse.click(350, 380)
+			await page.mouse.click(480, 380)
+			await press("Escape")
+			if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
+			await page.mouse.click(415, 380)
+			await field("value").pressSequentially("4.7uF")
+			await clear()
+			await page.locator("#annotateRows").click()
+			const initial = await drawing()
+			assert.equal(initial.components[0].annotation.value.text, "$4.7\\mathrm{\\mu{}F}$")
+			assert.equal(await boxes.count(), 2)
+			await hover(415, 380, "m")
+			await page.mouse.move(650, 610)
+			await press("r")
+			await press("Escape")
+			assert.deepEqual(await drawing(), initial, "Esc restores A and its text")
+			await hover(415, 380, "c")
+			await page.mouse.move(700, 250)
+			await page.mouse.click(700, 250)
+			await press("Escape")
+			const copy = await drawing()
+			assert.equal(copy.components.length, 2)
+			assert.equal(await boxes.count(), 4)
+			assert.deepEqual(
+				copy.components.map((c) => c.annotation.label.text),
+				["$R_{2}$", "$R_{1}$"]
+			)
+			await hover(700, 250, "m")
+			await page.mouse.move(700, 630)
+			await page.mouse.click(700, 630)
+			const moved = await drawing()
+			assert.deepEqual(
+				moved.components.map((c) => c.annotation.label.text),
+				["$R_{1}$", "$R_{2}$"]
+			)
+			await hover(700, 630, "r")
+			const rotated = (await drawing()).components[1].points
+			assert.ok(rotated[0].y > rotated[1].y && rotated[0].x === rotated[1].x, "R rotates CCW")
+			await press("Delete")
+			assert.equal(await boxes.count(), 2)
+			await press("Control+z")
+			assert.equal(await boxes.count(), 4)
+			await press("Control+Shift+z")
+			assert.equal(await boxes.count(), 2)
+			const rect = await label.boundingBox()
+			await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+			await page.mouse.down()
+			await page.mouse.move(463, 290, { steps: 6 })
+			await page.mouse.up()
+			const manual = (await drawing()).components[0]
+			assert.equal(manual.annotation.label.auto, undefined)
+			for (const axis of ["x", "y"]) {
+				const center = (manual.points[0][axis] + manual.points[1][axis]) / 2
+				const cell = (center + manual.annotation.label["d" + axis]) / (96 / 2.54 / 8)
+				assert.ok(Math.abs(cell - Math.round(cell)) < 0.001)
+			}
+			await press("Control+a")
+			await press("c")
+			await page.mouse.click(670, 480)
+			await press("Escape")
+			const pasted = await drawing()
+			assert.equal(pasted.components.length, 2)
+			assert.deepEqual(pasted.components[1].annotation.label, { ...manual.annotation.label, text: "$R_{2}$" })
+			await press("Control+a")
+			await press("Delete")
+			assert.equal(await boxes.count(), 0)
+			await press("w")
+			await page.mouse.click(400, 280)
+			await page.mouse.click(400, 650)
+			await press("Enter")
+			await press("Escape")
+			await pick("Current arrow")
+			await page.mouse.move(403, 460)
+			await page.mouse.click(403, 460)
+			await press("Escape")
+			await field("label").fill("$I_L$")
+			await field("value").fill("20mA")
+			await clear()
+			const arrow = await save()
+			const [wire, mark] = arrow.data.drawing.components
+			assert.equal(mark.id, "current arrow")
+			assert.equal(mark.rotation, -90)
+			assert.equal(mark.position.x, wire.points[0].x)
+			assert.equal(mark.annotation.label.text, "$I_L$")
+			assert.equal(mark.annotation.value.text, "$20\\mathrm{mA}$")
+			await load(arrow.destination)
+			assert.deepEqual(await drawing(), arrow.data.drawing)
+			await pick("NMOS")
+			await page.mouse.click(775, 310)
+			await press("Escape")
+			await field("value").fill("MOS")
+			await field("value").blur()
+			await press("r")
+			await press("c")
+			await page.mouse.click(720, 540)
+			await page.mouse.click(720, 715)
+			await press("Escape")
+			const transistors = await save()
+			const groups = transistors.data.drawing.components.slice(2)
+			assert.deepEqual(
+				groups.map((g) => g.annotation.label.text),
+				["$Q_{1}$", "$Q_{2}$", "$Q_{3}$"]
+			)
+			assert.equal(await boxes.count(), 8)
+			for (const group of groups) {
+				assert.equal(group.annotation.value.text, "MOS")
+				for (const pin of [
+					group.components[0].points[0],
+					group.components[4].points[1],
+					group.components[6].points[1],
+				]) {
+					for (const coordinate of [pin.x, pin.y]) {
+						const cell = coordinate / (96 / 2.54 / 4)
+						assert.ok(Math.abs(cell - Math.round(cell)) < 0.001, "MOS pin on grid " + coordinate)
+					}
+				}
+			}
+			await load(transistors.destination)
+			assert.deepEqual(await drawing(), transistors.data.drawing)
+			await press("Control+a")
+			await press("Delete")
+			assert.equal(await boxes.count(), 0)
+			await press("Control+z")
+			assert.equal(await boxes.count(), 8)
+			assert.deepEqual(errors, [])
+			console.log(
+				"PASS: Hover shortcuts, move rollback, numbering, fine grid, copy, delete, undo, redo and wire current arrow."
+			)
+			return
+		}
 		if (process.argv.includes("--gates")) {
 			await pick("NAND")
 			await page.mouse.click(450, 380)
@@ -205,12 +350,12 @@ async function main() {
 			for (let n = 2; n <= 8; n++) {
 				await count.selectOption(String(n))
 				const body = await gate.locator("path.fillable").getAttribute("d")
-				assert.match(body, /^M[^AHVL]+A[^AHVL]+Z$/)
+				assert.match(body, /^M[^AHVL]+H[^AHVL]+A[^AHVL]+H[^AHVL]+Z$/)
 				assert.equal(await gate.getAttribute("data-gate-inputs"), String(n))
 			}
 			await page.keyboard.press("Escape")
 			const pins = await gate.evaluate((group) => {
-				const leads = [...group.querySelectorAll("path")]
+				const leads = [...group.querySelectorAll("path:not(.fillable)")]
 					.map((path) => path.getAttribute("d") || "")
 					.map((d) => d.match(/M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)/))
 					.filter(Boolean)
@@ -297,7 +442,7 @@ async function main() {
 			await page.keyboard.press("Escape")
 			const andGate = page.locator('#canvas [data-symbol-id="ieeestd and port"]')
 			const input = await andGate.evaluate((group) => {
-				const lead = [...group.querySelectorAll("path")]
+				const lead = [...group.querySelectorAll("path:not(.fillable)")]
 					.map((path) => path.getAttribute("d") || "")
 					.map((d) => d.match(/M(-?[\d.]+) (-?[\d.]+)H(-?[\d.]+)/))
 					.filter(Boolean)
@@ -405,7 +550,7 @@ async function main() {
 					})
 				)
 				for (const { name, widths, glyphs } of artwork) {
-					assert.ok(widths.length, name)
+					assert.ok(widths.length || name === "Current arrow", name)
 					// Menu icons are displayed at 90% UI scale.
 					for (const width of widths)
 						assert.ok(Math.abs(width - ((0.4 * 96) / 72) * 0.9) < 0.002, `${name}: ${width}px`)
@@ -476,6 +621,7 @@ async function main() {
 				previews += bounds.length
 				await page.screenshot({ path: path.join(output, title.replaceAll(/[^a-z0-9]/gi, "-") + ".png") })
 			}
+			assert.equal(await page.locator("#path_voltmeter path").count(), 1)
 			await closeComponentMenu()
 			await settled()
 			for (const [index, tool] of ["modeText", "modeEllipse"].entries()) {
@@ -686,19 +832,12 @@ async function main() {
 					assert.ok(rects[i].x >= rects[i - 1].right - 1, `Toolbar items overlap at ${width}px`)
 				assert.ok(rects.at(-1).right <= width, `Help stays visible at ${width}px`)
 				assert.equal(await page.locator("#ctNavbar .vr").count(), 2)
-				const matchesWire = await page
-					.locator("#addComponentButton polyline")
-					.first()
-					.evaluate((base) => {
-						// Probe the horizontal base lead in screen pixels, including the NPN's different viewBox.
-						const wire = document.querySelector("#modeDrawLine path")
-						const half = (parseFloat(getComputedStyle(wire).strokeWidth) * wire.getScreenCTM().a) / 2
-						const mid = base.getPointAtLength(base.getTotalLength() / 2)
-						const inside = (dy) =>
-							base.isPointInStroke(new DOMPoint(mid.x, mid.y + dy / base.getScreenCTM().a))
-						return inside(half - 0.01) && !inside(half + 0.01)
-					})
-				assert.ok(matchesWire, `Component picker matches wire stroke at ${width}px`)
+				const strokes = await page
+					.locator("#addComponentButton path:first-child, #modeDrawLine path")
+					.evaluateAll((paths) =>
+						paths.map((path) => parseFloat(getComputedStyle(path).strokeWidth) * path.getScreenCTM().a)
+					)
+				assert.equal(strokes[0], strokes[1], `Picker and wire at ${width}px`)
 			}
 			await page.screenshot({ path: path.join(output, `layout-${width}.png`) })
 		}
@@ -744,6 +883,7 @@ async function main() {
 			"Battery",
 			"Controlled current source",
 			"Controlled voltage source",
+			"Current arrow",
 			"Current source",
 			"Earth ground",
 			"Jump-over junction",
@@ -812,17 +952,10 @@ async function main() {
 				.flat()
 				.some((title) => /european/i.test(title))
 		)
-		const menuIcon = await page.locator("#addComponentButton svg").evaluate((svg) => ({
-			viewBox: svg.getAttribute("viewBox"),
-			art: svg.innerHTML,
-		}))
+		assert.equal(await page.locator("#addComponentButton svg").getAttribute("viewBox"), "0 0 24 24")
+		assert.equal(await page.locator("#addComponentButton .solid").count(), 1)
 		await page.locator('.component-menu-item[data-component-group="Active"]').hover()
 		assert.ok(await page.locator('#submenu-Active .libComponent[title="NPN"]').isVisible())
-		const npnIcon = await page.locator('#submenu-Active .libComponent[title="NPN"] svg').evaluate((svg) => ({
-			viewBox: svg.getAttribute("viewBox"),
-			art: svg.innerHTML,
-		}))
-		assert.deepEqual(menuIcon, npnIcon, "toolbar NPN uses the placed-symbol preview geometry")
 		await page.screenshot({ path: path.join(output, "component-menu.png") })
 		await closeComponentMenu()
 		await page.mouse.click(300, 750)
@@ -960,7 +1093,7 @@ async function main() {
 		await page.locator("#helpModal").waitFor({ state: "visible" })
 		await page.waitForTimeout(350)
 		const help = await page.locator("#helpModal").innerText()
-		assert.match(help, /^R\tRotate counterclockwise$/m)
+		assert.match(help, /^R\tRotate the selection or hovered object 90° counterclockwise$/m)
 		assert.match(help, /^Shift\+R\tRotate clockwise$/m)
 		assert.ok(help.includes("Ctrl/⌘+Shift+Z"))
 		assert.doesNotMatch(help, /^R\tResistor$/m)

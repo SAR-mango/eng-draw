@@ -1,3 +1,4 @@
+import { installAnnotations, stripAnnotations, writeAnnotations } from "./annotationHooks"
 import * as SVG from "@svgdotjs/svg.js"
 import { terminalSnapPoints } from "../utils/terminalSnapPoints"
 import {
@@ -17,6 +18,7 @@ import { rectRectIntersection } from "../utils/selectionHelper"
 
 export type GroupSaveObject = ComponentSaveObject & {
 	components: ComponentSaveObject[]
+	templateName?: string
 }
 
 export class GroupComponent extends CircuitComponent {
@@ -27,10 +29,11 @@ export class GroupComponent extends CircuitComponent {
 
 	public groupedComponents: CircuitComponent[] = []
 
-	constructor(components: CircuitComponent[], selectAfterCreate = true) {
+	constructor(components: CircuitComponent[], selectAfterCreate = true, templateName?: string) {
 		super()
 		MainController.instance.circuitComponents.pop() // add later at specific index instead
-		this.displayName = "Group"
+		this.templateName = templateName
+		this.displayName = templateName?.toUpperCase() ?? "Group"
 		this.snappingPoints = []
 		this.groupedComponents.push(...components)
 		const idx = this.visualization.parent().index(components[0].visualization)
@@ -54,6 +57,7 @@ export class GroupComponent extends CircuitComponent {
 		this.properties.add(PropertyCategories.ordering, grouping)
 
 		this.update()
+		if (templateName) installAnnotations(this)
 		if (selectAfterCreate) SelectionController.instance.selectComponents([this], SelectionMode.RESET)
 		this.snappingPoints = this.groupedComponents.map((component) => component.snappingPoints).flat()
 	}
@@ -65,7 +69,9 @@ export class GroupComponent extends CircuitComponent {
 	}
 
 	public static group(circuitComponents: CircuitComponent[]) {
-		new GroupComponent(circuitComponents)
+		const members = circuitComponents.filter((component) => !component.annotationHost)
+		if (members.length < 2) return
+		new GroupComponent(members)
 		Undo.addState()
 	}
 
@@ -100,6 +106,7 @@ export class GroupComponent extends CircuitComponent {
 			component.parentGroup = null
 			parent.add(component.visualization, currentIdx + index)
 		}
+		stripAnnotations(this)
 		this.groupedComponents = []
 		this.remove()
 		return released
@@ -159,16 +166,23 @@ export class GroupComponent extends CircuitComponent {
 			}
 		}
 		this.position = new SVG.Point(this._bbox.cx, this._bbox.cy)
+		// The shortened gate puts the MOSFET box center half a grid step off the pin lattice.
+		// Rotate about the original channel axis, one step in from the gate terminal.
+		if (this.templateName === "nmos" || this.templateName === "pmos") {
+			const gate = this.groupedComponents[0].snappingPoints[0]
+			if (gate) this.position = this.position.add(new SVG.Point(gate.x, gate.y).sub(this.position).div(3))
+		}
 
 		this.referencePosition = this.position.sub(new SVG.Point(this._bbox.x, this._bbox.y))
 		this.recalculateSelectionVisuals()
+		this.annotations?.follow()
 	}
 	protected recalculateSelectionVisuals(): void {
 		if (this.selectionElement) {
 			let box = this.bbox
 
 			this.selectionElement.size(box.w, box.h)
-			this.selectionElement.center(this.position.x, this.position.y)
+			this.selectionElement.center(box.cx, box.cy)
 		}
 	}
 	public toJson(): GroupSaveObject {
@@ -179,8 +193,10 @@ export class GroupComponent extends CircuitComponent {
 		let saveObject: GroupSaveObject = {
 			type: GroupComponent.jsonID,
 			components: componentSaveObjects,
+			templateName: this.templateName,
 		}
 
+		writeAnnotations(this, saveObject)
 		return saveObject
 	}
 	public static fromJson(saveObject: GroupSaveObject): GroupComponent {
@@ -188,12 +204,12 @@ export class GroupComponent extends CircuitComponent {
 		for (const saveObj of saveObject.components) {
 			components.push(CircuitComponent.fromJson(saveObj))
 		}
-		return new GroupComponent(components)
+		return new GroupComponent(components, false, saveObject.templateName)
 	}
 	/** Build an unselected group for the component placer, without changing normal group loading. */
 	public static fromJsonForPlacement(saveObject: GroupSaveObject): GroupComponent {
 		const components = saveObject.components.map((component) => CircuitComponent.fromJson(component))
-		const group = new GroupComponent(components, false)
+		const group = new GroupComponent(components, false, saveObject.templateName)
 		group.finishedPlacing = false
 		group.draggable(false)
 		return group
@@ -212,6 +228,7 @@ export class GroupComponent extends CircuitComponent {
 		this.viewSelected(false)
 		this.selectionElement?.remove()
 		for (const component of this.groupedComponents) {
+			stripAnnotations(component)
 			component.remove()
 		}
 		this.visualization.remove()

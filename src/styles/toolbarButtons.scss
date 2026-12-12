@@ -50,11 +50,6 @@
 	stroke-linejoin: miter;
 }
 
-// The picker copies the NPN preview's larger square viewBox. Match the other tools' 1/24 stroke.
-#addComponentButton svg polyline {
-	stroke-width: calc(100% / 24);
-}
-
 .toolbarIcon use,
 .toolbarIcon .solid {
 	fill: currentColor;

@@ -16,6 +16,7 @@ for c in r.findall('.//s:component',ns):
  result[c.get('tikz')]={
   'pins':[dict(p.attrib) for p in v.findall('s:pin',ns)],
   'circles':[dict(e.attrib) for e in s.findall('.//s:circle',ns)],
+  'scales':[e.get('transform') for e in s.findall('.//s:path',ns) if e.get('data-latex-glyph')],
   'glyphs':[e.get('data-latex-glyph') for e in s.findall('.//s:path',ns) if e.get('data-latex-glyph')],
   'corners':[{'id':e.get('data-junction-corner'),'cx':float(e.get('data-cx')),'cy':float(e.get('data-cy'))} for e in s.findall('.//s:g',ns) if e.get('data-junction-corner')],
   'signs':sorted({e.get('data-corner-sign') for e in s.findall('.//s:path',ns) if e.get('data-corner-sign')}),
@@ -35,6 +36,10 @@ test("summing and multiplying junctions are 0.5 cm circles with grid terminals a
 		assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual} vs ${expected}`)
 	for (const name of ["summing junction", "multiplying junction"]) {
 		const shape = shapes[name]
+		for (const transform of shape.scales) {
+			const scale = Number(transform.match(/scale\(([\d.]+)/)[1])
+			assert.ok(Math.abs((scale * 1000 * 72) / 96 - 10) < 0.15, name + " uses 10 pt math glyphs")
+		}
 		assert.ok(Math.abs(shape.widths[0] - stroke) < 1e-8, name)
 		near(Number(shape.circles[0].cx), 0, `${name} cx`)
 		near(Number(shape.circles[0].cy), 0, `${name} cy`)

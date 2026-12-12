@@ -40,19 +40,8 @@ const bufferTip = bufLeft + 4 * gridStep
 const notOut = bufLeft + 4 * gridStep
 const notTip = notOut - 2 * ieeeGateBubbleR
 
-/**
- * IEEE OR proportions in grid steps. The outside follows a quarter ellipse;
- * the left indent is capped so input leads do not reverse on tall gates.
- */
-const orUnit = {
-	topJoin: -0.55796,
-	tip: 1.23068,
-	far: -1.44204,
-	cBackX: -1.15072,
-	cBackY: 0.37202,
-	xorX: -1.63404,
-	xorCx: -1.34272,
-}
+// ANSI OR gates have a pointed nose and a concave input edge.
+const orUnit = { topJoin: -1.22, tip: 1.23, cBackY: 0.38, xorGap: 0.23 }
 
 /** CircuiTikZ hysteresis mark, scaled to the restored 2-input body and kept at that center for every height. */
 const schmittPath =
@@ -176,7 +165,7 @@ function orX(unit: number): number {
 
 /** Depth of the IEEE OR left indent, scaled with height so tall gates stay curved. */
 function orLeftIndent(halfHeight: number): number {
-	return Math.min((orX(orUnit.cBackX) - orX(orUnit.far)) * (halfHeight / gridStep), 0.6 * gridStep)
+	return Math.min(0.4 * halfHeight, 0.65 * gridStep)
 }
 
 function orLeftJoinX(): number {
@@ -188,7 +177,7 @@ function orLeftControlX(halfHeight: number): number {
 }
 
 function xorBarX(): number {
-	return orLeftJoinX() + orX(orUnit.xorX) - orX(orUnit.far)
+	return orLeftJoinX() - orX(orUnit.xorGap)
 }
 
 function xorBarControlX(halfHeight: number): number {
@@ -202,8 +191,8 @@ function orBodyPath(halfHeight: number, scaleX: number): string {
 	const leftCx = orLeftControlX(H) * scaleX
 	return [
 		`M${fmt(join)} ${fmt(-H)}`,
-		`C${fmt(join + 0.552285 * (tip - join))} ${fmt(-H)} ${fmt(tip)} ${fmt(-0.552285 * H)} ${fmt(tip)} 0`,
-		`C${fmt(tip)} ${fmt(0.552285 * H)} ${fmt(join + 0.552285 * (tip - join))} ${fmt(H)} ${fmt(join)} ${fmt(H)}`,
+		`C${fmt(join + 0.46 * (tip - join))} ${fmt(-H)} ${fmt(tip * 0.44)} ${fmt(-0.94 * H)} ${fmt(tip)} 0`,
+		`C${fmt(tip * 0.44)} ${fmt(0.94 * H)} ${fmt(join + 0.46 * (tip - join))} ${fmt(H)} ${fmt(join)} ${fmt(H)}`,
 		`C${fmt(leftCx)} ${fmt(orUnit.cBackY * H)} ${fmt(leftCx)} ${fmt(-orUnit.cBackY * H)} ${fmt(join)} ${fmt(-H)}`,
 		"Z",
 	].join("")
@@ -235,7 +224,9 @@ function xorLeftX(halfHeight: number, y: number): number {
 
 function andBodyPath(halfHeight: number, scaleX: number): string {
 	const left = fmt(andLeft * scaleX)
-	return `M${left} ${fmt(-halfHeight)}A${fmt((andRight - andLeft) * scaleX)} ${fmt(halfHeight)} 0 0 1 ${left} ${fmt(halfHeight)}Z`
+	const shoulder = fmt(andRight * scaleX - halfHeight)
+	const r = fmt(halfHeight)
+	return `M${left} -${r}H${shoulder}A${r} ${r} 0 0 1 ${shoulder} ${r}H${left}Z`
 }
 
 /**

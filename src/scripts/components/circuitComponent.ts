@@ -36,7 +36,7 @@ import {
 	selectedBoxWidth,
 	selectionColor,
 } from "../utils/selectionHelper"
-import { installAnnotations, readAnnotations, writeAnnotations } from "./annotationHooks"
+import { type AnnotationRole, type AnnotationApi, readAnnotations, writeAnnotations } from "./annotationHooks"
 
 type Constructor<T = {}> = new (...args: any[]) => T
 
@@ -56,6 +56,15 @@ export abstract class CircuitComponent {
 	 * the position of the component reference point in world coordinates
 	 */
 	public position: SVG.Point
+	public annotationHost?: CircuitComponent
+	public annotationRole?: AnnotationRole
+	public annotations?: AnnotationApi
+	public templateName?: string
+	public get annotationOwner(): CircuitComponent | undefined {
+		let owner = this.annotationHost
+		while (owner?.parentGroup) owner = owner.parentGroup
+		return owner
+	}
 
 	/**
 	 * The vector from (0,0) to the reference position of the component (in local coordinates, i.e. without rotation, translation and scaling)
@@ -183,7 +192,6 @@ export abstract class CircuitComponent {
 		this.properties = new PropertiesCollection()
 		this.addPositioning()
 		this.addZOrdering()
-		installAnnotations(this)
 	}
 
 	/**

@@ -9,9 +9,10 @@ test("transistor snapping prefers the three external lead ends over internal jun
 		const terminals = terminalSnapPoints(points)
 		assert.equal(terminals.length, 3, name)
 		const g = 96 / 2.54 / 4
+		const gateX = name.endsWith("mos") ? -g / 2 : -g
 		const near = (value: number, expected: number) => Math.abs(value - expected) < 1e-9
 		assert.ok(
-			terminals.some((p) => near(p.x, -g) && near(p.y, 0)),
+			terminals.some((p) => near(p.x, gateX) && near(p.y, 0)),
 			`${name} base/gate`
 		)
 		assert.ok(
@@ -20,9 +21,11 @@ test("transistor snapping prefers the three external lead ends over internal jun
 		)
 		assert.ok(
 			terminals.every(
-				(p) => Math.abs(p.x / g - Math.round(p.x / g)) < 1e-9 && Math.abs(p.y / g - Math.round(p.y / g)) < 1e-9
+				(p) =>
+					Math.abs((2 * p.x) / g - Math.round((2 * p.x) / g)) < 1e-9 &&
+					Math.abs(p.y / g - Math.round(p.y / g)) < 1e-9
 			),
-			`${name} terminals on the integer grid of a 2-square body`
+			`${name} terminals on the grid after menu scaling`
 		)
 		assert.equal(points.length, symbolTemplate(name)!.components.flatMap((w) => w.points).length)
 	}

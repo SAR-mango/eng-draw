@@ -10,7 +10,6 @@ import {
 	strokeStyleChoices,
 } from "../internal"
 import { rectRectIntersection } from "../utils/selectionHelper"
-import { stripAnnotations } from "./annotationHooks"
 import { contactOutline, ContactOutline, XY } from "../snapDrag/connectedNodeMath"
 
 // the text fields are shared with ellipses and live in ShapeSaveObject
@@ -27,7 +26,6 @@ export class RectangleComponent extends ShapeComponent {
 	public constructor(createAsText: boolean = false) {
 		super(createAsText)
 		this.displayName = "Rectangle"
-		if (createAsText) stripAnnotations(this)
 
 		this.componentVisualization = CanvasController.instance.canvas.rect(0, 0)
 		this.componentVisualization.hide()

@@ -2,7 +2,6 @@ import { Point } from "@svgdotjs/svg.js"
 import {
 	ComponentSaveObject,
 	MainController,
-	MessageData,
 	SaveController,
 	SelectionController,
 	SelectionMode,
@@ -25,8 +24,9 @@ export class CopyPaste {
 		if (SelectionController.instance.hasSelection()) {
 			let components: ComponentSaveObject[] = []
 			for (const component of SelectionController.instance.currentlySelectedComponents) {
-				if ((component as { annotationRole?: string }).annotationRole) continue
-				let componentObject = component.toJson()
+				const componentObject = component.toJson()
+				// Keep the original offsets on the moving preview until the copy is placed.
+				component.annotations?.write(componentObject, true)
 				if ("name" in componentObject) {
 					componentObject.name = ""
 				}
@@ -49,7 +49,7 @@ export class CopyPaste {
 		this.clipboard = clipboard
 	}
 
-	public static paste() {
+	public static paste(grabOffset?: Point) {
 		if (CopyPaste.clipboard && Object.keys(CopyPaste.clipboard).length === 0) {
 			return
 		}
@@ -58,22 +58,23 @@ export class CopyPaste {
 			return
 		}
 
+		MainController.instance.cancelPreview()
 		// restored when Esc cancels this paste (deactivating the selection clears it)
 		const previousSelection = MainController.instance.circuitComponents.filter((component) => component.isSelected)
-		// a paste still following the pointer is placed (with its undo step) before the next one starts
 		SelectionController.instance.deactivateSelection()
 		SelectionController.instance.activateSelection()
 
 		let allComponents = []
 
 		for (const component of CopyPaste.clipboard.components) {
-			allComponents.push(SaveController.fromJson(component))
+			allComponents.push(SaveController.fromJson(structuredClone(component)))
 		}
 
 		if (allComponents.length > 0) {
 			SelectionController.instance.selectComponents(allComponents, SelectionMode.RESET)
 			// the undo step is added when the click places the paste; Esc before that click pastes nothing
 			SelectionController.instance.startMoveMode({
+				grabOffset,
 				cancel: () => {
 					for (const component of allComponents) {
 						MainController.instance.removeComponent(component)
@@ -85,8 +86,7 @@ export class CopyPaste {
 						SelectionMode.RESET
 					)
 				},
-				trackWhenInterrupted: true,
-				repeat: () => CopyPaste.paste(),
+				repeat: () => CopyPaste.paste(grabOffset),
 			})
 		}
 	}
@@ -95,9 +95,7 @@ export class CopyPaste {
 		if (SelectionController.instance.hasSelection()) {
 			CopyPaste.copy()
 
-			for (const component of SelectionController.instance.currentlySelectedComponents) {
-				MainController.instance.removeComponent(component)
-			}
+			SelectionController.instance.removeSelection()
 			Undo.addState()
 		}
 	}

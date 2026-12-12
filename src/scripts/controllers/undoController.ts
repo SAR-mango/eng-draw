@@ -1,5 +1,7 @@
 import {
 	MainController,
+	ComponentPlacer,
+	refreshAnnotations,
 	SelectionController,
 	SaveController,
 	SelectionMode,
@@ -32,6 +34,9 @@ export class Undo {
 
 	//TODO discuss if selections should be remembered or not???
 	public static addState() {
+		const preview = ComponentPlacer.instance.component
+		if (SelectionController.instance.isInMoveMode() || (preview && !preview.isPlaced)) return
+		refreshAnnotations()
 		let currentState = Undo.captureState()
 
 		let shouldAddState = true
@@ -68,6 +73,7 @@ export class Undo {
 	private static captureState(): SaveFileFormat {
 		let components = []
 		for (const component of MainController.instance.circuitComponents) {
+			if (component.annotationHost) continue
 			let componentObject = component.toJson()
 			componentObject.selected = component.isSelected
 			components.push(componentObject)
@@ -75,11 +81,13 @@ export class Undo {
 		return {
 			version: currentSaveVersion,
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
-			components: components,
+			components: structuredClone(components),
+			annotationMode: MainController.instance.annotationMode,
 		}
 	}
 
 	public static undo() {
+		MainController.instance.cancelPreview()
 		Undo.currentIndex -= 1
 		if (Undo.currentIndex < 0) {
 			Undo.currentIndex = 0
@@ -90,6 +98,7 @@ export class Undo {
 	}
 
 	public static redo() {
+		MainController.instance.cancelPreview()
 		Undo.currentIndex += 1
 		if (Undo.currentIndex >= Undo.states.length) {
 			Undo.currentIndex = Undo.states.length - 1
@@ -106,7 +115,8 @@ export class Undo {
 		}
 
 		// load state
-		let state = Undo.states[Undo.currentIndex].components
+		MainController.instance.annotationMode = Undo.states[Undo.currentIndex].annotationMode
+		let state = structuredClone(Undo.states[Undo.currentIndex].components)
 
 		EnvironmentVariableController.instance.fromJson(Undo.states[Undo.currentIndex].tikzSettings)
 		let components = []
@@ -118,8 +128,7 @@ export class Undo {
 			}
 		}
 
-		if (components.length > 0) {
-			SelectionController.instance.selectComponents(components, SelectionMode.RESET)
-		}
+		refreshAnnotations()
+		SelectionController.instance.selectComponents(components, SelectionMode.RESET)
 	}
 }

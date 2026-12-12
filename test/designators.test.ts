@@ -16,6 +16,7 @@ test("annotation letters cover passives, transistors, impedance, analog amplifie
 	assert.equal(annotationPrefix("ieeestd buffer port"), null)
 	assert.equal(annotationPrefix("ieeestd and port"), null)
 	assert.equal(annotationPrefix("flipflop SR"), null)
+	assert.equal(annotationPrefix("current arrow"), null)
 	assert.equal(annotationPrefix("empty diode"), null)
 })
 
@@ -37,10 +38,10 @@ test("reading order is rows across, then columns down", () => {
 })
 
 test("metric values format like siunitx", () => {
-	assert.equal(formatSiunitx("10k"), "$10\\,\\mathrm{k}$")
-	assert.equal(formatSiunitx("4.7uF"), "$4.7\\,\\mathrm{\\muF}$")
-	assert.equal(formatSiunitx("2.2MOhm"), "$2.2\\,\\mathrm{M\\Omega}$")
-	assert.equal(formatSiunitx("100n"), "$100\\,\\mathrm{n}$")
+	assert.equal(formatSiunitx("10k"), "$10\\mathrm{k}$")
+	assert.equal(formatSiunitx("4.7uF"), "$4.7\\mathrm{\\mu{}F}$")
+	assert.equal(formatSiunitx("2.2MOhm"), "$2.2\\mathrm{M\\Omega}$")
+	assert.equal(formatSiunitx("100n"), "$100\\mathrm{n}$")
 	assert.equal(formatSiunitx("$R_1$"), null)
 	assert.equal(formatSiunitx("hello"), null)
 })

@@ -30,3 +30,30 @@ export function tlineBarrelPath(body: number, half = tlineHalfHeight): string {
 		`A${rx} ${half} 0 0 0 ${right} ${half}`,
 	].join("")
 }
+
+type Point = { x: number; y: number }
+
+/** Find the nearest point on a drawn wire, keeping the direction of the segment. */
+export function wireArrowTarget(point: Point, wires: Point[][], radius: number) {
+	let closest: (Point & { angle: number }) | undefined
+	let distance = radius
+	for (const wire of wires) {
+		for (let i = 1; i < wire.length; i++) {
+			const a = wire[i - 1],
+				b = wire[i]
+			const dx = b.x - a.x,
+				dy = b.y - a.y
+			const length2 = dx * dx + dy * dy
+			if (!length2) continue
+			const t = Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length2))
+			const x = a.x + t * dx,
+				y = a.y + t * dy
+			const d = Math.hypot(x - point.x, y - point.y)
+			if (d < distance) {
+				distance = d
+				closest = { x, y, angle: (-Math.atan2(dy, dx) * 180) / Math.PI }
+			}
+		}
+	}
+	return closest
+}

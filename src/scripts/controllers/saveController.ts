@@ -1,5 +1,6 @@
 import { Modal } from "bootstrap"
 import {
+	type AnnotationMode,
 	SelectionController,
 	Undo,
 	ExportController,
@@ -31,6 +32,7 @@ function embeddedDrawingText(markup: string): string | null {
 export let currentSaveVersion = "0.1"
 
 export type SaveFileFormat = {
+	annotationMode?: AnnotationMode
 	version: string
 	tikzSettings: DrawingSettings
 	components: ComponentSaveObject[]
@@ -93,8 +95,9 @@ export class SaveController {
 		return {
 			version: currentSaveVersion,
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
+			annotationMode: MainController.instance.annotationMode,
 			components: MainController.instance.circuitComponents
-				.filter((component) => !(component as { annotationRole?: string }).annotationRole)
+				.filter((component) => !component.annotationRole)
 				.map((component) => component.toJson()),
 		}
 	}
@@ -186,6 +189,8 @@ export class SaveController {
 
 	/** Replace the drawing with the components of `saveFile`; the existing components are removed first. */
 	loadFromJSON(saveFile: SaveFileFormat, selectComponents = false) {
+		MainController.instance.cancelPreview()
+		MainController.instance.annotationMode = saveFile.annotationMode
 		SelectionController.instance.selectAll()
 		SelectionController.instance.removeSelection()
 

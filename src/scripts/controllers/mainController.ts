@@ -1,3 +1,4 @@
+import { stripAnnotations } from "../components/annotationHooks"
 import * as SVG from "@svgdotjs/svg.js"
 import { Dropdown, Tooltip } from "bootstrap"
 import "../utils/impSVGNumber"
@@ -9,6 +10,7 @@ import {
 	CanvasController,
 	ExportController,
 	SelectionController,
+	SelectionMode,
 	SaveController,
 	Undo,
 	invertMonochromeColorsInJson,
@@ -36,8 +38,8 @@ import {
 	loadTextConverter,
 	TextProperty,
 	PropertyEditorController,
-	annotateDrawing,
-	clearAnnotations,
+	type AnnotationMode,
+	setAnnotationMode,
 } from "../internal"
 import { symbolTemplate } from "../utils/symbolTemplates"
 import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
@@ -127,6 +129,7 @@ export class MainController {
 	isInitDone: boolean = false
 
 	circuitComponents: CircuitComponent[] = []
+	annotationMode?: AnnotationMode
 	// instances: ComponentInstance[] = [];
 	// lines: Line[] = [];
 
@@ -210,27 +213,9 @@ export class MainController {
 			passive: true,
 		})
 
-		const annotationModes = ["annotateRows", "annotateColumns", "annotateOff"]
-		const setAnnotationMode = (id: string) => {
-			for (const buttonId of annotationModes) {
-				const button = document.getElementById(buttonId)
-				const on = buttonId === id
-				button?.classList.toggle("active", on)
-				button?.setAttribute("aria-pressed", on ? "true" : "false")
-			}
-		}
-		document.getElementById("annotateRows")?.addEventListener("click", () => {
-			annotateDrawing("rows")
-			setAnnotationMode("annotateRows")
-		})
-		document.getElementById("annotateColumns")?.addEventListener("click", () => {
-			annotateDrawing("columns")
-			setAnnotationMode("annotateColumns")
-		})
-		document.getElementById("annotateOff")?.addEventListener("click", () => {
-			clearAnnotations(MainController.instance.circuitComponents)
-			setAnnotationMode("annotateOff")
-		})
+		document.getElementById("annotateRows")?.addEventListener("click", () => setAnnotationMode("rows"))
+		document.getElementById("annotateColumns")?.addEventListener("click", () => setAnnotationMode("columns"))
+		document.getElementById("annotateOff")?.addEventListener("click", () => setAnnotationMode())
 
 		canvasPromise.then(() => {
 			EraseController.instance
@@ -762,6 +747,7 @@ export class MainController {
 
 		// select everything
 		hotkeys("ctrl+a,command+a", () => {
+			this.cancelPreview()
 			SelectionController.instance.selectAll()
 			return false
 		})
@@ -787,16 +773,14 @@ export class MainController {
 			CopyPaste.paste()
 			return false
 		})
-		hotkeys("m", (ev) => {
-			const tag = (ev.target as HTMLElement)?.tagName
-			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-				return
-			}
-			if (this.mode == Modes.COMPONENT) {
-				return false
-			}
-			if (SelectionController.instance.hasSelection()) {
-				SelectionController.instance.startMoveMode()
+		hotkeys("m,c", (ev) => {
+			if (ev.repeat || ev.ctrlKey || ev.metaKey || this.mode !== Modes.DRAG_PAN) return
+			const selection = SelectionController.instance
+			if (selection.isInMoveMode() || !selection.ensureSelection()) return
+			if (ev.key.toLowerCase() === "m") selection.startMoveMode()
+			else {
+				CopyPaste.copy()
+				CopyPaste.paste(selection.grabOffset())
 			}
 			return false
 		})
@@ -831,10 +815,10 @@ export class MainController {
 		hotkeys("esc", () => {
 			Dropdown.getInstance(document.getElementById("addComponentButton"))?.hide()
 			if (SelectionController.instance.isInMoveMode()) {
-				// a paste that has not been placed is cancelled; a move started with M is placed where it is
 				SelectionController.instance.escapeMoveMode()
 				return false
 			}
+			if (this.mode === Modes.DRAG_PAN) SelectionController.instance.selectComponents([], SelectionMode.RESET)
 			this.switchMode(Modes.DRAG_PAN)
 			return false
 		})
@@ -869,7 +853,7 @@ export class MainController {
 			}
 			const angle = ev.shiftKey ? -90 : 90
 			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
-			else if (SelectionController.instance.hasSelection()) {
+			else if (this.mode === Modes.DRAG_PAN && SelectionController.instance.ensureSelection()) {
 				SelectionController.instance.rotateSelection(angle)
 				Undo.addState()
 			}
@@ -1060,7 +1044,11 @@ export class MainController {
 			stroke:
 				wire.stroke ? { width: new SVG.Number(wire.stroke.width.value, wire.stroke.width.unit) } : undefined,
 		}))
-		const component = GroupComponent.fromJsonForPlacement({ type: "group", components })
+		const component = GroupComponent.fromJsonForPlacement({
+			type: "group",
+			components,
+			templateName: symbol.tikzName,
+		})
 		component.displayName = symbol.displayName
 		return component
 	}
@@ -1376,13 +1364,6 @@ export class MainController {
 
 				const svgIcon = SVG.SVG().addTo(addButton)
 				if (this.renderTemplateIcon(svgIcon, symbol)) {
-					if (symbol.tikzName === "npn") {
-						const toolbarIcon = document.querySelector("#addComponentButton svg")
-						if (toolbarIcon) {
-							toolbarIcon.setAttribute("viewBox", svgIcon.node.getAttribute("viewBox"))
-							toolbarIcon.innerHTML = svgIcon.node.innerHTML
-						}
-					}
 					svgIcon.size(Number(svgIcon.width()) * uiScale, Number(svgIcon.height()) * uiScale)
 					continue
 				}
@@ -1392,9 +1373,12 @@ export class MainController {
 		}
 	}
 
-	/**
-	 * Switches the mode. This deactivates the old controller and activates the new one.
-	 */
+	/** Discard any uncommitted object before changing or serializing the drawing. */
+	public cancelPreview() {
+		SelectionController.instance.escapeMoveMode()
+		this.switchMode(Modes.DRAG_PAN)
+	}
+
 	public switchMode(newMode: Modes) {
 		if (newMode == this.mode) return
 		let oldMode = this.mode
@@ -1575,10 +1559,6 @@ export class MainController {
 			}
 		}
 
-		const radius = 0.75 * (96 / 2.54 / 4)
-		const place = (parent: Element, tex: string, x: number, y: number, tikz: string) => {
-			placeMathJax(parent, tex, x, y, libraryGlyphPt(tikz))
-		}
 		for (const [id, tikz, letter] of [
 			["path_ammeter", "ammeter", "\\mathrm{A}"],
 			["path_voltmeter", "voltmeter", "\\mathrm{V}"],
@@ -1586,13 +1566,7 @@ export class MainController {
 			const mark = this.symbolsSVG.node.querySelector(`#${id} [data-upright-mark]`)
 			if (!mark) continue
 			mark.querySelectorAll("path").forEach((path) => path.remove())
-			place(mark, letter, 0, 0, tikz)
-			if (tikz === "voltmeter" && mark.parentElement) {
-				// Above the lead, inside the circle: minus toward the left terminal, plus toward the right.
-				const rise = radius * 0.48
-				place(mark.parentElement, "-", -radius * 0.4, -rise, tikz)
-				place(mark.parentElement, "+", radius * 0.4, -rise, tikz)
-			}
+			placeMathJax(mark, letter, 0, 0, libraryGlyphPt(tikz))
 		}
 	}
 
@@ -1660,6 +1634,8 @@ export class MainController {
 		const idx = this.circuitComponents.indexOf(circuitComponent)
 		if (idx > -1) {
 			this.circuitComponents.splice(idx, 1)
+			SelectionController.instance.forget(circuitComponent)
+			stripAnnotations(circuitComponent)
 			circuitComponent.remove()
 			PropertyController.instance.syncCircuitAnnotation()
 		}

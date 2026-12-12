@@ -3,6 +3,7 @@ import { CanvasController, EditableProperty, Undo } from "../internal"
 export const defaultTextPlaceholder = "text"
 
 export class TextAreaProperty extends EditableProperty<string> {
+	public onCommit?: (text: string) => void
 	private input: HTMLTextAreaElement
 	private placeholder: string
 
@@ -34,7 +35,8 @@ export class TextAreaProperty extends EditableProperty<string> {
 		})
 
 		this.input.addEventListener("focusout", (ev) => {
-			if (this.value && previousState !== this.value) {
+			if (previousState !== this.value) {
+				this.onCommit?.(this.value)
 				Undo.addState()
 			}
 		})

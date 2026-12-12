@@ -5,6 +5,7 @@
  */
 export function annotationPrefix(tikzName: string): string | null {
 	const name = tikzName.toLowerCase()
+	if (name === "current arrow") return null
 	if (name === "generic" || name.includes("impedance")) return "Z"
 	if (name.includes("resistor") || name.includes("potentiometer")) return "R"
 	if (name.includes("capacitor")) return "C"
@@ -85,10 +86,7 @@ const unitLatex: Record<string, string> = {
 	second: "s",
 }
 
-/**
- * Format a number with a metric prefix the way siunitx would: a thin space,
- * then an upright prefix and unit. Returns null when the text is not that kind of value.
- */
+/** Place the upright prefix and unit directly after the number. */
 export function formatSiunitx(input: string): string | null {
 	const text = input.trim()
 	if (!text || text.includes("$") || text.includes("\\")) return null
@@ -110,6 +108,6 @@ export function formatSiunitx(input: string): string | null {
 	} else {
 		return null
 	}
-	const body = `${prefix}${unit}`
-	return `$${number}\\,\\mathrm{${body}}$`
+	const body = prefix === "\\mu" && unit ? prefix + "{}" + unit : prefix + unit
+	return `$${number}\\mathrm{${body}}$`
 }

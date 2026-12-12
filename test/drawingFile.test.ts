@@ -14,6 +14,7 @@ import {
 } from "../src/scripts/utils/drawingFile.ts"
 
 const drawing = {
+	annotationMode: "columns" as const,
 	version: "0.1",
 	tikzSettings: { voltages: "american" },
 	components: [

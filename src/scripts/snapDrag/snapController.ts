@@ -3,7 +3,15 @@
  */
 
 import * as SVG from "@svgdotjs/svg.js"
-import { CanvasController, CircuitComponent, MainController, SnapCursorController, SnapPoint } from "../internal"
+import {
+	snapAnnotation,
+	NodeSymbolComponent,
+	CanvasController,
+	CircuitComponent,
+	MainController,
+	SnapCursorController,
+	SnapPoint,
+} from "../internal"
 import { moveNodePointTo, nodePointSVG } from "../utils/selectionHelper"
 
 function componentIsUnder(component: CircuitComponent, roots: readonly CircuitComponent[]): boolean {
@@ -76,7 +84,7 @@ export class SnapController {
 							this.movingSnapPoints.push(...snappingInfo.trackedSnappingPoints)
 							this.additionalSnapPoints.push(...snappingInfo.additionalSnappingPoints)
 						} else {
-							this.movingSnapPoints.push(...component.snappingPoints)
+							this.movingSnapPoints.push(...component.getSnappingInfo().trackedSnappingPoints)
 						}
 					} else {
 						this.fixedSnapPoints.push(...component.snappingPoints)
@@ -179,6 +187,17 @@ export class SnapController {
 	 * position do not stay behind while the object moves on unsnapped (zoomed in, the grid hidden, nothing in reach).
 	 */
 	public snapPoint(pos: SVG.Point, component: CircuitComponent): SVG.Point {
+		if (component instanceof NodeSymbolComponent) {
+			const target = component.currentArrowTarget(pos)
+			if (target) {
+				this.clearWhereSnap()
+				return new SVG.Point(target.x, target.y)
+			}
+		}
+		if (component?.annotationHost) {
+			this.clearWhereSnap()
+			return snapAnnotation(pos)
+		}
 		if (component && !component.snapToGrid) {
 			this.clearWhereSnap()
 			return pos
