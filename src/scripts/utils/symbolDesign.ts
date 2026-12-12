@@ -38,19 +38,12 @@ function passive(name: string) {
 		case "american resistor":
 			svg = path("M-1 0L-.833333 -.5 -.5 .5 -.166667 -.5 .166667 .5 .5 -.5 .833333 .5 1 0")
 			break
-		case "american inductor":
-			// Four equal arches and three rounded return loops, with both leads on the axis.
-			svg = path(
-				"M-1 0" +
-					[-1, -0.5, 0, 0.5]
-						.map((x, i) => {
-							const arch = `C${x} -.666667 ${x + 0.5} -.666667 ${x + 0.5} 0`
-							const loop = `C${x + 0.85} .666667 ${x + 0.15} .666667 ${x + 0.5} 0`
-							return arch + (i === 3 ? "" : loop)
-						})
-						.join("")
-			)
+		case "american inductor": {
+			// Four half-ellipses meet on the wire axis and crest at the resistor peak height.
+			const arch = `a${coord(0.25)} ${coord(0.5)} 0 0 1 ${coord(0.5)} 0`
+			svg = `<path d="M${coord(-1)} 0${arch.repeat(4)}" ${body}/>`
 			break
+		}
 		case "capacitor":
 			svg = path("M-.2 -.8V.8M.2 -.8V.8")
 			break
@@ -242,11 +235,8 @@ export function symbolDesign(name: string, schmitt = false): SymbolDesign | unde
 			return bipole(barrelArtwork(3 * g), 1.5)
 		case "tlinestub":
 			return design(
-				path("M0 0H1M3 0H4", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
-				[
-					["center", 0, 0],
-					["end", 4, 0],
-				]
+				path("M0 0H1", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
+				center
 			)
 	}
 }

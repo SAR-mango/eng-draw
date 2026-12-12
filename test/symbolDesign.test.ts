@@ -54,7 +54,6 @@ test("passive bodies, switches and amplifiers use stable variant anchors", () =>
 	const [cap] = paths("capacitor")
 	near(cap[3] - cap[0], 0.4)
 	near(cap[2] - cap[1], 1.6)
-	assert.equal((symbolDesign("american inductor")!.svg.match(/C-?[\d.]+ -/g) ?? []).length, 4)
 	assert.deepEqual(symbolDesign("spdt")!.pins, symbolDesign("cute spdt down")!.pins)
 	assert.deepEqual(symbolDesign("op amp")!.pins.slice(0, 3), [
 		["+", -3, -1],
@@ -62,6 +61,37 @@ test("passive bodies, switches and amplifiers use stable variant anchors", () =>
 		["out", 4, 0],
 	])
 	assert.deepEqual(symbolDesign("buffer")!.pins[1], ["out", 4, 0])
+})
+
+test("fixed and variable inductors have four equal open arches between the leads", () => {
+	for (const name of ["american inductor", "variable american inductor"]) {
+		const d = symbolDesign(name)!.svg.match(/<path d="([^"]+)"/)![1]
+		const [start, ...arches] = d.split("a")
+		const [x, y] = start.slice(1).split(" ").map(Number)
+		near(x, -gridStep)
+		assert.equal(y, 0)
+		assert.equal(arches.length, 4)
+		for (const arch of arches) {
+			const [rx, ry, rotation, large, sweep, dx, dy] = arch.split(" ").map(Number)
+			near(rx, gridStep / 4)
+			near(ry, gridStep / 2)
+			near(dx, 2 * rx)
+			assert.deepEqual([rotation, large, sweep, dy], [0, 0, 1, 0])
+		}
+	}
+})
+
+test("the transmission-line stub has only its feed lead and snap point", () => {
+	assert.deepEqual(symbolDesign("tlinestub")!.pins, [["center", 0, 0]])
+	const [feed] = paths("tlinestub")
+	assert.equal(feed.length, 3)
+	near(feed[0], 0)
+	near(feed[1], 0)
+	near(feed[2], 1)
+	assert.deepEqual(symbolDesign("tline")!.pins, [
+		["START", -1.5, 0],
+		["END", 1.5, 0],
+	])
 })
 
 test("digital gates keep one pin span across families and cap width at five steps", () => {

@@ -16,7 +16,7 @@ Dimensions are in g. Width × height describes the body, excluding leads, unless
 
 | Family | Geometry | Design details |
 | --- | --- | --- |
-| Resistor, inductor and impedance | 2 × 1, on a typical 4g span | Align the zigzag peaks, coil envelope and impedance rectangle. Use four equal coil arcs. |
+| Resistor, inductor and impedance | 2 × 1 for resistor and impedance, 2 × 0.5 for inductor, on a typical 4g span | Four open arches rise from the wire axis to the height of the resistor peaks. |
 | Capacitor | 1.6 high plates, 0.4 gap | Keep variable arrows at 0.4 pt with tips outside the body. |
 | Silicon, Zener and Schottky diodes | 1.2 high triangle base and cathode | Equalize the base and bar. Allow 0.2 extra at the ends for bends and hooks. |
 | NPN, PNP, NMOS and PMOS | 3 × 4 terminal envelope, 2 high base or channel | Align base and gate pins across families. Use a 0.35 gate gap and the same filled emitter or source arrow. Keep a clear gap between the head and the next bend. |
@@ -33,7 +33,7 @@ Dimensions are in g. Width × height describes the body, excluding leads, unless
 | Digital buffer and NOT | 3 × 2.5 triangle envelope | Share the output terminal. Shorten the inverted triangle by the bubble diameter. |
 | SR, JK and D flip-flops and latches | 7 × 6 with 2 pin pitch | Size to the widest PRE, RST and complemented Q combination. Keep the same box with optional pins hidden. Use a thin clock wedge. |
 | Antenna, sending and receiving | 2 × 1.5 antenna | Keep the feed fixed. Use 0.4 pt wave arcs with at least 0.35 separation. |
-| Transmission line and stub | 1 diameter, minimum 2 barrel length | Match the impedance height. Stretch the straight middle only. Use the thin stroke for the inner end arc. |
+| Transmission line and stub | 1 diameter, minimum 2 barrel length | The stub has a single feed pin. The two-ended line stretches only in the middle. Use the thin stroke for the inner end arc. |
 
 The archived KiCad [power library](https://github.com/KiCad/kicad-symbols/blob/master/power.lib#L922-L934) gives Earth a 100/50/10 mil taper and [GND](https://github.com/KiCad/kicad-symbols/blob/master/power.lib#L972-L981) a 100 mil width. Its [battery](https://github.com/KiCad/kicad-symbols/blob/master/Device.lib#L130-L151) distinguishes cell pairs and varies plate thickness. The 40% short-plate ratio is specific to this drawing style to make polarity more obvious.
 
