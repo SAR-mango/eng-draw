@@ -686,6 +686,19 @@ async function main() {
 					assert.ok(rects[i].x >= rects[i - 1].right - 1, `Toolbar items overlap at ${width}px`)
 				assert.ok(rects.at(-1).right <= width, `Help stays visible at ${width}px`)
 				assert.equal(await page.locator("#ctNavbar .vr").count(), 2)
+				const matchesWire = await page
+					.locator("#addComponentButton polyline")
+					.first()
+					.evaluate((base) => {
+						// Probe the horizontal base lead in screen pixels, including the NPN's different viewBox.
+						const wire = document.querySelector("#modeDrawLine path")
+						const half = (parseFloat(getComputedStyle(wire).strokeWidth) * wire.getScreenCTM().a) / 2
+						const mid = base.getPointAtLength(base.getTotalLength() / 2)
+						const inside = (dy) =>
+							base.isPointInStroke(new DOMPoint(mid.x, mid.y + dy / base.getScreenCTM().a))
+						return inside(half - 0.01) && !inside(half + 0.01)
+					})
+				assert.ok(matchesWire, `Component picker matches wire stroke at ${width}px`)
 			}
 			await page.screenshot({ path: path.join(output, `layout-${width}.png`) })
 		}

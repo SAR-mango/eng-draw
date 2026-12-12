@@ -63,7 +63,7 @@ Connected and unconnected terminals are a third larger than 0.03 cm. The toolbar
 
 Symbols chosen from the menu are drawn at twice the authored size, so a 10 pt label sits in proportion with the body. The toolbar dot, the open terminal, and the junction stay at their authored size. A saved symbol that has no scale is still the original size. The digital buffer is as wide as the NOT gate, and both selection boxes hug the artwork. Every latch has PRE and RST options; the pins sit on the top and bottom edges with LaTeX names inside. The sources menu has the upward supply only. Voltmeter and ammeter letters are LaTeX, and the voltmeter has a minus on the left and a plus on the right.
 
-Menu components use 0.4 pt strokes at the placed size. Labels, values, and internal LaTeX use the 10 pt drawing default, including polarity marks, meters, flip-flops, latches, and optional PRE and RST. Previously saved transistor wire groups keep their stored widths.
+The toolbar picker transistor matches the wire icon’s stroke width. Menu components use 0.4 pt strokes at the placed size. Labels, values, and internal LaTeX use the 10 pt drawing default, including polarity marks, meters, flip-flops, latches, and optional PRE and RST. Previously saved transistor wire groups keep their stored widths.
 
 Production build, typecheck, 128 unit tests, and the Chromium drawing, picker, gates, and symbols suites passed. Chromium also checked optional PRE and RST sizes on all three latch types.
 
@@ -72,6 +72,8 @@ Production build, typecheck, 128 unit tests, and the Chromium drawing, picker, g
 User review is pending for the 0.4 pt strokes and 10 pt LaTeX on the doubled menu symbols, the latch PRE and RST pins, the meter letters, the longer digital buffer, the larger terminals, wire, line, and arrow arrowheads, the wider signal and earth grounds, the inversion-bubble delete mark, the annotation order icons, the unfilled symbol bodies, the annotation text boxes, the closer gate bubbles, and the variable arrows. Older multi-input gate pins can move when reopened; check wires on those gates. Use `--gates` for digital placement and annotation, and `--picker` for flyouts. Item 1 still needs offline MathJax/icons; website publication requires a separate request. Existing saved wire groups retain their stored geometry.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-12: Matched the component picker’s toolbar stroke to the wire icon while preserving the NPN preview and placed artwork. Chromium compared the rendered strokes at five viewport widths. The drawing suite, all 41 previews, production build, typecheck, Prettier, and 128 tests passed. Next is visual review.
 
 - 2026-12-12: Matched menu component strokes to 0.4 pt wires and internal MathJax to 10 pt labels and values. Preserved body dimensions and minimum menu click areas. Updated the symbol test to place SPDT once and check each aligned terminal away from comparison wires. The previous build showed the same snap positions. Build, typecheck, 128 tests, Prettier, and Chromium drawing, 41 picker previews, gates, and symbol checks passed, including editable SVG reload and PNG export. Checked PRE and RST on SR, JK, and D latches. Next is visual review.
 

@@ -37,8 +37,7 @@
 	background: currentColor;
 }
 
-// Line, wire, rectangle, and arrow icons: drawn like the canvas draws, with 1-unit strokes in a 24-unit box.
-// The rectangle sets its own 2-unit stroke.
+// Drawing tools use 1-unit strokes in a 24-unit box.
 .toolbarIcon svg {
 	display: block;
 	width: 1em;
@@ -49,6 +48,11 @@
 	stroke-width: 1;
 	stroke-linecap: butt;
 	stroke-linejoin: miter;
+}
+
+// The picker copies the NPN preview's larger square viewBox. Match the other tools' 1/24 stroke.
+#addComponentButton svg polyline {
+	stroke-width: calc(100% / 24);
 }
 
 .toolbarIcon use,
