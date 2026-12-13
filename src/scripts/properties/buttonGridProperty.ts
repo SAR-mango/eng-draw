@@ -33,6 +33,46 @@ export class ButtonGridProperty extends EditableProperty<never> {
 		return false
 	}
 
+	/** Keep the same action order and labels for single and multiple selections. */
+	public static transforms(rotate: (angle: number) => void, flip: (vertical: boolean) => void, include45 = true) {
+		const angles = include45 ? [-90, 90, -45, 45] : [-90, 90]
+		return new ButtonGridProperty(
+			include45 ? 6 : 4,
+			[
+				...angles.map((angle): [string, string] => [
+					Math.abs(angle) + "°",
+					angle < 0 ? "rotate_right" : "rotate_left",
+				]),
+				["", ["flip", "rotateText"]],
+				["", "flip"],
+			],
+			[...angles.map((angle) => () => rotate(angle)), () => flip(true), () => flip(false)],
+			false,
+			[
+				...angles.map(
+					(angle) => "Rotate " + Math.abs(angle) + "° " + (angle < 0 ? "clockwise" : "counterclockwise")
+				),
+				"Flip vertically",
+				"Flip horizontally",
+			]
+		).compact()
+	}
+
+	public static ordering(actions: (() => void)[]) {
+		return new ButtonGridProperty(
+			4,
+			[
+				["Front", ""],
+				["Forward", ""],
+				["Backward", ""],
+				["Back", ""],
+			],
+			actions,
+			false,
+			["Bring to front", "Move forward one step", "Move backward one step", "Send to back"]
+		).compact()
+	}
+
 	public compact(): this {
 		this.compactIcons = true
 		return this

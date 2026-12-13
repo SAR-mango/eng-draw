@@ -463,8 +463,10 @@ export class PropertyEditorController {
 		return element("div", { class: "pe-value-head" }, [
 			...label,
 			element("span", { class: "pe-value-total", title: countText(count, "component") }, [String(count)]),
-			element("span", { class: "pe-value-count" }, this.typeLine(entries)),
-			grouped ? element("span", { class: "pe-value-count pe-value-kinds" }, this.kindLine(entries)) : "",
+			element("span", { class: "pe-value-count" }, [
+				...this.typeLine(entries),
+				...(grouped ? [" / ", ...this.kindLine(entries)] : []),
+			]),
 		])
 	}
 

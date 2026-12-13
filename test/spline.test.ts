@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { interpolateSpline, splineOutline } from "../src/scripts/utils/spline.ts"
+import { fitFreehand, interpolateSpline, splineOutline } from "../src/scripts/utils/spline.ts"
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} vs ${b}`)
 
@@ -49,4 +49,30 @@ test("Overlapping preview points disappear and two distinct knots form a straigh
 	const line = interpolateSpline([a, a, b, b])
 	assert.deepEqual(line, [{ start: a, a: { x: 5, y: 8 }, b: { x: 8, y: 13 }, end: b }])
 	assert.deepEqual(splineOutline(line), [a, b])
+})
+
+test("freehand fits a dense trace with editable cubic knots and snapped endpoints", () => {
+	const points = Array.from({ length: 401 }, (_, i) => ({ x: i + 2, y: 31 * Math.sin((i * Math.PI) / 100) + 3 }))
+	const knots = fitFreehand(points, 10, 1)
+	assert.deepEqual(knots[0], { x: 0, y: 0 })
+	assert.deepEqual(knots.at(-1), { x: 400, y: 0 })
+	assert.ok(knots.length < 30)
+	const result = splineOutline(interpolateSpline(knots))
+	for (const p of result.filter((p) => p.x > 30 && p.x < 370))
+		assert.ok(Math.abs(p.y - 31 * Math.sin(((p.x - 2) * Math.PI) / 100) - 3) < 4)
+})
+
+test("freehand ignores taps, simplifies a straight stroke and retains closed loops", () => {
+	const origin = { x: 0, y: 0 }
+	assert.deepEqual(fitFreehand([origin, origin, { x: 1, y: 1 }], 10, 1), [])
+	const stroke = Array.from({ length: 100 }, (_, i) => ({ x: 0 - i, y: 0 }))
+	assert.deepEqual(fitFreehand(stroke, 10, 1), [origin, { x: -100, y: 0 }])
+	const loop = Array.from({ length: 101 }, (_, i) => ({
+		x: 40 * Math.cos((i * Math.PI) / 50),
+		y: 40 * Math.sin((i * Math.PI) / 50),
+	}))
+	const knots = fitFreehand(loop, 10, 1)
+	assert.ok(knots.length > 4)
+	near(knots[0].x, knots.at(-1).x)
+	near(knots[0].y, knots.at(-1).y)
 })

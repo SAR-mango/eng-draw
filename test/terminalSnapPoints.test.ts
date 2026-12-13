@@ -10,14 +10,15 @@ test("transistor snapping prefers the three external lead ends over internal jun
 		assert.equal(terminals.length, 3, name)
 		const g = 96 / 2.54 / 4
 		const gateX = -g
+		const right = name === "npn" || name === "pnp" ? g : 2 * g
 		const near = (value: number, expected: number) => Math.abs(value - expected) < 1e-9
 		assert.ok(
 			terminals.some((p) => near(p.x, gateX) && near(p.y, 0)),
 			`${name} base/gate`
 		)
 		assert.ok(
-			terminals.some((p) => near(p.x, 2 * g) && near(p.y, -2 * g)) &&
-				terminals.some((p) => near(p.x, 2 * g) && near(p.y, 2 * g)),
+			terminals.some((p) => near(p.x, right) && near(p.y, -2 * g)) &&
+				terminals.some((p) => near(p.x, right) && near(p.y, 2 * g)),
 			`${name} collector/emitter or drain/source`
 		)
 		assert.ok(

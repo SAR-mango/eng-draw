@@ -7,6 +7,7 @@ import {
 	PropertyController,
 	SelectionController,
 	SelectionMode,
+	SplineComponent,
 	SnapController,
 	SnapCursorController,
 	Undo,
@@ -28,6 +29,7 @@ export class ComponentPlacer {
 		return this._component
 	}
 
+	private stopStroke?: () => void
 	private previousComponent: CircuitComponent | null = null
 
 	private constructor() {
@@ -73,7 +75,7 @@ export class ComponentPlacer {
 	 * Place a node/corner at the current pointer, as if the left mouse button was clicked.
 	 */
 	public placeStepAtCurrentPointer() {
-		if (!this.component) {
+		if (!this.component || this.stopStroke) {
 			return
 		}
 		let pt = CanvasController.instance.lastCanvasPoint
@@ -168,6 +170,8 @@ export class ComponentPlacer {
 	 * Get rid of now not needed event listeners
 	 */
 	private cleanUp() {
+		this.stopStroke?.()
+		this.stopStroke = undefined
 		SnapController.instance.showSnapPoints(false)
 		//remove event listeners
 		let canvas = CanvasController.instance.canvas
@@ -187,8 +191,12 @@ export class ComponentPlacer {
 		MainController.instance.switchMode(Modes.COMPONENT)
 		this._component = component
 		SnapController.instance.updateSnapPoints(component, false)
-		SnapController.instance.showSnapPoints()
 		PropertyController.instance.update()
+		if (component instanceof SplineComponent) {
+			this.stopStroke = component.drawStroke(this.placeFinish)
+			return
+		}
+		SnapController.instance.showSnapPoints()
 
 		// add event listeners to canvas
 		let canvas = CanvasController.instance.canvas

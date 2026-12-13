@@ -110,7 +110,7 @@ export function outlineSvgText(root: SVG.Element): void {
 
 // this function converts text into an SVG group containing the text tags and mathjax renderings
 // it uses the Mathjax parser to parse the text and then renders the mathjax elements
-export function convertTextToNativeSVGText(text: Text, textBox: SVG.Box, useHyphenation = false) {
+export function convertTextToNativeSVGText(text: Text, textBox?: SVG.Box, useHyphenation = false) {
 	const fontFamily = drawingFont(text.fontFamily).family
 	const fontSizept = resolveFontSizePt(text.fontSize)
 	const fontSize = fontSizept.toString() + "pt"
@@ -135,12 +135,13 @@ export function convertTextToNativeSVGText(text: Text, textBox: SVG.Box, useHyph
 			}
 		}
 
-		const wrappedLines = wrapLine(renderedSections, fontSize, textBox.w, useHyphenation, fontFamily)
+		const wrappedLines = wrapLine(renderedSections, fontSize, textBox?.w ?? Infinity, useHyphenation, fontFamily)
 		lines.push(...wrappedLines)
 	}
 
-	// return svgText
-	return layoutText(lines, text, textBox)
+	// Unboxed segment labels take their natural width, with only explicit line breaks.
+	const bounds = textBox ?? new SVG.Box(0, 0, Math.max(0, ...lines.map((line) => line.totalWidth)), 0)
+	return layoutText(lines, text, bounds)
 }
 
 function layoutText(lines: LineInfo[], text: Text, textBox: SVG.Box): SVG.G {

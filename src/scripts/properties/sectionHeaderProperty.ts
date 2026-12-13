@@ -12,6 +12,7 @@ export class SectionHeaderProperty extends EditableProperty<string> {
 		this.labelElement.innerHTML = this.value ?? ""
 
 		let row = this.getRow()
+		row.classList.add("property-heading")
 		row.appendChild(this.labelElement)
 		return row
 	}

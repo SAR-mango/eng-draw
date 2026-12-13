@@ -21,7 +21,7 @@ test("transistor templates are groups of editable wires", () => {
 	}
 })
 
-test("transistors share a 3 × 4 terminal envelope with heavy bars and thin leads", () => {
+test("MOSFETs use a 3 × 4 terminal envelope with heavy bars and thin leads", () => {
 	const g = 96 / 2.54 / 4
 	for (const name of ["nmos", "pmos"]) {
 		const wires = symbolTemplate(name)!.components
@@ -40,22 +40,7 @@ test("transistors share a 3 × 4 terminal envelope with heavy bars and thin lead
 		}
 		assert.equal(wires[2].points[0].x, 0.35 * g)
 	}
-	for (const name of ["npn", "pnp"]) {
-		const wires = symbolTemplate(name)!.components
-		assert.deepEqual(wires[0].points, [
-			{ x: -g, y: 0 },
-			{ x: 0, y: 0 },
-		])
-		assert.deepEqual(wires[1].points, [
-			{ x: 0, y: -g },
-			{ x: 0, y: g },
-		])
-		assert.deepEqual(wires[1].stroke.width, { value: 0.72, unit: "pt" })
-		for (const wire of wires) {
-			if (wire !== wires[1]) assert.deepEqual(wire.stroke.width, { value: 0.4, unit: "pt" })
-		}
-	}
-	for (const name of ["npn", "pnp", "nmos", "pmos"]) {
+	for (const name of ["nmos", "pmos"]) {
 		const wires = symbolTemplate(name)!.components.slice(-4)
 		for (const [branch, sign] of [
 			[0, -1],
@@ -69,9 +54,54 @@ test("transistors share a 3 × 4 terminal envelope with heavy bars and thin lead
 			assert.equal(bend.x, end.x)
 			assert.ok(Math.abs((mid.x - start.x) * (bend.y - start.y) - (mid.y - start.y) * (bend.x - start.x)) < 1e-6)
 			assert.ok(mid.x > start.x + 0.5 * g && mid.x < bend.x - 0.5 * g)
-			if (name === "npn" || name === "pnp") assert.ok(Math.abs(start.y) < g / 2)
 		}
 	}
+})
+
+test("bipolar symbols have symmetric leads and a half-step base pin", () => {
+	const g = 96 / 2.54 / 4
+	for (const name of ["npn", "pnp"]) {
+		const wires = symbolTemplate(name)!.components
+		assert.deepEqual(
+			wires.map((w) => w.stroke.width.value),
+			[0.4, 0.8, 0.4, 0.4, 0.4, 0.4]
+		)
+		assert.deepEqual(
+			wires.map((w) => w.points.map((p) => [p.x / g, p.y / g].map((v) => +v.toFixed(3)))),
+			[
+				[
+					[-1, 0],
+					[-0.5, 0],
+				],
+				[
+					[-0.5, -1.25],
+					[-0.5, 1.25],
+				],
+				[
+					[-0.5, -0.5],
+					[1, -1.25],
+				],
+				[
+					[1, -1.25],
+					[1, -2],
+				],
+				[
+					[-0.5, 0.5],
+					[1, 1.25],
+				],
+				[
+					[1, 1.25],
+					[1, 2],
+				],
+			]
+		)
+		assert.deepEqual(
+			wires.map((w) => w.startArrow || w.endArrow || ""),
+			["", "", name === "pnp" ? "stealth" : "", "", name === "npn" ? "stealth" : "", ""]
+		)
+	}
+})
+test("only the emitter or source has an arrow, with polarity set by the type", () => {
 	for (const name of ["npn", "nmos"]) {
 		const arrows = symbolTemplate(name)!.components.filter((wire) => wire.endArrow)
 		assert.equal(arrows.length, 1)

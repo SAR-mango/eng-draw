@@ -33,6 +33,7 @@ async function main() {
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: process.argv.includes("--paste") ? ".cache/paste-review"
 		: process.argv.includes("--spline") ? ".cache/spline-review"
+		: process.argv.includes("--panels") ? ".cache/panel-review"
 		: process.argv.includes("--defaults") ? ".cache/defaults-review"
 		: process.argv.includes("--release") ? ".cache/release-review"
 		: pickerReview ? ".cache/picker-review"
@@ -208,6 +209,7 @@ async function main() {
 			return await require("./paste-test.cjs")({ page, save, load, errors, output, pick })
 		if (process.argv.includes("--spline"))
 			return await require("./spline-test.cjs")({ page, save, load, errors, output })
+		if (process.argv.includes("--panels")) return await require("./panel-test.cjs")({ page, pick, errors, output })
 		if (process.argv.includes("--defaults"))
 			return await require("./defaults-test.cjs")({ page, pick, save, load, errors, output })
 		if (process.argv.includes("--release")) {
@@ -623,7 +625,21 @@ async function main() {
 			await press("Escape")
 			await press("Control+Shift+z")
 			await edit(385, 300, "Data")
+			const formula = "Data $V_{in}$\n$\\frac{1}{2}$"
+			await editor.fill(formula)
 			await press("Enter")
+			const math = page.locator("#canvas g.segment-label")
+			assert.ok((await math.locator("use").count()) >= 4)
+			await edit(385, 300, formula)
+			await editor.fill("discard")
+			await press("Escape")
+			await edit(580, 425, "CLK")
+			await press("Enter")
+			await segmentField.fill("\\(I_1\\)")
+			await segmentField.blur()
+			assert.equal(await math.count(), 2)
+			assert.match(await math.last().getAttribute("transform"), /rotate\(-90\)/)
+			await page.screenshot({ path: path.join(output, "formulas.png") })
 			const focusField = async (x, y, placeholder) => {
 				await page.mouse.dblclick(x, y)
 				const field = page.locator('#properties textarea[placeholder="' + placeholder + '"]:focus')
@@ -660,7 +676,7 @@ async function main() {
 			const [wire, resistor, groundPart, rect, ellipse, transistor] = saved.data.drawing.components
 			assert.deepEqual(
 				wire.segmentLabels.map((entry) => entry.text),
-				["Data", "CLK"]
+				[formula, "\\(I_1\\)"]
 			)
 			assert.equal(wire.verticalLabelOrientation, "inline")
 			assert.equal(resistor.annotation.label.text, "Rin")
@@ -671,7 +687,9 @@ async function main() {
 			assert.ok(!/<text[\s>]/.test(saved.markup))
 			await load(saved.destination)
 			assert.deepEqual((await save()).data, saved.data)
-			assert.equal(await page.locator("#canvas .segment-label:visible").count(), 2)
+			assert.equal(await math.count(), 2)
+			assert.match(saved.markup, /MJX-/)
+			assert.ok((await math.locator("use").count()) >= 6)
 			assert.deepEqual(errors, [])
 			console.log(
 				"PASS: Wire segment editing, multiline input, cancel, undo, redo, component and shape focus, and editable SVG."
@@ -1104,6 +1122,7 @@ async function main() {
 				)
 				for (const { name, widths, glyphs, previewScale } of artwork) {
 					assert.ok(widths.length || name === "Current arrow", name)
+					const body = name === "NPN" || name === "PNP" ? 0.8 : 0.72
 					// Menu icons are displayed at 90% UI scale.
 					if (
 						!["Unconnected terminal", "Jump-over junction", "Current arrow", "Inversion bubble"].includes(
@@ -1111,13 +1130,13 @@ async function main() {
 						)
 					) {
 						assert.ok(
-							widths.some((width) => Math.abs(width - ((0.72 * 96) / 72) * previewScale) < 0.002),
+							widths.some((width) => Math.abs(width - ((body * 96) / 72) * previewScale) < 0.002),
 							name + " has a body stroke"
 						)
 					}
 					for (const width of widths)
 						assert.ok(
-							[0.4, 0.72].some((pt) => Math.abs(width - ((pt * 96) / 72) * previewScale) < 0.002),
+							[0.4, body].some((pt) => Math.abs(width - ((pt * 96) / 72) * previewScale) < 0.002),
 							`${name}: ${width}px`
 						)
 					// MathJax glyphs have 1000 units per em. Allow for its ex-to-em correction.
@@ -1282,7 +1301,10 @@ async function main() {
 			)
 			if (!isBaseline) {
 				for (const group of original.data.drawing.components.filter((c) => c.type === "group")) {
-					assert.deepEqual(new Set(group.components.map((w) => w.stroke.width)), new Set(["0.4pt", "0.72pt"]))
+					assert.deepEqual(
+						new Set(group.components.map((w) => w.stroke.width)),
+						new Set(["0.4pt", group.symbolVersion === 5 ? "0.8pt" : "0.72pt"])
+					)
 				}
 				const leads = await page
 					.locator("#canvas use, #canvas [data-symbol-id]")

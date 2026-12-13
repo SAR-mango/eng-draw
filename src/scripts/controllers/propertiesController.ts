@@ -237,89 +237,25 @@ export class PropertyController {
 			)
 		}
 		rows.push(new SectionHeaderProperty("Rotate and flip").buildHTML())
-		let positioning = new ButtonGridProperty(
-			2,
-			[
-				["Rotate 90° CW", "rotate_right"],
-				["Rotate 90° CCW", "rotate_left"],
-				["Rotate 45° CW", "rotate_right"],
-				["Rotate 45° CCW", "rotate_left"],
-				["Flip vertically", ["flip", "rotateText"]],
-				["Flip horizontally", "flip"],
-			],
-			[
-				(ev) => {
-					SelectionController.instance.rotateSelection(-90)
-					Undo.addState(true)
-				},
-				(ev) => {
-					SelectionController.instance.rotateSelection(90)
-					Undo.addState(true)
-				},
-				(ev) => {
-					SelectionController.instance.rotateSelection(-45)
-					Undo.addState(true)
-				},
-				(ev) => {
-					SelectionController.instance.rotateSelection(45)
-					Undo.addState(true)
-				},
-				(ev) => {
-					SelectionController.instance.flipSelection(true)
-					Undo.addState(true)
-				},
-				(ev) => {
-					SelectionController.instance.flipSelection(false)
-					Undo.addState(true)
-				},
-			],
-			false,
-			[
-				"Rotate the components 90 degrees clockwise",
-				"Rotate the components 90 degrees counter clockwise",
-				"Rotate the components 45 degrees clockwise",
-				"Rotate the components 45 degrees counter clockwise",
-				"Flip the components around its x-axis",
-				"Flip the components around its y-axis",
-			]
+		const positioning = ButtonGridProperty.transforms(
+			(angle) => {
+				selection.rotateSelection(angle)
+				Undo.addState(true)
+			},
+			(vertical) => {
+				selection.flipSelection(vertical)
+				Undo.addState(true)
+			}
 		)
 		rows.push(positioning.buildHTML())
 
 		rows.push(new SectionHeaderProperty("Ordering").buildHTML())
-		let ordering = new ButtonGridProperty(
-			2,
-			[
-				["Foreground", ""],
-				["Background", ""],
-				["Forward", ""],
-				["Backward", ""],
-			],
-			[
-				(ev) =>
-					CanvasController.instance.componentsToForeground(
-						SelectionController.instance.currentlySelectedComponents
-					),
-				(ev) =>
-					CanvasController.instance.componentsToBackground(
-						SelectionController.instance.currentlySelectedComponents
-					),
-				(ev) =>
-					CanvasController.instance.moveComponentsForward(
-						SelectionController.instance.currentlySelectedComponents
-					),
-				(ev) =>
-					CanvasController.instance.moveComponentsBackward(
-						SelectionController.instance.currentlySelectedComponents
-					),
-			],
-			false,
-			[
-				"Bring the components to the foreground",
-				"Move the components to the background",
-				"Move the components one step towards the foreground",
-				"Move the components one step towards the background",
-			]
-		)
+		const ordering = ButtonGridProperty.ordering([
+			() => CanvasController.instance.componentsToForeground(selection.currentlySelectedComponents),
+			() => CanvasController.instance.moveComponentsForward(selection.currentlySelectedComponents),
+			() => CanvasController.instance.moveComponentsBackward(selection.currentlySelectedComponents),
+			() => CanvasController.instance.componentsToBackground(selection.currentlySelectedComponents),
+		])
 		rows.push(ordering.buildHTML())
 
 		this.propertiesEntries.append(...rows)

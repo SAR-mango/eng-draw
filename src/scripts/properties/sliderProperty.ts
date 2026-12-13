@@ -84,7 +84,7 @@ export class SliderProperty extends EditableProperty<SVG.Number> {
 		col.appendChild(distanceLabel)
 
 		this.sliderInput = document.createElement("input") as HTMLInputElement
-		this.sliderInput.classList.add("form-range", "w-25", "flex-grow-1", "h-100", "px-2", "border")
+		this.sliderInput.classList.add("form-range", "w-25", "flex-grow-1", "px-2", "border")
 		this.sliderInput.id = "labelDistanceSlider"
 		this.sliderInput.type = "range"
 		this.sliderInput.min = this.min.toString()
@@ -196,7 +196,7 @@ export class SliderProperty extends EditableProperty<SVG.Number> {
 		if (!allEqual) {
 			// svg.js reads NaN as 0, so the copy would show 0; it shows an empty field until a value is set
 			result.numberInput.value = ""
-			result.numberInput.placeholder = "several values"
+			result.numberInput.placeholder = "Mixed"
 		}
 		return result
 	}

@@ -7,7 +7,6 @@ import {
 	ComponentSaveObject,
 	MainController,
 	PropertyCategories,
-	SectionHeaderProperty,
 	SelectionController,
 	SelectionMode,
 	SnappingInfo,
@@ -63,7 +62,6 @@ export class GroupComponent extends CircuitComponent {
 
 		MainController.instance.circuitComponents.splice(firstIndex, 0, this) // added here
 
-		this.properties.add(PropertyCategories.ordering, new SectionHeaderProperty("Grouping"))
 		// No id, so the multiple-selection form does not copy this button: a copy would ungroup only the
 		// first group. That form has its own Ungroup button for every selected group.
 		let grouping = new ButtonGridProperty(1, [["Ungroup", ""]], [(ev) => this.ungroup()])

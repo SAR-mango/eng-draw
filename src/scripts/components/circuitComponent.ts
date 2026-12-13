@@ -199,28 +199,12 @@ export abstract class CircuitComponent {
 	 */
 	private addZOrdering() {
 		// all components should receive the possiblity to change their draw order/z order/depth
-		let ordering = new ButtonGridProperty(
-			2,
-			[
-				["Foreground", ""],
-				["Background", ""],
-				["Forward", ""],
-				["Backward", ""],
-			],
-			[
-				(ev) => CanvasController.instance.componentsToForeground([this]),
-				(ev) => CanvasController.instance.componentsToBackground([this]),
-				(ev) => CanvasController.instance.moveComponentsForward([this]),
-				(ev) => CanvasController.instance.moveComponentsBackward([this]),
-			],
-			false,
-			[
-				"Bring the component to the foreground",
-				"Move the component to the background",
-				"Move the component one step towards the foreground",
-				"Move the component one step towards the background",
-			]
-		)
+		const ordering = ButtonGridProperty.ordering([
+			() => CanvasController.instance.componentsToForeground([this]),
+			() => CanvasController.instance.moveComponentsForward([this]),
+			() => CanvasController.instance.moveComponentsBackward([this]),
+			() => CanvasController.instance.componentsToBackground([this]),
+		])
 		this.properties.add(PropertyCategories.ordering, new SectionHeaderProperty("Ordering"))
 		this.properties.add(PropertyCategories.ordering, ordering)
 	}
@@ -229,57 +213,17 @@ export abstract class CircuitComponent {
 	 * Add rotation and flipping to the properties window
 	 */
 	protected addPositioning(include45 = true) {
-		const labels: [string, string | [string, string]][] = [
-			["Rotate 90° CW", "rotate_right"],
-			["Rotate 90° CCW", "rotate_left"],
-		]
-		const callbacks: ((ev: Event) => void)[] = [
-			(ev) => {
-				this.rotate(-90)
+		const positioning = ButtonGridProperty.transforms(
+			(angle) => {
+				this.rotate(angle)
 				Undo.addState()
 			},
-			(ev) => {
-				this.rotate(90)
+			(vertical) => {
+				this.flip(vertical)
 				Undo.addState()
 			},
-		]
-		const tooltips = [
-			"Rotate the component 90 degrees clockwise",
-			"Rotate the component 90 degrees counter clockwise",
-		]
-		if (include45) {
-			labels.push(["Rotate 45° CW", "rotate_right"], ["Rotate 45° CCW ", "rotate_left"])
-			callbacks.push(
-				(ev) => {
-					this.rotate(-45)
-					Undo.addState()
-				},
-				(ev) => {
-					this.rotate(45)
-					Undo.addState()
-				}
-			)
-			tooltips.push(
-				"Rotate the component 45 degrees clockwise",
-				"Rotate the component 45 degrees counter clockwise"
-			)
-		}
-		labels.push(["Flip vertically", ["flip", "rotateText"]], ["Flip horizontally", "flip"])
-		callbacks.push(
-			(ev) => {
-				this.flip(true)
-				Undo.addState()
-			},
-			(ev) => {
-				this.flip(false)
-				Undo.addState()
-			}
+			include45
 		)
-		tooltips.push("Flip the component around its x-axis", "Flip the component around its y-axis")
-
-		// No id, so the multiple-selection form does not copy this grid. That form has its own Rotate and Flip
-		// buttons for the whole selection. A copy would repeat them and act only on the first selected component.
-		const positioning = new ButtonGridProperty(2, labels, callbacks, false, tooltips)
 		const list = this.properties.get(PropertyCategories.manipulation)
 		const index = list && this.positioningProperty ? list.indexOf(this.positioningProperty) : -1
 		this.positioningProperty = positioning

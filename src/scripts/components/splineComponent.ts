@@ -6,13 +6,14 @@ import {
 	PathComponent,
 	PathSaveObject,
 	SelectionController,
+	SnapCursorController,
 	SnapPoint,
 	Strokable,
 	StrokeInfo,
 } from "../internal"
 import { contactOutline } from "../snapDrag/connectedNodeMath"
 import { lineRectIntersection } from "../utils/selectionHelper"
-import { interpolateSpline, splineOutline } from "../utils/spline"
+import { curveEndpoint, fitFreehand, interpolateSpline, splineOutline } from "../utils/spline"
 
 type SplineSaveObject = PathSaveObject & { stroke?: StrokeInfo }
 
@@ -29,7 +30,7 @@ export class SplineComponent extends Strokable(PathComponent) {
 
 	public constructor() {
 		super()
-		this.displayName = "Spline"
+		this.displayName = "Freehand curve"
 		this.pointLimit = -1
 		this.snappingPoints = []
 		this.strokeInfo.width = this.strokeWidthProperty.value = new SVG.Number("0.4pt")
@@ -47,10 +48,105 @@ export class SplineComponent extends Strokable(PathComponent) {
 		return { trackedSnappingPoints: this.snappingPoints, additionalSnappingPoints: [] }
 	}
 
-	public placeStep(pos: SVG.Point) {
-		// A tap may arrive without a move event to position the live endpoint.
-		if (!this.isPlaced && this.referencePoints.length) this.referencePoints[this.referencePoints.length - 1] = pos
-		return super.placeStep(pos)
+	/** Capture exactly one stroke, including release outside the canvas. */
+	public drawStroke(done: (event: PointerEvent) => void) {
+		const controller = CanvasController.instance
+		const canvas = controller.canvas.node
+		const grid = () =>
+			new SVG.Number(controller.majorGridSizecm / controller.majorGridSubdivisions, "cm").convertToUnit("px")
+				.value
+		const cursor = SnapCursorController.instance
+		const events = new AbortController()
+		const options = { signal: events.signal }
+		const samples: SVG.Point[] = []
+		let pointer: number | undefined
+		let frame = 0
+		const oldAction = canvas.style.touchAction
+		canvas.style.touchAction = "none"
+		const release = () => {
+			cancelAnimationFrame(frame)
+			frame = 0
+			const id = pointer
+			pointer = undefined
+			if (id != null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+			samples.length = 0
+		}
+		const cancel = () => {
+			release()
+			this.referencePoints = []
+			this.visualization.hide()
+		}
+		const fit = () => {
+			frame = 0
+			this.referencePoints = fitFreehand(samples, grid(), 1 / controller.currentZoom).map((p) => new SVG.Point(p))
+			if (this.referencePoints.length) {
+				this.visualization.show()
+				this.update()
+			} else this.visualization.hide()
+		}
+		const point = (event: PointerEvent) => {
+			const p = CanvasController.eventToPoint(event, false)
+			cursor.moveTo(new SVG.Point(curveEndpoint(p, grid())))
+			return p
+		}
+		canvas.addEventListener(
+			"pointerdown",
+			(event) => {
+				if (pointer != null || !event.isPrimary || event.button !== 0) return
+				event.preventDefault()
+				pointer = event.pointerId
+				canvas.setPointerCapture(pointer)
+				samples.push(point(event))
+				this.updateTheme()
+			},
+			options
+		)
+		canvas.addEventListener(
+			"pointermove",
+			(event) => {
+				if (!event.isPrimary) return
+				const p = point(event)
+				if (pointer !== event.pointerId) return
+				// Fast pen motion may produce several samples between animation frames.
+				for (const sample of event.getCoalescedEvents?.() ?? []) {
+					samples.push(CanvasController.eventToPoint(sample, false))
+				}
+				samples.push(p)
+				if (!frame) frame = requestAnimationFrame(fit)
+			},
+			options
+		)
+		canvas.addEventListener(
+			"pointerup",
+			(event) => {
+				if (event.pointerId !== pointer) return
+				samples.push(point(event))
+				cancelAnimationFrame(frame)
+				fit()
+				release()
+				if (this.referencePoints.length) done(event)
+			},
+			options
+		)
+		canvas.addEventListener(
+			"lostpointercapture",
+			(event) => {
+				if (event.pointerId === pointer) cancel()
+			},
+			options
+		)
+		canvas.addEventListener("pointercancel", cancel, options)
+		window.addEventListener("blur", cancel, options)
+		return () => {
+			events.abort()
+			release()
+			canvas.style.touchAction = oldAction
+		}
+	}
+
+	public placeFinish() {
+		// The freehand tool has no trailing preview knot.
+		this.finishedPlacing = this.referencePoints.length >= 2
 	}
 
 	public viewSelected(show: boolean) {

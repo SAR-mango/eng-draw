@@ -20,6 +20,7 @@ export class TextAreaProperty extends EditableProperty<string> {
 		{
 			this.input = document.createElement("textArea") as HTMLTextAreaElement
 			this.input.classList.add("form-control")
+			this.input.rows = 1
 			this.input.value = this.value ?? ""
 			this.input.placeholder = this.placeholder
 			inputDiv.appendChild(this.input)

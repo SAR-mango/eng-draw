@@ -1,6 +1,6 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { CanvasController, Undo } from "../internal"
-import { getTextMetrics, textFontFamily } from "./textHelper"
+import { CanvasController, TextAlign, TextJustify, Undo } from "../internal"
+import { convertTextToNativeSVGText, getTextMetrics, MathjaxParser, textFontFamily } from "./textHelper"
 
 /**
  * Labels typed onto the segments of wires, lines, and arrows: horizontal and vertical legs, and straight segments
@@ -359,7 +359,10 @@ type LabelSpot = {
 	vertical: boolean
 }
 
+type MathLabel = { text: string; group: SVG.G; bounds: SVG.Box }
+
 type Placement = {
+	math?: MathLabel
 	key: string
 	spot: LabelSpot
 	/** the drawn edge that carries the label */
@@ -368,8 +371,6 @@ type Placement = {
 	/** unit vector along the edge, from its first node to its second */
 	direction: XY
 	lines: string[]
-	/** advance width of each line */
-	widths: number[]
 	/** advance width of the widest line */
 	width: number
 	/** baseline of each line in the text's own frame, before the turn */
@@ -577,6 +578,7 @@ export class SegmentLabels {
 	private readonly texts = new Map<string, string>()
 	private readonly elements = new Map<string, SVG.Text>()
 	private placements: Placement[] = []
+	private readonly mathLabels = new Map<string, MathLabel>()
 	/** the outline as laid out last */
 	private analysis: OutlineAnalysis = { runs: [], edgeSegments: [], bentSegments: new Set(), spots: [] }
 
@@ -784,6 +786,27 @@ export class SegmentLabels {
 		return owned
 	}
 
+	/** Measure actual glyphs once. While editing, use literal source so the caret tracks the text. */
+	private mathLabel(key: string, text: string): MathLabel | undefined {
+		if (key === this.editing || !(text.includes("$") || text.includes("\\("))) return
+		const cached = this.mathLabels.get(key)
+		if (cached?.text === text) return cached
+		if (!new MathjaxParser().parse(text).some((section) => section.type === "inline")) return
+		cached?.group.remove()
+		const group = convertTextToNativeSVGText({
+			text,
+			align: TextAlign.CENTER,
+			justify: TextJustify.START,
+			fontSize: segmentLabelFontSize,
+			color: "currentColor",
+		})
+		group.addClass("segment-label").attr("pointer-events", "none")
+		this.group.add(group)
+		const label = { text, group, bounds: group.bbox() }
+		this.mathLabels.set(key, label)
+		return label
+	}
+
 	/**
 	 * Place the labels on `points` (the drawn stroke) and return the parts of the stroke to leave out.
 	 * edgeSegment(edge) gives the wire segment of each edge. `nodes` are the same points before arrowheads
@@ -803,10 +826,17 @@ export class SegmentLabels {
 		for (const { spot, key } of this.owners(this.analysis, this.editing)) {
 			const text = this.get(key)
 			const lines = splitLines(text)
-			const widths = text ? this.measureLines(key, lines) : lines.map(() => 0)
+			const math = this.mathLabel(key, text)
+			const width =
+				math ? math.bounds.w + 0.4 * fontPx
+				: text ? Math.max(0, ...this.measureLines(key, lines))
+				: 0
 			const center = edgeCenter(spot, centers)
 			const direction = edgeDirection(centers, spot.edge)
-			const block = blockBaselines(lines, center.y)
+			const block =
+				math ?
+					{ baselines: [], top: center.y - math.bounds.h / 2, bottom: center.y + math.bounds.h / 2 }
+				:	blockBaselines(lines, center.y)
 			const placed: Placement = {
 				key,
 				spot,
@@ -814,8 +844,8 @@ export class SegmentLabels {
 				center,
 				direction,
 				lines,
-				widths,
-				width: Math.max(0, ...widths),
+				math,
+				width,
 				baselines: block.baselines,
 				top: block.top,
 				bottom: block.bottom,
@@ -832,47 +862,6 @@ export class SegmentLabels {
 			this.layoutEditor()
 		}
 		return gaps
-	}
-
-	/**
-	 * Same placement for export, on `points` that may differ slightly from the drawn ones. Wire export points
-	 * have no arrow setback, so they are the nodes.
-	 */
-	public exportLayout(
-		points: XY[],
-		closed: boolean,
-		edgeSegment: (edge: number) => number
-	): { gaps: LabelGap[]; labels: { center: XY; text: string; turn: number }[] } {
-		const analysis = analyzeOutline(points, closed, edgeSegment)
-		const orientation = this.host.verticalOrientation()
-		const gaps: LabelGap[] = []
-		const labels: { center: XY; text: string; turn: number }[] = []
-		for (const { spot, key } of this.owners(analysis, null)) {
-			const text = this.get(key)
-			const lines = splitLines(text)
-			const widths =
-				this.placements.find((item) => item.key == key)?.widths ??
-				lines.map((line) => getTextMetrics(line, segmentLabelFontSize).width)
-			const center = edgeCenter(spot, points)
-			const direction = edgeDirection(points, spot.edge)
-			const block = blockBaselines(lines, center.y)
-			const { turn, along } = textTurn(spot, direction, orientation)
-			const gap = labelGap({
-				spot,
-				edge: spot.edge,
-				center,
-				direction,
-				width: Math.max(0, ...widths),
-				top: block.top,
-				bottom: block.bottom,
-				along,
-			})
-			labels.push({ center, text, turn })
-			if (gap) {
-				gaps.push(gap)
-			}
-		}
-		return { gaps, labels }
 	}
 
 	/** Open the editor on `edge` if it can carry a label, as laid out last. */
@@ -995,6 +984,15 @@ export class SegmentLabels {
 			if (!this.get(placed.key)) {
 				continue
 			}
+			if (placed.math) {
+				const { group, bounds } = placed.math
+				group.attr({
+					color: style.color,
+					opacity: style.opacity,
+					transform: `translate(${placed.center.x} ${placed.center.y}) rotate(${placed.turn}) translate(${-bounds.cx} ${-bounds.cy})`,
+				})
+				continue
+			}
 			const element = this.element(placed.key)
 			this.renderLines(element, placed.lines)
 			element.attr({ x: placed.center.x, y: placed.baselines[0] })
@@ -1014,9 +1012,16 @@ export class SegmentLabels {
 			element.show()
 			shown.add(placed.key)
 		}
+		for (const [key, label] of this.mathLabels) {
+			if (!this.placements.some((placed) => placed.math === label)) {
+				label.group.remove()
+				this.mathLabels.delete(key)
+			}
+		}
 		for (const [key, element] of this.elements) {
 			if (!shown.has(key)) {
-				element.hide()
+				element.remove()
+				this.elements.delete(key)
 			}
 		}
 	}

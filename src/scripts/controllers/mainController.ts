@@ -1070,7 +1070,7 @@ export class MainController {
 			type: "group",
 			components,
 			templateName: symbol.tikzName,
-			symbolVersion: 4,
+			symbolVersion: symbol.tikzName === "npn" || symbol.tikzName === "pnp" ? 5 : 4,
 		})
 		component.displayName = symbol.displayName
 		return component

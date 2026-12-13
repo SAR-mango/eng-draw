@@ -131,7 +131,7 @@ export abstract class EditableProperty<T> {
 	protected abstract buildHTML(): HTMLElement
 	protected getRow(): HTMLDivElement {
 		let row = document.createElement("div") as HTMLDivElement
-		row.classList.add("row", "g-2", "my-2")
+		row.classList.add("row", "property-row")
 		return row
 	}
 	public abstract updateHTML(): void
