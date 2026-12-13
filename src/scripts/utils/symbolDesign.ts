@@ -33,6 +33,14 @@ function sign(plus: boolean, x: number, y: number) {
 function passive(name: string, version: number) {
 	const variable = name.startsWith("variable ")
 	const kind = name.replace(/^variable /, "")
+	if (kind === "american potentiometer" && version >= 4) {
+		// KiCad Device:R_Potentiometer_US, rotated for a left-to-right path.
+		// One 100 mil interval is one grid step. Extend the wiper lead to the next grid point.
+		const track = path("M-1 0H-.9L-.75 -.4 -.45 .4 -.15 -.4 .15 .4 .45 -.4 .75 .4 .9 0H1")
+		const stem = path("M0 -2V-.6", thin)
+		const arrow = path("M0 -.45L-.2 -.9 .2 -.9Z", thin + ' fill="currentColor"')
+		return bipole(track + stem + arrow, 1, [["wiper", 0, -2]])
+	}
 	let svg: string
 	switch (kind) {
 		case "american potentiometer":
@@ -196,15 +204,15 @@ export function barrelRim(length: number) {
 	return `M${x} ${-g / 2}A${g / 4} ${g / 2} 0 0 0 ${x} ${g / 2}`
 }
 
-export function hasThirdDesign(name: string) {
-	return (
+export function latestDesignVersion(name: string) {
+	if (name === "american potentiometer") return 4
+	if (
 		[
 			"op amp",
 			"buffer",
 			"spdt",
 			"cute spdt down",
 			"tlinestub",
-			"american potentiometer",
 			"latch",
 			"latch SR",
 			"latch JK",
@@ -215,10 +223,16 @@ export function hasThirdDesign(name: string) {
 		isMultiInputIeeeGate(name) ||
 		name.startsWith("flipflop ")
 	)
+		return 3
+	return 2
 }
 
 /** New library geometry. Unrecognized entries retain their original authored definition. */
-export function symbolDesign(name: string, schmitt = false, version = 3): SymbolDesign | undefined {
+export function symbolDesign(
+	name: string,
+	schmitt = false,
+	version = latestDesignVersion(name)
+): SymbolDesign | undefined {
 	const gate = ieeeGateLayout(name, 2, schmitt, [], version)
 	if (gate) return { svg: gate.svg, pins: gate.pins.map((pin) => [pin.name, pin.x / g, pin.y / g]) }
 	const plain = passive(name, version) ?? source(name)

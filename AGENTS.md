@@ -49,7 +49,7 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 The editor stays light-only and preserves editable SVG. The toolbar transistor opens Passive, Active, Sources/wiring/switches, Digital and RF. The picker icon matches the wire toolbar stroke. New components follow `symbol-proposal.md` with a fixed 2.5 mm step, 0.72 pt bodies, 0.4 pt wires and leads, and 10 pt LaTeX inside and outside symbols. MathJax 3.2.2 ships in the build. Interiors stay transparent. Open terminals and switch contacts cover wires with the paper color.
 
-New passive variable arrows, flat-wiper American potentiometers, flip-flops, latches and compact pins use version 3 artwork. Flip-flops and latches are 7 × 9 and share a row in Digital. Latches retain their PRE/RST edge options. New transistor groups use version 4, a 3 × 4 pin layout, and individual editable wires. Keep earlier symbol generations, scales and the original definitions in `src/data/symbols.svg` available for saved drawings.
+New American potentiometers use version 4 artwork based on KiCad R_Potentiometer_US, with the wiper lead extended to the second grid point. Passive variable arrows, flip-flops, latches and compact pins use version 3 artwork. Flip-flops and latches are 7 × 9 and share a row in Digital. Latches retain their PRE/RST edge options. New transistor groups use version 4, a 3 × 4 pin layout, and individual editable wires. Keep earlier symbol generations, scales and the original definitions in `src/data/symbols.svg` available for saved drawings.
 
 Spline sits beside Line. Each click adds an interpolation point. Enter or a second click on the last point finishes. The drawing stores the knots and renders a chord-length natural cubic spline as an SVG path.
 
@@ -66,6 +66,8 @@ Circuit annotation numbers by row or column. Auto number on a component override
 Review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols` and `--design`. Older transistor groups without template identity lack automatic numbering. Material Symbols still requires network access. Website publication requires a separate request.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-13: Matched the new potentiometer track and filled wiper to KiCad R_Potentiometer_US. Kept all three snap points and earlier artwork. Production build, typecheck, 157 tests, targeted Prettier, diff checks and Chromium picker, design, release and symbols suites passed, including mixed v2/v3/v4 reload, drag, undo and export. Next is visual review at normal zoom.
 
 - 2026-12-12: Restored the curved annotation-order icons with larger arrowheads. Centered the full toolbar including the property editor. Paired Flip-flop and Latch in Digital, made new latches taller and flattened the potentiometer contact. The previous milestone was pushed as `9003212`. Production build, typecheck, 156 tests, targeted Prettier, diff checks and six Chromium suites (default, picker, gates, symbols, release and design) passed. Verified 17 header widths, 43 previews, all latch types with PRE/RST and mixed v2/v3 editable SVG reload. Restarted port 8080. Next is visual review on paper before publication.
 

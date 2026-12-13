@@ -1,12 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { hasThirdDesign, symbolDesign } from "../src/scripts/utils/symbolDesign.ts"
+import { latestDesignVersion, symbolDesign } from "../src/scripts/utils/symbolDesign.ts"
 import { gridStep, strokePx, bodyStrokePx } from "../src/scripts/utils/rfGeometry.ts"
 import { ieeeGateLayout } from "../src/scripts/utils/ieeeGateGeometry.ts"
 
 const near = (value: number, target: number) => assert.ok(Math.abs(value - target) < 1e-6, `${value} vs ${target}`)
-const paths = (name: string) =>
-	[...symbolDesign(name)!.svg.matchAll(/<path d="([^"]+)"/g)].map((match) =>
+const paths = (name: string, version?: number) =>
+	[...symbolDesign(name, false, version)!.svg.matchAll(/<path d="([^"]+)"/g)].map((match) =>
 		[...match[1].matchAll(/-?[\d.]+/g)].map((n) => Number(n[0]) / gridStep)
 	)
 
@@ -166,10 +166,22 @@ test("Only the potentiometer has a wiper terminal on new passive symbols", () =>
 	}
 })
 
-test("The new potentiometer wiper has a flat contact at the middle crest", () => {
+test("The US potentiometer has a centered filled wiper clear of the three zigzags", () => {
 	const name = "american potentiometer"
-	assert.ok(hasThirdDesign(name))
-	const [, stem, bar] = paths(name)
+	assert.equal(latestDesignVersion(name), 4)
+	const rounded = paths(name).map((path) => path.map((n) => +n.toFixed(6)))
+	assert.deepEqual(rounded, [
+		[-1, 0, -0.9, -0.75, -0.4, -0.45, 0.4, -0.15, -0.4, 0.15, 0.4, 0.45, -0.4, 0.75, 0.4, 0.9, 0, 1],
+		[0, -2, -0.6],
+		[0, -0.45, -0.2, -0.9, 0.2, -0.9],
+	])
+	assert.match(symbolDesign(name)!.svg, /<path [^>]+fill="currentColor"/)
+	assert.deepEqual(symbolDesign(name)!.pins, symbolDesign(name, false, 3)!.pins)
+})
+
+test("Version 3 drawings keep the flat potentiometer contact", () => {
+	const name = "american potentiometer"
+	const [, stem, bar] = paths(name, 3)
 	assert.equal(bar.length, 3)
 	near(stem[0], 0)
 	near(stem[1], -2)
@@ -181,7 +193,7 @@ test("The new potentiometer wiper has a flat contact at the middle crest", () =>
 
 test("Tall flip-flops and latches align each pin with its row and retain old geometry on reload", () => {
 	for (const name of ["flipflop SR", "flipflop D", "flipflop JK", "latch SR", "latch", "latch JK"]) {
-		assert.ok(hasThirdDesign(name))
+		assert.equal(latestDesignVersion(name), 3)
 		const [box] = paths(name)
 		assert.ok(box[3] - box[1] > box[2] - box[0])
 		const old = symbolDesign(name, false, 2)!.pins

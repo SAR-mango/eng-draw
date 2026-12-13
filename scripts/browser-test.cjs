@@ -300,6 +300,7 @@ async function main() {
 				node("latch SR", 42, 14, { symbolVersion: 3, pre: true, rst: true }),
 				part("american potentiometer", 50, 4, 56, 4),
 				{ ...part("american potentiometer", 50, 14, 56, 14), symbolVersion: 3 },
+				{ ...part("american potentiometer", 50, 24, 56, 24), symbolVersion: 4 },
 			])
 			const mixed = await save()
 			assert.equal(mixed.data.drawing.components[0].symbolVersion, undefined)
@@ -311,6 +312,7 @@ async function main() {
 			for (const name of ["node_latch-SR", "path_american-potentiometer"]) {
 				for (const version of [2, 3]) assert.ok(mixed.markup.includes(`id="${name}-v${version}"`), name)
 			}
+			assert.ok(mixed.markup.includes('id="path_american-potentiometer-v4"'))
 			const gateWidths = () =>
 				page
 					.locator("#canvas [data-gate-inputs] .clickBackground")
@@ -1283,6 +1285,7 @@ async function main() {
 			// Exercise real dragging for every reviewed symbol, including grouped transistors.
 			for (const [index, name] of samples.entries()) {
 				const component = original.data.drawing.components[index * 2]
+				if (name === "Potentiometer") assert.equal(component.symbolVersion, 4)
 				const start = await page.evaluate((component) => {
 					if (component.type === "group") {
 						const [a, b] = component.components[0].points

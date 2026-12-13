@@ -1,5 +1,5 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { symbolDesign, hasThirdDesign } from "../utils/symbolDesign"
+import { symbolDesign, latestDesignVersion } from "../utils/symbolDesign"
 import { gridStep } from "../utils/rfGeometry"
 import { ensureInPx } from "../utils/impSVGNumber"
 import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
@@ -79,9 +79,10 @@ export class ComponentSymbol extends SVG.Symbol {
 
 	/** Keep old pin locations available when a drawing mixes different generations of artwork. */
 	public static fromLibrary(metadata: Element): ComponentSymbol {
-		const original = new ComponentSymbol(metadata)
-		const second = this.withDesign(metadata, original)
-		return hasThirdDesign(original.tikzName) ? this.withDesign(metadata, second) : second
+		let symbol = new ComponentSymbol(metadata)
+		const latest = latestDesignVersion(symbol.tikzName)
+		for (let version = 2; version <= latest; version++) symbol = this.withDesign(metadata, symbol)
+		return symbol
 	}
 
 	private static withDesign(metadata: Element, previous: ComponentSymbol): ComponentSymbol {
