@@ -499,3 +499,22 @@
 	outline-offset: 2px;
 	z-index: 2;
 }
+
+.align-compact {
+	--bs-gutter-x: 0.2rem;
+	--bs-gutter-y: 0.2rem;
+	margin-top: 0.15rem;
+	margin-bottom: 0.15rem;
+
+	.btn {
+		padding: 0.05rem 0;
+		line-height: 1;
+		min-height: 0;
+	}
+
+	.material-symbols-outlined {
+		font-size: 1.15rem;
+		width: 1.15rem;
+		height: 1.15rem;
+	}
+}

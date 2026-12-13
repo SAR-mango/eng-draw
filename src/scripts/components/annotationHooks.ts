@@ -7,7 +7,8 @@ export type AnnotationApi = {
 	follow(): void
 	write(save: object, includeLayout?: boolean): void
 	read(save: object): void
-	setText(role: AnnotationRole, text: string): void
+	setText(role: AnnotationRole, text: string, generated?: boolean): void
+	suspendLabel(): void
 	detach(role: AnnotationRole): void
 }
 

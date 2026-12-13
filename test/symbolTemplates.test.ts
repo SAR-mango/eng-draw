@@ -23,9 +23,9 @@ test("transistor templates are groups of editable wires", () => {
 
 test("transistors share a 2 × 4 terminal envelope with heavy bars and thin leads", () => {
 	const g = 96 / 2.54 / 4
-	for (const name of ["npn", "pnp", "nmos", "pmos"]) {
+	for (const name of ["nmos", "pmos"]) {
 		const wires = symbolTemplate(name)!.components
-		const base = (name.endsWith("mos") ? -0.62 : -0.48) * g
+		const base = -0.62 * g
 		assert.deepEqual(wires[0].points, [
 			{ x: -g, y: 0 },
 			{ x: base, y: 0 },
@@ -35,10 +35,25 @@ test("transistors share a 2 × 4 terminal envelope with heavy bars and thin lead
 			{ x: base, y: g },
 		])
 		for (const [index, wire] of wires.entries()) {
-			const heavy = index === 1 || (name.endsWith("mos") && index === 2)
+			const heavy = index === 1 || index === 2
 			assert.deepEqual(wire.stroke.width, { value: heavy ? 0.72 : 0.4, unit: "pt" })
 		}
-		if (name.endsWith("mos")) assert.equal(wires[2].points[0].x, -0.32 * g)
+		assert.equal(wires[2].points[0].x, -0.32 * g)
+	}
+	for (const name of ["npn", "pnp"]) {
+		const wires = symbolTemplate(name)!.components
+		assert.deepEqual(wires[0].points, [
+			{ x: -g, y: 0 },
+			{ x: 0, y: 0 },
+		])
+		assert.deepEqual(wires[1].points, [
+			{ x: 0, y: -g },
+			{ x: 0, y: g },
+		])
+		assert.deepEqual(wires[1].stroke.width, { value: 0.72, unit: "pt" })
+		for (const wire of wires) {
+			if (wire !== wires[1]) assert.deepEqual(wire.stroke.width, { value: 0.4, unit: "pt" })
+		}
 	}
 	for (const name of ["npn", "nmos"]) {
 		const arrows = symbolTemplate(name)!.components.filter((wire) => wire.endArrow)

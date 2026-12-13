@@ -417,6 +417,8 @@ function install(host: CircuitComponent) {
 	let labelBox: AnnotationText | null = null
 	let valueBox: AnnotationText | null = null
 	let syncing = false
+	let labelEdited = false
+	let parked: SavedAnnotation | undefined
 	const header = new SectionHeaderProperty("Annotation", undefined, "annotation:header")
 	const labelProperty = new TextAreaProperty("", undefined, "annotation:label", "label")
 	const valueProperty = new TextAreaProperty("", undefined, "annotation:value", "value")
@@ -435,19 +437,7 @@ function install(host: CircuitComponent) {
 		const boxes = [labelBox, valueBox].filter((box): box is AnnotationText => !!box && box.inkWidth > 0)
 		if (!boxes.length) return
 		const width = annotationFrameWidth(Math.max(...boxes.map((box) => box.inkWidth)), annotationStep())
-		const vertical = isVertical(host)
-		const body = vertical ? layoutBody(host) : null
-		for (const box of boxes) {
-			const old = box.width()
-			const settled = Math.abs(box.position.x) > 0.01 || Math.abs(box.position.y) > 0.01
-			let dx = 0
-			// Keep the edge nearer the body when an automatic column changes width. A dragged box keeps its center.
-			if (vertical && body && box.automatic && settled && Math.abs(old - width) >= 0.01) {
-				const side = box.position.x >= body.cx ? 1 : -1
-				dx = (side * (width - old)) / 2
-			}
-			box.applySharedWidth(width, dx)
-		}
+		for (const box of boxes) box.applySharedWidth(width)
 	}
 
 	const ensure = (role: AnnotationRole, text: string, at?: SVG.Point) => {
@@ -467,6 +457,7 @@ function install(host: CircuitComponent) {
 			previous = host.position.clone()
 			box.onTextCommit((value) => {
 				if (syncing) return
+				if (role === "label") labelEdited = true
 				const next = role === "value" ? (formatSiunitx(value) ?? value) : value
 				syncing = true
 				if (next !== value) box.setTextContent(next)
@@ -486,8 +477,10 @@ function install(host: CircuitComponent) {
 			box.fitText()
 			syncing = false
 		}
+		const remembered = role === "label" && created && !at ? parked : undefined
+		const placeAt = at ?? (remembered ? pointFrom(remembered) : undefined)
 		if (box.inkWidth > 0) harmonizeFrames()
-		if (at) box.followTo(at)
+		if (placeAt) box.followTo(placeAt)
 		else if (created) {
 			const sibling = role === "label" ? valueBox : labelBox
 			settleAnnotations(
@@ -498,9 +491,48 @@ function install(host: CircuitComponent) {
 				sibling?.automatic ? null : sibling
 			)
 		}
+		if (remembered) {
+			applySavedLayout(box, remembered)
+			parked = undefined
+		}
 	}
 
-	const setText = (role: AnnotationRole, text: string) => {
+	const layoutOf = (box: AnnotationText): SavedAnnotation => {
+		const place = box.textPlacement()
+		return {
+			text: box.textContent,
+			dx: +(box.position.x - host.position.x).toFixed(3),
+			dy: +(box.position.y - host.position.y).toFixed(3),
+			auto: box.automatic || undefined,
+			rotation: box.rotationDeg || undefined,
+			align: place.align === TextAlign.CENTER ? undefined : place.align,
+			justify: place.justify === TextJustify.CENTER ? undefined : place.justify,
+		}
+	}
+	const pointFrom = (saved: SavedAnnotation) =>
+		saved.dx != null && saved.dy != null ?
+			new SVG.Point(host.position.x + saved.dx, host.position.y + saved.dy)
+		:	undefined
+	const applySavedLayout = (box: AnnotationText, saved: SavedAnnotation) => {
+		if (saved.align != null) {
+			box.setHorizontalTextAlign(saved.align)
+			box.alignmentChosen = true
+		}
+		if (saved.justify != null) {
+			box.setVerticalTextAlign(saved.justify)
+			box.alignmentChosen = true
+		}
+		box.automatic = saved.auto === true
+		if (saved.rotation) box.rotate(saved.rotation)
+		box.update()
+	}
+
+	const setText = (role: AnnotationRole, text: string, generated = false) => {
+		if (role === "label" && generated && labelEdited) {
+			if (labelBox) return
+			if (parked?.text) text = parked.text
+			else return
+		}
 		const property = role === "label" ? labelProperty : valueProperty
 		if (property.value === text && boxFor(role)?.textContent === text) return
 		syncing = true
@@ -511,6 +543,7 @@ function install(host: CircuitComponent) {
 
 	labelProperty.addChangeListener((ev) => {
 		if (syncing) return
+		labelEdited = true
 		ensure("label", ev.value ?? "")
 	})
 	// Replacing a value can pass through an empty string. Retain its anchor until
@@ -568,13 +601,22 @@ function install(host: CircuitComponent) {
 			}
 			writeRole("label", labelBox)
 			writeRole("value", valueBox)
+			if (!record.label && parked) record.label = { ...parked, text: labelEdited ? (parked.text ?? "") : "" }
 			if (record.label || record.value) (save as { annotation?: AnnotationSave }).annotation = record
 		},
 		read(save) {
 			const record = (save as { annotation?: AnnotationSave }).annotation
 			if (!record) return
 			const restore = (role: AnnotationRole, saved?: SavedAnnotation) => {
-				if (!saved?.text) return
+				if (role === "label" && saved && !MainController.instance.annotationMode) {
+					parked = saved
+					if (saved.text) labelEdited = true
+					return
+				}
+				if (!saved?.text) {
+					if (role === "label" && saved?.dx != null) parked = saved
+					return
+				}
 				const at =
 					saved.dx != null && saved.dy != null ?
 						new SVG.Point(host.position.x + saved.dx, host.position.y + saved.dy)
@@ -603,6 +645,10 @@ function install(host: CircuitComponent) {
 			restore("value", record.value)
 		},
 		setText,
+		suspendLabel() {
+			if (labelBox) parked = layoutOf(labelBox)
+			setText("label", "")
+		},
 		detach(role) {
 			setBox(role, null)
 			const property = role === "label" ? labelProperty : valueProperty
@@ -644,14 +690,14 @@ export function refreshAnnotations() {
 		const prefix = annotationPrefix(symbolName(host))
 		const index = (counts.get(prefix) ?? 0) + 1
 		counts.set(prefix, index)
-		host.annotations.setText("label", "$" + prefix + "_{" + index + "}$")
+		host.annotations.setText("label", "$" + prefix + "_{" + index + "}$", true)
 	}
 }
 
 export function setAnnotationMode(mode?: AnnotationMode) {
 	const main = MainController.instance
 	main.annotationMode = mode
-	if (!mode) for (const host of annotatable(main.circuitComponents)) host.annotations.setText("label", "")
+	if (!mode) for (const host of annotatable(main.circuitComponents)) host.annotations.suspendLabel()
 	else refreshAnnotations()
 	Undo.addState()
 }

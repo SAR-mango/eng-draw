@@ -100,6 +100,8 @@ export class CanvasController {
 	 * the last point on the canvas
 	 */
 	public lastCanvasPoint = new SVG.Point(0, 0)
+	public lastClientX: number | null = null
+	public lastClientY: number | null = null
 
 	/**
 	 * set this to the input element where a drag started to prevent the svg canvas from stealing the focus off the input element
@@ -175,7 +177,18 @@ export class CanvasController {
 		// Touchscreen pinch zoom updates the grid separately from trackpad wheel events.
 		canvas.on("zoom", this.movePaper, this, { passive: true })
 
+		this.canvas.node.addEventListener(
+			"pointermove",
+			(evt: PointerEvent) => {
+				this.lastClientX = evt.clientX
+				this.lastClientY = evt.clientY
+				this.lastCanvasPoint = CanvasController.eventToPoint(evt, false)
+			},
+			true
+		)
 		canvas.on("mousemove", (evt: MouseEvent) => {
+			this.lastClientX = evt.clientX
+			this.lastClientY = evt.clientY
 			this.lastCanvasPoint = CanvasController.eventToPoint(evt, false)
 		})
 		canvas.on("touchmove", (evt: TouchEvent) => {

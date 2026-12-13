@@ -37,9 +37,9 @@ export function annotationInkShift(
 
 /**
  * Where an automatic label and value sit relative to a symbol body.
- * Horizontal parts keep both centered on the body, the label above and the value below.
- * Vertical parts keep them in a column beside the body, sharing one edge so a longer value
- * grows away from the symbol, with the label above the value.
+ * Horizontal parts keep both centered on the body, the label touching the top and the value the bottom.
+ * Vertical parts keep them in a column beside the body, sharing the edge nearer the symbol,
+ * with the label above the value.
  * `shift` steps the pair further out when the first spot is blocked.
  */
 export function annotationLayout(options: {
@@ -54,14 +54,16 @@ export function annotationLayout(options: {
 	const { body, vertical, label, value, step } = options
 	const side = options.side ?? 1
 	const shift = options.shift ?? 0
-	const gap = step * 2 + shift * step
+	const gap = shift * step
 	const between = step
 	const result: { label?: AnnotationPoint; value?: AnnotationPoint } = {}
 
 	if (!vertical) {
+		// One and a half minor squares above and below the center: the spacing in the reference drawing.
+		const rise = step * 3 + shift * step
 		const x = body.cx
-		if (label) result.label = { x, y: body.y - gap - label.h / 2 }
-		if (value) result.value = { x, y: body.y2 + gap + value.h / 2 }
+		if (label) result.label = { x, y: body.cy - rise }
+		if (value) result.value = { x, y: body.cy + rise }
 		return result
 	}
 

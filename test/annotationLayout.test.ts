@@ -11,16 +11,14 @@ test("A horizontal part centers the label above the body and the value below it"
 	const at = annotationLayout({ body, vertical: false, label, value, step })
 	assert.equal(at.label.x, body.cx)
 	assert.equal(at.value.x, body.cx)
-	assert.ok(at.label.y + label.h / 2 <= body.y - step)
-	assert.ok(at.value.y - value.h / 2 >= body.y2 + step)
-	assert.ok(Math.abs(at.label.y + label.h / 2 - (body.y - step * 2)) < 1e-6)
-	assert.ok(Math.abs(at.value.y - value.h / 2 - (body.y2 + step * 2)) < 1e-6)
+	assert.ok(Math.abs(at.label.y - (body.cy - step * 3)) < 1e-6)
+	assert.ok(Math.abs(at.value.y - (body.cy + step * 3)) < 1e-6)
 })
 
 test("A vertical part stacks the label over the value on a shared edge beside the body", () => {
 	const at = annotationLayout({ body, vertical: true, side: 1, label, value, step })
 	assert.ok(Math.abs(at.label.x - label.w / 2 - (at.value.x - value.w / 2)) < 1e-6)
-	assert.ok(at.label.x - label.w / 2 >= body.x2 + step)
+	assert.ok(Math.abs(at.label.x - label.w / 2 - body.x2) < 1e-6)
 	assert.ok(at.label.y < at.value.y)
 	assert.ok(at.value.y - value.h / 2 - (at.label.y + label.h / 2) >= step - 1e-6)
 	const mid = (at.label.y - label.h / 2 + at.value.y + value.h / 2) / 2
@@ -30,7 +28,7 @@ test("A vertical part stacks the label over the value on a shared edge beside th
 test("The left side of a vertical part aligns the text edges away from the body", () => {
 	const at = annotationLayout({ body, vertical: true, side: -1, label, value, step })
 	assert.ok(Math.abs(at.label.x + label.w / 2 - (at.value.x + value.w / 2)) < 1e-6)
-	assert.ok(at.label.x + label.w / 2 <= body.x - step)
+	assert.ok(Math.abs(at.label.x + label.w / 2 - body.x) < 1e-6)
 })
 
 test("A label and a value share a width whose edges sit on the snap grid", () => {
@@ -67,5 +65,5 @@ test("A lone value stays centered on the free axis", () => {
 	assert.equal(across.label, undefined)
 	const beside = annotationLayout({ body, vertical: true, value, step })
 	assert.ok(Math.abs(beside.value.y - body.cy) < 1e-6)
-	assert.ok(beside.value.x - value.w / 2 >= body.x2 + step)
+	assert.ok(Math.abs(beside.value.x - value.w / 2 - body.x2) < 1e-6)
 })

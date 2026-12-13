@@ -12,6 +12,7 @@ import {
 	SectionHeaderProperty,
 	SelectionController,
 	SliderProperty,
+	TextAreaProperty,
 	Undo,
 	WireComponent,
 } from "../internal"
@@ -44,8 +45,14 @@ type Entry = {
 /** Every entry of one property of the catalog (for example Stroke width) within the scope. */
 type Found = { definition: PropertyDefinition; entries: Entry[] }
 
-/** The kinds of property whose values the editor groups and sets; text fields and buttons are left out. */
+/** The kinds of property whose values the editor groups and sets. Ordinary text is left out; annotation text is not. */
 function isValueProperty(property: EditableProperty<any>) {
+	if (
+		property instanceof TextAreaProperty &&
+		(property.id === "annotation:label" || property.id === "annotation:value")
+	) {
+		return true
+	}
 	return (
 		property instanceof ColorProperty ||
 		property instanceof SliderProperty ||
@@ -405,6 +412,7 @@ export class PropertyEditorController {
 			: property instanceof SliderProperty ? "number"
 			: property instanceof ChoiceProperty ? "choice"
 			: property instanceof RadioButtonProperty ? "radio"
+			: property instanceof TextAreaProperty ? "text"
 			: "switch"
 		return [attribute, kind, ...options].join("\n")
 	}
@@ -506,6 +514,16 @@ export class PropertyEditorController {
 		if (property instanceof ChoiceProperty) {
 			return [element("span", { class: "pe-value-name" }, [value?.name ?? "—"])]
 		}
+		if (property instanceof TextAreaProperty) {
+			const text = String(value ?? "").trim()
+			const shown =
+				text ?
+					text.length > 48 ?
+						text.slice(0, 45) + "…"
+					:	text
+				:	"Empty"
+			return [element("span", { class: "pe-value-name" }, [shown])]
+		}
 		return [
 			element("span", { class: "pe-value-name" }, [
 				value == null ? "Mixed"
@@ -552,6 +570,8 @@ export class PropertyEditorController {
 					property.updateValue(ev.value, true, true)
 				}
 			})
+		} else if (first instanceof TextAreaProperty) {
+			editor = first.getMultiEditVersion(properties as TextAreaProperty[])
 		} else {
 			editor = first.getMultiEditVersion(properties)
 			;(editor as SliderProperty | ChoiceProperty<any>).setLabel("Set to")

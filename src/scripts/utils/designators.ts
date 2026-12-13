@@ -1,7 +1,7 @@
 /**
  * Reference prefix for the parts annotation numbers.
- * Null for everything else: gates, the digital buffer, flip-flops, diodes, grounds, and so on.
- * R L C, Q for MOS and BJT, Z impedance, U for the op amp and the analog buffer, V and I for sources.
+ * Null for everything else: gates, the digital buffer, flip-flops, grounds, and so on.
+ * R L C, D for diodes, Q for MOS and BJT, Z impedance, U for the op amp and the analog buffer, V and I for sources.
  */
 export function annotationPrefix(tikzName: string): string | null {
 	const name = tikzName.toLowerCase()
@@ -10,6 +10,7 @@ export function annotationPrefix(tikzName: string): string | null {
 	if (name.includes("resistor") || name.includes("potentiometer")) return "R"
 	if (name.includes("capacitor")) return "C"
 	if (name.includes("inductor")) return "L"
+	if (name.includes("diode")) return "D"
 	if (/nmos|pmos|nfet|pfet|mosfet|(^|[^a-z])mos([^a-z]|$)|npn|pnp|bjt|transistor/.test(name)) return "Q"
 	if (name === "buffer" || name === "op amp") return "U"
 	if (name.includes("current")) return "I"

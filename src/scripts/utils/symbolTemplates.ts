@@ -26,8 +26,38 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		: arrow === "end" ? { endArrow: "stealth" }
 		: {}),
 	})
-	// Narrow base and gate bars leave room for an arrow on the active branch.
-	const base = bipolar ? -0.48 : -0.62
+	// CircuiTikZ BJT: a heavy base bar with a straight diagonal to each outer pin.
+	// The arrow sits mid-leg. Terminals stay on the 2 by 4 grid. Positive y is the NPN emitter.
+	if (bipolar) {
+		const leg = (sign: 1 | -1, arrow?: "start" | "end"): TemplateWire[] => {
+			const start: Point = [0, sign]
+			const mid: Point = [0.5, sign * 1.5]
+			const end: Point = [1, sign * 2]
+			if (arrow === "end") return [wire([start, mid]), wire([mid, end], 0.4, "end")]
+			if (arrow === "start") return [wire([start, mid], 0.4, "start"), wire([mid, end])]
+			return [wire([start, end])]
+		}
+		return {
+			type: "group",
+			components: [
+				wire([
+					[-1, 0],
+					[0, 0],
+				]),
+				wire(
+					[
+						[0, -1],
+						[0, 1],
+					],
+					bodyStrokePt
+				),
+				...leg(-1, name === "pnp" ? "start" : undefined),
+				...leg(1, name === "npn" ? "end" : undefined),
+			],
+		}
+	}
+	// Narrow gate bars leave room for an arrow on the active branch.
+	const base = -0.62
 	const channel = -0.32
 	const wires = [
 		wire([
@@ -42,22 +72,21 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 			bodyStrokePt
 		),
 	]
-	if (!bipolar)
-		wires.push(
-			wire(
-				[
-					[channel, -1.05],
-					[channel, 1.05],
-				],
-				bodyStrokePt
-			)
+	wires.push(
+		wire(
+			[
+				[channel, -1.05],
+				[channel, 1.05],
+			],
+			bodyStrokePt
 		)
+	)
 	for (const sign of [-1, 1]) {
-		const start: Point = bipolar ? [base, sign * 0.28] : [channel, sign * 1.05]
-		const bend: Point = [1, sign * (bipolar ? 1.32 : 1.05)]
+		const start: Point = [channel, sign * 1.05]
+		const bend: Point = [1, sign * 1.05]
 		const arrow =
-			sign === 1 && (name === "npn" || name === "nmos") ? "end"
-			: sign === -1 && (name === "pnp" || name === "pmos") ? "start"
+			sign === 1 && name === "nmos" ? "end"
+			: sign === -1 && name === "pmos" ? "start"
 			: undefined
 		// Keep the filled head away from the elbow and the channel.
 		const at = (t: number): Point => [start[0] + t * (bend[0] - start[0]), start[1] + t * (bend[1] - start[1])]

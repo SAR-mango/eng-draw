@@ -76,11 +76,20 @@ $tooltip-max-width: 180px;
 	padding-right: 1.5rem;
 	gap: 0.5rem;
 
-	// button icon
-	span,
-	i {
+	// The icon is a fixed square. The word next to it, such as Copied, keeps its own width.
+	> .material-symbols-outlined,
+	> i {
 		width: 1.5rem;
 		height: 1.5rem;
+		flex: 0 0 auto;
+	}
+
+	.export-copy-label {
+		width: auto;
+		height: auto;
+		overflow: visible;
+		white-space: nowrap;
+		min-width: 6.2ch;
 	}
 }
 // preset width (200px at the old scale); useful for flex in combination with grow

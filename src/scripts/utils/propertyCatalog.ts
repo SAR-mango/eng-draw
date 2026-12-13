@@ -85,6 +85,8 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	},
 	{ ids: ["options:poles_end"], definition: { key: "options:poles_end", name: "Endpoint marker, end", ...pole } },
 	{ ids: ["manipulation:scale"], definition: { key: "manipulation:scale", name: "Symbol scale" } },
+	{ ids: ["annotation:label"], definition: { key: "annotation:label", name: "Annotation" } },
+	{ ids: ["annotation:value"], definition: { key: "annotation:value", name: "Value" } },
 ]
 
 const byId = new Map<string, { order: number; definition: PropertyDefinition }>()
@@ -99,6 +101,7 @@ catalog.forEach((entry, order) => {
  * the options of symbols, which select a variant of one symbol and differ from symbol to symbol.
  */
 export function isExcludedId(id: string): boolean {
+	if (id === "annotation:label" || id === "annotation:value") return false
 	return (
 		!id ||
 		id == "text:area" ||

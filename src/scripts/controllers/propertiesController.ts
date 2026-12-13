@@ -255,7 +255,7 @@ export class PropertyController {
 
 		rows.push(new SectionHeaderProperty("Align").buildHTML())
 		let alignment = new ButtonGridProperty(
-			3,
+			6,
 			[
 				["", "align_horizontal_left"],
 				["", "align_horizontal_center"],
@@ -263,6 +263,10 @@ export class PropertyController {
 				["", "align_vertical_top"],
 				["", "align_vertical_center"],
 				["", "align_vertical_bottom"],
+				["", "horizontal_distribute"],
+				["", "align_justify_space_even"],
+				["", "vertical_distribute"],
+				["", "align_space_even"],
 			],
 			[
 				(ev) => SelectionController.instance.alignSelection(AlignmentMode.START, true),
@@ -271,27 +275,26 @@ export class PropertyController {
 				(ev) => SelectionController.instance.alignSelection(AlignmentMode.START, false),
 				(ev) => SelectionController.instance.alignSelection(AlignmentMode.CENTER, false),
 				(ev) => SelectionController.instance.alignSelection(AlignmentMode.END, false),
-			]
-		)
-		rows.push(alignment.buildHTML())
-
-		rows.push(new SectionHeaderProperty("Distribute").buildHTML())
-		let distribute = new ButtonGridProperty(
-			2,
-			[
-				["Center", "horizontal_distribute"],
-				["Spacing", "align_justify_space_even"],
-				["Center", "vertical_distribute"],
-				["Spacing", "align_space_even"],
-			],
-			[
 				(ev) => SelectionController.instance.distributeSelection(DistributionMode.CENTER, true),
 				(ev) => SelectionController.instance.distributeSelection(DistributionMode.SPACE, true),
 				(ev) => SelectionController.instance.distributeSelection(DistributionMode.CENTER, false),
 				(ev) => SelectionController.instance.distributeSelection(DistributionMode.SPACE, false),
+			],
+			false,
+			[
+				"Align left",
+				"Align centers horizontally",
+				"Align right",
+				"Align top",
+				"Align centers vertically",
+				"Align bottom",
+				"Distribute centers horizontally",
+				"Distribute spacing horizontally",
+				"Distribute centers vertically",
+				"Distribute spacing vertically",
 			]
 		)
-		rows.push(distribute.buildHTML())
+		rows.push(alignment.compact().buildHTML())
 
 		this.propertiesEntries.append(...rows)
 		this.appendEntries(

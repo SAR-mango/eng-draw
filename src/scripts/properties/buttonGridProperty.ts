@@ -7,6 +7,7 @@ export class ButtonGridProperty extends EditableProperty<never> {
 	private materialSymbols: boolean
 	private tooltips: string[]
 	private buttons: HTMLButtonElement[]
+	private compactIcons = false
 
 	public constructor(
 		buttonsPerRow: 1 | 2 | 3 | 4 | 6 | 12,
@@ -31,8 +32,15 @@ export class ButtonGridProperty extends EditableProperty<never> {
 	public eq(first: never, second: never): boolean {
 		return false
 	}
+
+	public compact(): this {
+		this.compactIcons = true
+		return this
+	}
+
 	public buildHTML(): HTMLElement {
 		let row = this.getRow()
+		if (this.compactIcons) row.classList.add("align-compact")
 		for (let index = 0; index < this.labels.length; index++) {
 			const label = this.labels[index]
 			const callback = this.callbacks[index]

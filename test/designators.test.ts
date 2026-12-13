@@ -6,6 +6,9 @@ test("annotation letters cover passives, transistors, impedance, analog amplifie
 	assert.equal(annotationPrefix("american resistor"), "R")
 	assert.equal(annotationPrefix("american inductor"), "L")
 	assert.equal(annotationPrefix("capacitor"), "C")
+	assert.equal(annotationPrefix("empty diode"), "D")
+	assert.equal(annotationPrefix("zener diode"), "D")
+	assert.equal(annotationPrefix("schottky diode"), "D")
 	assert.equal(annotationPrefix("npn"), "Q")
 	assert.equal(annotationPrefix("nmos"), "Q")
 	assert.equal(annotationPrefix("generic"), "Z")
@@ -17,7 +20,6 @@ test("annotation letters cover passives, transistors, impedance, analog amplifie
 	assert.equal(annotationPrefix("ieeestd and port"), null)
 	assert.equal(annotationPrefix("flipflop SR"), null)
 	assert.equal(annotationPrefix("current arrow"), null)
-	assert.equal(annotationPrefix("empty diode"), null)
 })
 
 test("reading order is rows across, then columns down", () => {

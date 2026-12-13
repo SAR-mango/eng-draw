@@ -754,6 +754,8 @@ export class MainController {
 
 		//undo/redo
 		hotkeys("ctrl+z,command+z", () => {
+			const active = document.activeElement
+			if (active instanceof HTMLElement && active !== document.body) active.blur()
 			Undo.undo()
 			return false
 		})

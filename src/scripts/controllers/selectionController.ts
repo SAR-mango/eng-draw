@@ -171,9 +171,12 @@ export class SelectionController {
 			moveY += dy
 			dy = -dy
 		}
+		const zoom = Math.abs(CanvasController.instance.canvas.node.getScreenCTM()?.a || 1)
+		const hair = 1 / zoom
 		this.selectionRectangle.move(moveX, moveY)
-		this.selectionRectangle.attr("width", dx)
-		this.selectionRectangle.attr("height", dy)
+		// A perfectly flat drag still has a stroke, so the marquee stays visible.
+		this.selectionRectangle.attr("width", dx === 0 ? hair : dx)
+		this.selectionRectangle.attr("height", dy === 0 ? hair : dy)
 
 		this.previewSelection()
 	}
@@ -333,13 +336,24 @@ export class SelectionController {
 		this.currentlySelectedComponents = this.currentlySelectedComponents.filter((item) => item !== component)
 	}
 
+	/** The topmost component under the pointer. `:hover` also matches whatever was drawn first. */
+	public componentUnderPointer(): CircuitComponent | undefined {
+		const { lastClientX, lastClientY } = CanvasController.instance
+		if (lastClientX == null || lastClientY == null) return undefined
+		const components = MainController.instance.circuitComponents
+		for (const node of document.elementsFromPoint(lastClientX, lastClientY)) {
+			if (!(node instanceof Element)) continue
+			for (let element: Element | null = node; element; element = element.parentElement) {
+				const hit = components.find((component) => component.visualization.node === element)
+				if (hit) return hit
+			}
+		}
+		return undefined
+	}
+
 	public ensureSelection() {
 		if (this.hasSelection()) return true
-		const canvas = CanvasController.instance.canvas.node
-		const hovered = MainController.instance.circuitComponents.find(
-			(component) =>
-				component.visualization.node.matches(":hover") && canvas.contains(component.visualization.node)
-		)
+		const hovered = this.componentUnderPointer()
 		if (!hovered) return false
 		this.selectComponents([hovered], SelectionMode.RESET)
 		return true
@@ -498,7 +512,14 @@ export class SelectionController {
 		canvas.on("touchmove", this.moveModeMove)
 		SnapController.instance.updateSnapPoints(this.currentlySelectedComponents[0], false)
 		const first = this.currentlySelectedComponents[0]
-		const pt = CanvasController.instance.lastCanvasPoint
+		const pointer = CanvasController.instance
+		if (pointer.lastClientX != null && pointer.lastClientY != null) {
+			pointer.lastCanvasPoint = CanvasController.eventToPoint(
+				{ clientX: pointer.lastClientX, clientY: pointer.lastClientY } as MouseEvent,
+				false
+			)
+		}
+		const pt = pointer.lastCanvasPoint
 		const box = this.getOverallBoundingBox()
 		const anchor = originals.length === 1 ? first.position : new SVG.Point(box.cx, box.cy)
 		const grab = options.cancel ? options.grabOffset : this.grabOffset()

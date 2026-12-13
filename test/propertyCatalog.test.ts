@@ -29,19 +29,47 @@ test("text color of shapes, wire labels, and symbol labels is one property", () 
 })
 
 test("properties the catalog does not name are named by their section and caption", () => {
-	assert.deepEqual(definitionFor("label:gap", "Label", "Gap"), { key: "label:gap", name: "Label: Gap", attribute: "caption:gap", groupName: "Gap" })
+	assert.deepEqual(definitionFor("label:gap", "Label", "Gap"), {
+		key: "label:gap",
+		name: "Label: Gap",
+		attribute: "caption:gap",
+		groupName: "Gap",
+	})
 	assert.equal(definitionFor("voltage:bump", "<b>Voltage</b> label", "Bump").name, "Voltage label: Bump")
 	assert.equal(definitionFor("manipulation:mirror", "", "Mirror").name, "Mirror")
 	assert.equal(definitionFor("x:y", "", "").name, "x:y")
 	// the same caption in two sections: one attribute, so one top item
-	assert.equal(definitionFor("voltage:distance", "Voltage label", "Distance").attribute, definitionFor("current:distance", "Current label", "Distance").attribute)
+	assert.equal(
+		definitionFor("voltage:distance", "Voltage label", "Distance").attribute,
+		definitionFor("current:distance", "Current label", "Distance").attribute
+	)
 })
 
 test("text, labels, headers, and symbol options are left out", () => {
-	for (const id of ["", "text:area", "wire:label", "label:label", "voltage:label", "current:label", "stroke:header", "info:name", "options:optionfilled", "options:enum_Type"]) {
+	for (const id of [
+		"",
+		"text:area",
+		"wire:label",
+		"label:label",
+		"voltage:label",
+		"current:label",
+		"stroke:header",
+		"info:name",
+		"options:optionfilled",
+		"options:enum_Type",
+	]) {
 		assert.ok(isExcludedId(id), id)
 	}
-	for (const id of ["stroke:width", "text:color", "wire:vertical_label", "wire:label_color", "options:poles_start", "label:gap"]) {
+	for (const id of [
+		"stroke:width",
+		"text:color",
+		"wire:vertical_label",
+		"wire:label_color",
+		"options:poles_start",
+		"label:gap",
+		"annotation:label",
+		"annotation:value",
+	]) {
 		assert.ok(!isExcludedId(id), id)
 	}
 })
@@ -110,7 +138,10 @@ test("a change applies to the checked types that are there, else to every type",
 test("entries are grouped by equal value in the order each value first occurs", () => {
 	const groups = groupByValue([1, 2, 1, 3, 2, 1], (a, b) => a == b)
 	assert.deepEqual(groups, [[1, 1, 1], [2, 2], [3]])
-	assert.deepEqual(groupByValue([], () => true), [])
+	assert.deepEqual(
+		groupByValue([], () => true),
+		[]
+	)
 })
 
 test("attributes shared by several entries: color, opacity, arrowheads, poles", () => {
@@ -127,8 +158,19 @@ test("attributes shared by several entries: color, opacity, arrowheads, poles", 
 })
 
 test("a top item goes where its first entry would be, with its entries under it", () => {
-	const items = ["Stroke color", "Stroke width", "Stroke opacity", "Fill color", "Fill opacity", "Text color", "Font size"]
-	const key = (item: string) => (item.endsWith("color") ? "color" : item.endsWith("opacity") ? "opacity" : null)
+	const items = [
+		"Stroke color",
+		"Stroke width",
+		"Stroke opacity",
+		"Fill color",
+		"Fill opacity",
+		"Text color",
+		"Font size",
+	]
+	const key = (item: string) =>
+		item.endsWith("color") ? "color"
+		: item.endsWith("opacity") ? "opacity"
+		: null
 	const list = withGroups(items, key, (members) => "All: " + members.join(" + "))
 	assert.deepEqual(list, [
 		{ item: "All: Stroke color + Fill color + Text color", sub: false },
@@ -142,9 +184,15 @@ test("a top item goes where its first entry would be, with its entries under it"
 		{ item: "Font size", sub: false },
 	])
 	// one entry of an attribute: no top item
-	assert.deepEqual(withGroups(["Stroke color", "Stroke width"], key, () => "x"), [
-		{ item: "Stroke color", sub: false },
-		{ item: "Stroke width", sub: false },
-	])
-	assert.deepEqual(withGroups([], key, () => "x"), [])
+	assert.deepEqual(
+		withGroups(["Stroke color", "Stroke width"], key, () => "x"),
+		[
+			{ item: "Stroke color", sub: false },
+			{ item: "Stroke width", sub: false },
+		]
+	)
+	assert.deepEqual(
+		withGroups([], key, () => "x"),
+		[]
+	)
 })
