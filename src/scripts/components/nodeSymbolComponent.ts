@@ -90,6 +90,8 @@ export class NodeSymbolComponent extends NodeComponent {
 	private cornerSigns: CornerSignsProperty | null = null
 	private sequentialBubbles: SVG.G | null = null
 	private toggledPins: string[] = []
+	private bubbleX?: (index: number) => number
+	private previewCover?: SVG.Circle
 	private inputCountProperty: ChoiceProperty<ChoiceEntry> | null = null
 	public autoJunction = false
 	private powerPins?: BooleanProperty
@@ -368,6 +370,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.inputCountProperty.addChangeListener(() => {
 			this.applyIeeeGateArtwork()
 			this.update()
+			this.annotations?.resizeGate()
 			this.updateTheme()
 		})
 		this.properties.add(PropertyCategories.options, this.inputCountProperty)
@@ -401,6 +404,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.displayName =
 			this.toggledPins.includes("out") ? opposite[layout.kind] : pickerDisplayName(this.referenceSymbol)
 		this.toggledPins = this.toggledPins.filter((name) => layout.pins.some((pin) => pin.name === name))
+		this.bubbleX = layout.bubbleX
 		this.componentVisualization.node.innerHTML = layout.svg
 		this.componentVisualization.node.setAttribute("data-gate-inputs", String(layout.inputs))
 		this.componentVisualization.stroke({
@@ -528,16 +532,22 @@ export class NodeSymbolComponent extends NodeComponent {
 			return this.moveTo(new SVG.Point(arrow.x, arrow.y))
 		}
 		const target = this.bubbleTarget(pos)
-		if (!target) return super.placeMove(pos)
+		if (!target) {
+			this.previewCover?.hide()
+			return super.placeMove(pos)
+		}
 		this.moveTo(target.pin)
-		const localPin = target.gate.componentVariant.pins[target.index]
-		const direction = Math.sign(localPin.point.x)
-		const matrix = target.gate.getTransformMatrix()
-		this.componentVisualization.transform(
-			matrix.multiply(
-				new SVG.Matrix({ translate: [localPin.point.x, localPin.point.y], scaleX: direction, origin: [0, 0] })
-			)
-		)
+		const { gate, index } = target
+		const pin = gate.componentVariant.pins[index].point
+		const center = new SVG.Point(gate.bubbleX(index), pin.y).transform(gate.getTransformMatrix())
+		// Cover the original lead only while previewing. On drop the gate draws a shortened lead.
+		this.previewCover ??= (this.visualization as SVG.G)
+			.circle(2 * ieeeGateBubbleR)
+			.fill("#fff")
+			.stroke("none")
+			.back()
+		this.previewCover.center(center.x, center.y).show()
+		this.componentVisualization.transform(new SVG.Matrix().translate(center.x, center.y))
 	}
 
 	public placeStep(pos: SVG.Point): boolean {

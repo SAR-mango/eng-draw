@@ -33,6 +33,7 @@ async function main() {
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
 		: process.argv.includes("--paste") ? ".cache/paste-review"
 		: process.argv.includes("--spline") ? ".cache/spline-review"
+		: process.argv.includes("--defaults") ? ".cache/defaults-review"
 		: process.argv.includes("--release") ? ".cache/release-review"
 		: pickerReview ? ".cache/picker-review"
 		: process.argv.includes("--design") ? ".cache/design-review"
@@ -207,6 +208,8 @@ async function main() {
 			return await require("./paste-test.cjs")({ page, save, load, errors, output, pick })
 		if (process.argv.includes("--spline"))
 			return await require("./spline-test.cjs")({ page, save, load, errors, output })
+		if (process.argv.includes("--defaults"))
+			return await require("./defaults-test.cjs")({ page, pick, save, load, errors, output })
 		if (process.argv.includes("--release")) {
 			const press = (key) => page.keyboard.press(key)
 			const drag = async (x, y, x2, y2) => {
@@ -764,8 +767,8 @@ async function main() {
 			await page.mouse.move(403, 460)
 			await page.mouse.click(403, 460)
 			await press("Escape")
-			await field("label").fill("$I_L$")
-			await field("value").fill("20mA")
+			await field("label 1").fill("$I_L$")
+			await field("label 2").fill("20mA")
 			await clear()
 			const arrow = await save()
 			const [wire, mark] = arrow.data.drawing.components
@@ -773,7 +776,7 @@ async function main() {
 			assert.equal(mark.rotation, 90)
 			assert.equal(mark.position.x, wire.points[0].x)
 			assert.equal(mark.annotation.label.text, "$I_L$")
-			assert.equal(mark.annotation.value.text, "$20\\mathrm{mA}$")
+			assert.equal(mark.annotation.value.text, "20mA")
 			await load(arrow.destination)
 			assert.deepEqual(await drawing(), arrow.data.drawing)
 			await pick("NMOS")
@@ -933,6 +936,8 @@ async function main() {
 				return [p.x, p.y]
 			})
 			await pick("Inversion bubble", "Digital")
+			await page.mouse.move(...input)
+			const preview = await page.locator('#canvas use[*|href*="inversion-bubble"]').last().boundingBox()
 			await page.mouse.click(input[0], input[1])
 			await page.keyboard.press("Escape")
 			const bubble = andGate.locator('[data-user-bubble="in 1"]')
@@ -945,6 +950,8 @@ async function main() {
 				).matrixTransform(el.getScreenCTM())
 				return [p.x, p.y]
 			})
+			assert.ok(Math.abs(preview.x + preview.width / 2 - center[0]) < 0.1)
+			assert.ok(Math.abs(preview.y + preview.height / 2 - center[1]) < 0.1)
 			await page.mouse.move(center[0], center[1])
 			assert.equal(
 				await bubble.locator(".bubble-delete").evaluate((el) => getComputedStyle(el).visibility),
@@ -1028,6 +1035,31 @@ async function main() {
 				// Doubled icons keep their own size, so a short row can be narrower than the widest row.
 				assert.ok(layout.subW > 40 && layout.subW < 700, `${title}: flyout size ${JSON.stringify(layout)}`)
 				assert.equal(layout.overlap, false, `${title}: icons overlap ${JSON.stringify(layout)}`)
+				const rows = await item
+					.locator(".component-menu-row")
+					.evaluateAll((rows) => rows.map((row) => [...row.children].map((c) => c.title)))
+				if (title === "Active") assert.deepEqual(rows[1], ["Buffer", "Operational amplifier"])
+				if (title === "Sources, wiring, and switches") {
+					assert.deepEqual(
+						rows.map((row) => row.length),
+						[6, 4, 5, 2]
+					)
+					assert.deepEqual(rows[2], [
+						"Ammeter",
+						"Voltmeter",
+						"Unconnected terminal",
+						"Current arrow",
+						"Jump-over junction",
+					])
+				}
+				if (title === "Passive") {
+					assert.equal(rows[0].at(-1), "Potentiometer")
+					const axis = await item.locator('[title="Potentiometer"] use').evaluate((use) => {
+						const m = use.getScreenCTM()
+						return [m.b, m.c]
+					})
+					assert.ok(axis[0] < 0 && axis[1] > 0, "Vertical track with the wiper on the left")
+				}
 				if (title === "Digital") {
 					const flip = await item.locator('[title="Flip-flop"]').boundingBox()
 					const latch = await item.locator('[title="Latch"]').boundingBox()
@@ -1872,7 +1904,7 @@ async function main() {
 			const use = [...document.querySelectorAll("#canvas use")].find((node) =>
 				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_tlinestub")
 			)
-			const symbol = document.querySelector("#node_tlinestub-v3")
+			const symbol = document.querySelector("#node_tlinestub-v4")
 			return {
 				found: Boolean(use),
 				barrel: symbol?.querySelector("[data-tline-barrel]")?.getAttribute("d") || "",

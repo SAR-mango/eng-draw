@@ -63,6 +63,7 @@ export type IeeeGateLayout = {
 	halfHeight: number
 	svg: string
 	pins: IeeeGatePin[]
+	bubbleX?: (index: number) => number
 	viewBox: { x: number; y: number; w: number; h: number }
 }
 
@@ -222,6 +223,29 @@ function xorLeftX(halfHeight: number, y: number): number {
 	return cubicXAtY(x, H, cx, orUnit.cBackY * H, cx, -orUnit.cBackY * H, x, -H, y)
 }
 
+/** Find the center on the outward normal of the OR back (or XOR bar).
+ * The circle stays on the input row even when its tangent point is above or below it.
+ */
+function inputBubbleX(h: number, scaleX: number, xor: boolean, row: number, distance: number) {
+	const x = (xor ? xorBarX() : orLeftJoinX()) * scaleX
+	const depth = orLeftIndent(h) * scaleX
+	const cy = orUnit.cBackY * h
+	let lo = 0,
+		hi = 1,
+		center = x
+	for (let i = 0; i < 32; i++) {
+		const t = (lo + hi) / 2
+		const point = cubicPoint(t, x, h, x + depth, cy, x + depth, -cy, x, -h)
+		const dx = depth * (1 - 2 * t)
+		const dy = (cy - h) * ((1 - t) ** 2 + t * t) - 4 * cy * t * (1 - t)
+		const scale = distance / Math.hypot(dx, dy)
+		center = point.x + dy * scale
+		if (point.y - dx * scale > row) lo = t
+		else hi = t
+	}
+	return center
+}
+
 function andBodyPath(halfHeight: number, scaleX: number, version: number): string {
 	const left = fmt(andLeft * scaleX)
 	const radius = version >= 2 ? Math.min(halfHeight, andRight * scaleX) : halfHeight
@@ -234,11 +258,19 @@ function andBodyPath(halfHeight: number, scaleX: number, version: number): strin
  * A bubble sits against the body. The lead runs from its outer rim to the pin.
  * `removablePin` marks a bubble the user placed, so it can show a delete control.
  */
-function terminal(bodyX: number, pinX: number, y: number, inverted: boolean, removablePin?: string): string {
+function terminal(
+	bodyX: number,
+	pinX: number,
+	y: number,
+	inverted: boolean,
+	removablePin?: string,
+	bubbleX?: number
+): string {
 	const direction = Math.sign(pinX - bodyX) || 1
 	if (!inverted && Math.abs(pinX - bodyX) < 1e-6) return ""
 	if (!inverted) return `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(bodyX)}"/>`
-	const center = bodyX + direction * ieeeGateBubbleR
+	// Preserve existing grid pins even on a short lead. A lead must never cross the hollow interior.
+	const center = bubbleX ?? bodyX + direction * ieeeGateBubbleR
 	const rim = center + direction * ieeeGateBubbleR
 	const lead = `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}"/>`
 	const circle =
@@ -358,13 +390,36 @@ export function ieeeGateLayout(
 			`<path data-schmitt="true" transform="translate(${fmt(center + 2.6)} 0)" fill="none" d="${schmittPath}"/>`
 		)
 	}
+	const distance = ieeeGateBubbleR + (version >= 2 ? bodyStrokePx / 2 : 0)
+	// Use the pin span after attachment for both the floating preview and the finished gate.
+	const bubbleX = (index: number) => {
+		if (index === n) {
+			const pin = version >= 3 ? outer(bodyRight, true) : pinX
+			return Math.min(bodyRight + distance, pin - ieeeGateBubbleR)
+		}
+		const y = ys[index]
+		const edge = attachX(y)
+		const pin = version >= 3 ? -outer(edge, true) : -pinX
+		const center = orLike ? inputBubbleX(halfHeight, scaleX, xorLike, y, distance) : edge - distance
+		return Math.max(center, pin + ieeeGateBubbleR)
+	}
 	ys.forEach((y, i) => {
 		const name = `in ${i + 1}`
 		const placed = toggled.includes(name)
-		parts.push(terminal(attachX(y), inputX[i], y, placed, placed ? name : undefined))
+		const center = placed ? bubbleX(i) : undefined
+		parts.push(terminal(attachX(y), inputX[i], y, placed, placed ? name : undefined, center))
 	})
 	const outputPlaced = !inverted && toggled.includes("out")
-	parts.push(terminal(bodyRight, outputX, 0, inverted !== toggled.includes("out"), outputPlaced ? "out" : undefined))
+	parts.push(
+		terminal(
+			bodyRight,
+			outputX,
+			0,
+			inverted !== toggled.includes("out"),
+			outputPlaced ? "out" : undefined,
+			bubbleX(n)
+		)
+	)
 
 	const pins: IeeeGatePin[] = ys.map((y, index) => ({
 		name: `in ${index + 1}`,
@@ -379,6 +434,7 @@ export function ieeeGateLayout(
 		halfHeight,
 		svg: wrapGateStroke(parts),
 		pins,
+		bubbleX,
 		viewBox,
 	}
 }
@@ -399,7 +455,7 @@ export function ieeeBufferNotLayout(
 			hitRect(viewBox),
 			`<path class="fillable" fill="none" stroke-width="${bodyStrokePx}" d="M${base} ${-bufHalf}L${apex} 0 ${base} ${bufHalf}Z"/>`,
 			terminal(base, -pin, 0, false),
-			terminal(apex, pin, 0, inverted),
+			terminal(apex, pin, 0, inverted, undefined, apex + ieeeGateBubbleR + bodyStrokePx / 2),
 		]
 		if (schmitt) parts.push(`<path data-schmitt="true" fill="none" d="${bufferSchmittPath}"/>`)
 		return {

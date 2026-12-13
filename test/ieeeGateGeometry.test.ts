@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { libraryGlyphPt, libraryStrokePx, librarySymbolScale } from "../src/scripts/utils/libraryScale.ts"
-import { gridStep, strokePx } from "../src/scripts/utils/rfGeometry.ts"
+import { bodyStrokePx, gridStep, strokePx } from "../src/scripts/utils/rfGeometry.ts"
 import {
 	clampIeeeGateInputs,
 	ieeeBufferNotLayout,
@@ -227,4 +227,42 @@ test("menu artwork keeps 0.4 pt strokes and 10 pt glyphs after scaling", () => {
 		assert.ok(Math.abs(libraryGlyphPt(name, artworkScale) * scale * artworkScale - 10) < 1e-8)
 	}
 	assert.equal(libraryStrokePx(1), strokePx)
+})
+
+test("Gate outlines and pin leads stay outside each hollow inversion bubble", () => {
+	for (const name of ["and", "nand", "or", "nor", "xor", "xnor"]) {
+		for (let n = 2; n <= 8; n++) {
+			const pins = Array.from({ length: n }, (_, i) => "in " + (i + 1))
+			if (["and", "or", "xor"].includes(name)) pins.push("out")
+			const gate = ieeeGateLayout("ieeestd " + name + " port", n, false, pins, 3)!
+			const circles = [...gate.svg.matchAll(/<circle [^>]*cx="([^"]+)" cy="([^"]+)"/g)]
+			assert.equal(circles.length, n + 1)
+			const outline = [...gate.svg.matchAll(/<path [^>]*stroke-width="[^"]+" d="(M[^"]+)"/g)].map((m) => m[1])
+			const numbers = (d: string) => [...d.matchAll(/-?[\d.]+/g)].map((m) => Number(m[0]))
+			const front = name.includes("or") ? numbers(outline[0].split("C")[1])[4] : -numbers(outline[0])[0]
+			for (const [i, circle] of circles.entries()) {
+				const [, cx, cy] = circle.map(Number)
+				const pin = gate.pins[i]
+				assert.ok(Math.abs(cy - pin.y) < 1e-7)
+				assert.ok(Math.abs(cx - pin.x) >= ieeeGateBubbleR - 1e-6, name + " lead crosses the bubble")
+				let distance = i === n ? cx - front : -front - cx
+				if (i < n && name.includes("or")) {
+					// Independently sample the rendered back curve, including the XOR bar.
+					const curve = outline[name.startsWith("x") ? 1 : 0].split("C")
+					const [x, y] = numbers(curve[0])
+					const [a, b, c, d, e, f] = numbers(curve.at(-1)!)
+					distance = Infinity
+					for (let j = 0; j <= 2000; j++) {
+						const t = j / 2000,
+							u = 1 - t
+						const px = u ** 3 * x + 3 * u * u * t * a + 3 * u * t * t * c + t ** 3 * e
+						const py = u ** 3 * Math.abs(y) + 3 * u * u * t * b + 3 * u * t * t * d + t ** 3 * f
+						distance = Math.min(distance, Math.hypot(px - cx, py - cy))
+					}
+				}
+				const clearance = distance - ieeeGateBubbleR - bodyStrokePx / 2
+				assert.ok(Math.abs(clearance) <= strokePx / 2 + 1e-4, [name, n, i, clearance].join(" "))
+			}
+		}
+	}
 })

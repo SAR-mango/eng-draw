@@ -1,6 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { annotationPrefix, referenceText, formatSiunitx, readingOrder } from "../src/scripts/utils/designators.ts"
+import {
+	symbolTextMode,
+	annotationPrefix,
+	referenceText,
+	formatSiunitx,
+	readingOrder,
+} from "../src/scripts/utils/designators.ts"
 
 test("annotation letters cover passives, transistors, impedance, analog amplifiers, and sources", () => {
 	assert.equal(annotationPrefix("american resistor"), "R")
@@ -20,6 +26,24 @@ test("annotation letters cover passives, transistors, impedance, analog amplifie
 	assert.equal(annotationPrefix("ieeestd and port"), "U")
 	assert.equal(annotationPrefix("flipflop SR"), "U")
 	assert.equal(annotationPrefix("current arrow"), null)
+})
+
+test("RF symbols use upright references, while markers and instruments have dedicated manual fields", () => {
+	for (const [name, prefix] of [
+		["bareantenna", "A"],
+		["bareTXantenna", "A"],
+		["bareRXantenna", "A"],
+		["tline", "TL"],
+		["tlinestub", "ST"],
+	]) {
+		assert.equal(annotationPrefix(name), prefix)
+		assert.equal(referenceText(prefix, 1), prefix + "1")
+		assert.equal(symbolTextMode(name), "numbered")
+	}
+	for (const name of ["ammeter", "voltmeter", "current arrow"]) assert.equal(symbolTextMode(name), "pair")
+	for (const name of ["circ", "ocirc", "inversion bubble", "jump crossing"])
+		assert.equal(symbolTextMode(name), "none")
+	for (const name of ["sground", "tlground", "vcc", "supply-up-flat"]) assert.equal(symbolTextMode(name), "label")
 })
 
 test("reading order is rows across, then columns down", () => {

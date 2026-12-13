@@ -5,10 +5,12 @@ export type AnnotationRole = "label" | "value"
 export type AnnotationApi = {
 	strip(): void
 	follow(): void
+	resizeGate(): void
 	write(save: object): void
 	read(save: object): void
 	readonly override: boolean | undefined
 	readonly hasLayout: boolean
+	readonly hasValue: boolean
 	readonly manualReference: string | undefined
 	configure(clearOverride: boolean, reset: boolean): void
 	number(reference?: string): void

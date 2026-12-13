@@ -48,10 +48,7 @@ type Found = { definition: PropertyDefinition; entries: Entry[] }
 
 /** The kinds of property whose values the editor groups and sets. Ordinary text is left out; annotation text is not. */
 function isValueProperty(property: EditableProperty<any>) {
-	if (
-		property instanceof TextAreaProperty &&
-		(property.id === "annotation:label" || property.id === "annotation:value")
-	) {
+	if (property instanceof TextAreaProperty && property.id.startsWith("annotation:")) {
 		return true
 	}
 	return (

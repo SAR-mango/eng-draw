@@ -339,7 +339,7 @@ export abstract class CircuitComponent {
 		}
 		const annotation = this.properties
 			.get(PropertyCategories.info)
-			?.find((property) => property.id === "annotation:label")
+			?.find((property) => ["annotation:label", "annotation:single", "annotation:label1"].includes(property.id))
 		if (annotation) return annotation
 		const labelProps = this.properties.get(PropertyCategories.label) ?? []
 		const label = labelProps.find((property) => property.id === "label:label")

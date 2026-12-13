@@ -95,6 +95,9 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	{ ids: ["family:diode-type"], definition: { key: "family:diode-type", name: "Diode type" } },
 	{ ids: ["family:junction-type"], definition: { key: "family:junction-type", name: "Junction type" } },
 	{ ids: ["family:switch-state"], definition: { key: "family:switch-state", name: "Switch state" } },
+	{ ids: ["annotation:single"], definition: { key: "annotation:single", name: "Label" } },
+	{ ids: ["annotation:label1"], definition: { key: "annotation:label1", name: "Label 1" } },
+	{ ids: ["annotation:label2"], definition: { key: "annotation:label2", name: "Label 2" } },
 	{ ids: ["annotation:label"], definition: { key: "annotation:label", name: "Annotation" } },
 	{ ids: ["annotation:value"], definition: { key: "annotation:value", name: "Value" } },
 ]

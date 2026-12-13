@@ -51,9 +51,8 @@
 	background: var(--bs-body-bg);
 	border: var(--bs-dropdown-border-width) solid var(--bs-dropdown-border-color);
 	box-shadow: var(--bs-dropdown-box-shadow);
-	flex-wrap: wrap;
-	align-items: center;
-	align-content: flex-start;
+	flex-direction: column;
+	align-items: flex-start;
 	gap: 0.25rem;
 	z-index: 1081;
 }
@@ -63,12 +62,9 @@
 	display: flex;
 }
 
-#submenu-Digital {
-	max-width: 28rem;
-}
-
-.sequential-pair {
+.component-menu-row {
 	display: flex;
+	align-items: center;
 	gap: inherit;
 }
 

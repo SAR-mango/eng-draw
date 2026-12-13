@@ -651,8 +651,11 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 				this.referenceSymbol.source === "isVoltage" || this.isBattery
 			)
 			this.invert.value = reversed !== this.voltageConventionInvert() < 0
-			this.mirror.value = reversed
-			this.scaleState.y = Math.abs(this.scaleState.y) * (reversed ? -1 : 1)
+			// Keep the vertical wiper on the left and the horizontal one below the track.
+			const bottomWiper =
+				this.referenceSymbol.tikzName === "american potentiometer" && Math.abs(delta.x) >= Math.abs(delta.y)
+			this.mirror.value = reversed !== bottomWiper
+			this.scaleState.y = Math.abs(this.scaleState.y) * (this.mirror.value ? -1 : 1)
 		}
 
 		let voltageConventionInvert = this.voltageConventionInvert() < 0

@@ -13,7 +13,14 @@ import {
 	annotationLayout,
 	type AnnotationBody,
 } from "../utils/annotationLayout"
-import { annotationPrefix, formatSiunitx, readingOrder, referenceText } from "../utils/designators"
+import {
+	usesAmplifierLayout,
+	symbolTextMode,
+	annotationPrefix,
+	formatSiunitx,
+	readingOrder,
+	referenceText,
+} from "../utils/designators"
 import { lineRectIntersection } from "../utils/selectionHelper"
 import { gridStep } from "../utils/rfGeometry"
 import { defaultStroke } from "../utils/utils"
@@ -76,7 +83,13 @@ export class AnnotationText extends RectangleComponent {
 		this.annotationRole = role
 		this.visualization.attr("data-annotation", role)
 		this.annotationHost = host
-		this.displayName = role === "label" ? "Label" : "Value"
+		this.displayName =
+			symbolTextMode(symbolName(host)) === "pair" ?
+				role === "label" ?
+					"Label 1"
+				:	"Label 2"
+			: role === "label" ? "Label"
+			: "Value"
 		this.finishedPlacing = true
 		this.textInnerSep.value = new SVG.Number(0, "pt")
 		this.size = new SVG.Point(24, 16)
@@ -132,7 +145,7 @@ export class AnnotationText extends RectangleComponent {
 			const body = layoutBody(host)
 			const side = annotationSide(point.x - body.cx, (body.x2 - body.x) / 2, !isVertical(host), annotationStep())
 			this.alignmentChosen = false
-			this.pinToSymbolSide(side)
+			this.pinToSymbolSide(usesAmplifierLayout(symbolName(host)) && host.annotations?.hasValue ? 1 : side)
 		}
 		super.moveTo(point)
 	}
@@ -161,9 +174,9 @@ export class AnnotationText extends RectangleComponent {
 		const measuredH = inkH > 0.5 ? inkH : (bounds?.h ?? 10)
 		// Small glyph differences (especially subscripts) must not change the row pitch.
 		this.frameHeight =
-			this.textContent.includes("\n") || measuredH > 19 ?
-				annotationFrameWidth(measuredH, annotationStep())
-			:	2 * gridStep
+			this.textContent.includes("\n") || measuredH > 19 ? annotationFrameWidth(measuredH, annotationStep())
+			: symbolName(this.annotationHost) === "current arrow" ? Math.max(1.4 * gridStep, measuredH + 1)
+			: 2 * gridStep
 		this.measuring = false
 		this.size = previous
 		this.referencePosition = this.size.div(2)
@@ -462,11 +475,8 @@ class AnnotationPair {
 	private manual = false
 	private resetPending = false
 	private cleared: Partial<Record<AnnotationRole, SavedAnnotation & { width: number }>> = {}
-	private readonly header = new SectionHeaderProperty("Annotation", undefined, "annotation:header")
-	private readonly fields = {
-		label: new TextAreaProperty("", undefined, "annotation:label", "label"),
-		value: new TextAreaProperty("", undefined, "annotation:value", "value"),
-	}
+	private readonly header: SectionHeaderProperty
+	private readonly fields: Record<AnnotationRole, TextAreaProperty>
 	private readonly enabled = new BooleanProperty(
 		"Auto number",
 		false,
@@ -479,7 +489,31 @@ class AnnotationPair {
 	constructor(private host: CircuitComponent) {
 		this.previous = host.position.clone()
 		const name = symbolName(host)
-		const eligible = !!annotationPrefix(name)
+		const mode = symbolTextMode(name)
+		const eligible = mode === "numbered"
+		const pair = mode === "pair"
+		const heading =
+			eligible ? "Annotation"
+			: pair ? "Labels"
+			: "Label"
+		this.header = new SectionHeaderProperty(heading, undefined, "annotation:header:" + mode)
+		this.fields = {
+			label: new TextAreaProperty(
+				"",
+				undefined,
+				eligible ? "annotation:label"
+				: pair ? "annotation:label1"
+				: "annotation:single",
+				pair ? "label 1" : "label"
+			),
+			value: new TextAreaProperty(
+				"",
+				undefined,
+				pair ? "annotation:label2" : "annotation:value",
+				pair ? "label 2" : "value"
+			),
+		}
+		if (mode === "none") return
 		host.properties.add(PropertyCategories.info, this.header)
 		if (eligible) {
 			this.enabled.value = !!MainController.instance.annotationMode
@@ -491,14 +525,14 @@ class AnnotationPair {
 			host.properties.add(PropertyCategories.info, this.enabled)
 		}
 		host.properties.add(PropertyCategories.info, this.fields.label)
-		if (eligible || name === "current arrow") host.properties.add(PropertyCategories.info, this.fields.value)
+		if (eligible || pair) host.properties.add(PropertyCategories.info, this.fields.value)
 		for (const role of roles) {
 			const property = this.fields[role]
 			property.addChangeListener(({ value }) => {
 				this.edit(role, value ?? "")
 			})
 			property.onCommit = () => {
-				if (this.cleared[role] && role === "value") this.collapseColumn()
+				if (this.cleared[role] && (role === "value" || name === "current arrow")) this.collapseColumn()
 				if (this.cleared[role] && role === "label" && this.enabled.value) {
 					this.override = false
 					this.enabled.value = false
@@ -508,6 +542,9 @@ class AnnotationPair {
 		}
 	}
 
+	get hasValue() {
+		return !!this.boxes.value
+	}
 	get hasLayout() {
 		return !!(this.boxes.label || this.parked || this.boxes.value)
 	}
@@ -520,7 +557,8 @@ class AnnotationPair {
 			this.manual = !!raw
 			this.parked = undefined
 		}
-		const text = role === "value" ? (formatSiunitx(raw) ?? raw) : raw
+		const text =
+			role === "value" && symbolTextMode(symbolName(this.host)) !== "pair" ? (formatSiunitx(raw) ?? raw) : raw
 		const box = this.boxes[role]
 		if (!text && box) this.cleared[role] = { ...this.layoutOf(box, false), width: box.width() }
 		const previous = this.cleared[role]
@@ -582,6 +620,13 @@ class AnnotationPair {
 				this.fields[role].onCommit?.(raw)
 			})
 			for (const p of box.properties.get(PropertyCategories.text) ?? []) {
+				// A selection change can replace the form before a text area's focusout.
+				// Keep the component's copy current while editing the detached text box.
+				if (p.id === "text:area")
+					p.addChangeListener(({ value }) => {
+						this.fields[role].value = value
+						if (role === "label") this.manual = !!value
+					})
 				if (p.id === "text:color") p.addChangeListener(() => box.alignInk())
 				if (["text:fontfamily", "text:fontsize", "text:innersep"].includes(p.id))
 					p.addChangeListener(() => {
@@ -601,11 +646,64 @@ class AnnotationPair {
 		}
 	}
 
+	/** The reference drawing anchors gate text to the symbol origin, independent of unequal leads. */
+	private placeSymbolFields(body: AnnotationBody) {
+		const name = symbolName(this.host)
+		const { label, value } = this.boxes
+		const { x, y } = this.host.position
+		const put = (box: AnnotationText | undefined, cx: number, cy: number, side: 0 | 1 = 0) => {
+			if (!box || !box.automatic) return
+			box.pinToSymbolSide(side)
+			box.followTo(snapAnnotation(new SVG.Point(cx, cy)))
+			box.update()
+		}
+		if (usesAmplifierLayout(name) || name.startsWith("flipflop ") || name.startsWith("latch")) {
+			const paired = !!value && usesAmplifierLayout(name)
+			const analog = name === "buffer" || name === "op amp"
+			// Exclude the hit rectangle's stroke padding and keep half-grid spacing at all zooms.
+			const extent = (distance: number) => (Math.floor((2 * distance) / gridStep + 1e-4) * gridStep) / 2
+			const gap = analog && !paired ? gridStep / 2 : gridStep
+			const left = analog ? body.x : x - extent(x - body.x)
+			for (const box of [label, value]) {
+				if (!box) continue
+				if (paired && !box.automatic) box.pinToSymbolSide(1)
+				const dy = gap + Math.max(0, box.frameHeight / 2 - gridStep)
+				put(
+					box,
+					paired ? left + box.width() / 2 : x,
+					box === label ? y - extent(y - body.y) - dy : y + extent(body.y2 - y) + dy,
+					paired ? 1 : 0
+				)
+			}
+			return true
+		}
+		if (["sground", "tlground", "vcc", "supply-up-flat"].includes(name)) {
+			if (label) {
+				const below = body.cy > y
+				put(label, body.cx, below ? body.y2 + label.frameHeight / 2 : body.y - label.frameHeight / 2)
+			}
+			return true
+		}
+		if (name === "current arrow") {
+			if (this.vertical) {
+				const edge = x + gridStep / 2
+				if (label) put(label, edge + label.width() / 2, y - (value ? gridStep / 2 : 0), 1)
+				if (value) put(value, edge + value.width() / 2, y + (label ? gridStep : 0), 1)
+			} else {
+				if (label) put(label, x, y - Math.max(gridStep, label.frameHeight / 2))
+				if (value) put(value, x, y + Math.max(gridStep, value.frameHeight / 2))
+			}
+			return true
+		}
+		return false
+	}
+
 	/** Only centered symbols expand a lone centered label into a pair. A moved column retains its side. */
 	private place(added?: AnnotationRole) {
 		const { label, value } = this.boxes
 		if (!label && !value) return
 		const body = layoutBody(this.host)
+		if (this.placeSymbolFields(body)) return
 		const step = annotationStep()
 		const existing =
 			added === "label" ? value
@@ -643,9 +741,14 @@ class AnnotationPair {
 	}
 
 	private collapseColumn() {
-		const { label } = this.boxes
+		const { label, value } = this.boxes
+		if ((label?.automatic || value?.automatic) && this.placeSymbolFields(layoutBody(this.host))) return
 		if (label?.automatic && this.vertical && (this.host instanceof PathSymbolComponent || this.host.templateName))
 			label.followTo(snapAnnotation(new SVG.Point(label.position.x, layoutBody(this.host).cy)))
+	}
+
+	resizeGate() {
+		if (this.boxes.label || this.boxes.value) this.placeSymbolFields(layoutBody(this.host))
 	}
 
 	follow() {
@@ -684,7 +787,7 @@ class AnnotationPair {
 		this.enabled.value = this.override ?? !!MainController.instance.annotationMode
 		const text = record.label?.text
 		// Older drawings did not tag hand-entered labels. Keep anything outside the generated syntax.
-		this.manual = record.manual ?? (!!text && !/^\$[A-Z]_\{\d+\}\$$|^[QDBSU]\d+$/.test(text))
+		this.manual = record.manual ?? (!!text && !/^\$[A-Z]_\{\d+\}\$$|^(?:[QDBSUA]|TL|ST)\d+$/.test(text))
 		if (record.hidden || (record.label && !text)) this.parked = record.label
 		for (const role of roles) {
 			const saved = record[role]
@@ -737,7 +840,7 @@ class AnnotationPair {
 			if (this.enabled.value) this.enabled.value = this.override = false
 		}
 		this.fit(true)
-		if (role === "value") this.collapseColumn()
+		if (role === "value" || symbolName(this.host) === "current arrow") this.collapseColumn()
 	}
 
 	strip() {

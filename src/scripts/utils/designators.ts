@@ -8,6 +8,9 @@ export function referenceText(prefix: string, index: number) {
 export function annotationPrefix(tikzName: string): string | null {
 	const name = tikzName.toLowerCase()
 	if (name === "current arrow") return null
+	if (name === "tline") return "TL"
+	if (name === "tlinestub") return "ST"
+	if (["bareantenna", "baretxantenna", "barerxantenna"].includes(name)) return "A"
 	if (name === "generic" || name.includes("impedance")) return "Z"
 	if (name.includes("resistor") || name.includes("potentiometer")) return "R"
 	if (name.includes("capacitor")) return "C"
@@ -21,6 +24,22 @@ export function annotationPrefix(tikzName: string): string | null {
 	if (name.includes("current")) return "I"
 	if (name.includes("voltage")) return "V"
 	return null
+}
+
+/** Text controls for a symbol. Saved label/value slots remain compatible across all modes. */
+export function symbolTextMode(name: string) {
+	if (
+		["circ", "ocirc", "jump crossing", "inversion bubble", "summing junction", "multiplying junction"].includes(
+			name
+		)
+	)
+		return "none"
+	if (["ammeter", "voltmeter", "current arrow"].includes(name)) return "pair"
+	return annotationPrefix(name) ? "numbered" : "label"
+}
+
+export function usesAmplifierLayout(name: string) {
+	return name === "op amp" || name === "buffer" || name.startsWith("ieeestd ")
 }
 
 export type AnnotationPoint = { x: number; y: number }

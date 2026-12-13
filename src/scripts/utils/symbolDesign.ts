@@ -205,14 +205,13 @@ export function barrelRim(length: number) {
 }
 
 export function latestDesignVersion(name: string) {
-	if (name === "american potentiometer") return 4
+	if (name === "american potentiometer" || name === "tlinestub") return 4
 	if (
 		[
 			"op amp",
 			"buffer",
 			"spdt",
 			"cute spdt down",
-			"tlinestub",
 			"latch",
 			"latch SR",
 			"latch JK",
@@ -294,7 +293,7 @@ export function symbolDesign(
 		case "tline":
 			return bipole(barrelArtwork(3 * g), 1.5)
 		case "tlinestub":
-			if (version >= 3) return design(`<g transform="translate(${g} 0)">${barrelArtwork(2 * g)}</g>`, center)
+			if (version === 3) return design(`<g transform="translate(${g} 0)">${barrelArtwork(2 * g)}</g>`, center)
 			return design(
 				path("M0 0H1", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
 				center

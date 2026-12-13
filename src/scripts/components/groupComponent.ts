@@ -41,6 +41,13 @@ export class GroupComponent extends CircuitComponent {
 		this.templateName = templateName
 		this.displayName = templateName?.toUpperCase() ?? "Group"
 		this.snappingPoints = []
+		// A point click already selects the entire bounding box. Give its interior
+		// the same hover and drag target, behind the individually editable children.
+		this.dragElement = (this.visualization as SVG.G)
+			.rect()
+			.fill("transparent")
+			.stroke("none")
+			.addClass("clickBackground")
 		this.groupedComponents.push(...components)
 		const idx = this.visualization.parent().index(components[0].visualization)
 		this.visualization.parent().add(this.visualization, idx)
@@ -64,7 +71,10 @@ export class GroupComponent extends CircuitComponent {
 
 		this.update()
 		if (templateName) installAnnotations(this)
-		if (selectAfterCreate) SelectionController.instance.selectComponents([this], SelectionMode.RESET)
+		if (selectAfterCreate) {
+			this.draggable(true)
+			SelectionController.instance.selectComponents([this], SelectionMode.RESET)
+		}
 		// Only exposed wire ends are terminals. The bends behind transistor arrows can lie
 		// on the outer edge while being off the terminal grid.
 		this.snappingPoints = this.groupedComponents.flatMap(({ snappingPoints: points }) =>
@@ -133,6 +143,7 @@ export class GroupComponent extends CircuitComponent {
 		return { additionalSnappingPoints: [], trackedSnappingPoints: terminalSnapPoints(this.snappingPoints) }
 	}
 	public draggable(drag: boolean): void {
+		super.draggable(drag)
 		for (const element of this.groupedComponents) {
 			element.draggable(drag)
 		}
@@ -176,6 +187,7 @@ export class GroupComponent extends CircuitComponent {
 				this._bbox = component.bbox
 			}
 		}
+		this.dragElement.size(this._bbox.w, this._bbox.h).move(this._bbox.x, this._bbox.y)
 		this.position = new SVG.Point(this._bbox.cx, this._bbox.cy)
 		// The 3 × 4 envelope puts the box center half a grid step off the pin lattice.
 		// Rotate about the original channel axis, one step in from the gate terminal.

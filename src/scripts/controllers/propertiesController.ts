@@ -459,6 +459,9 @@ export class PropertyController {
 	}
 
 	private clearForm() {
+		// Commit the active field while its editor is still attached.
+		const active = document.activeElement
+		if (active instanceof HTMLTextAreaElement && this.propertiesEntries.contains(active)) active.blur()
 		for (const element of this.multies) {
 			element.remove()
 		}

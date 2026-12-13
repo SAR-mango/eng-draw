@@ -63,9 +63,9 @@ export type PickerGroupName = (typeof pickerGroupOrder)[number]
 
 const tikzOrder = [
 	"american resistor",
-	"american potentiometer",
 	"american inductor",
 	"capacitor",
+	"american potentiometer",
 	"npn",
 	"pnp",
 	"nmos",
@@ -178,6 +178,15 @@ export function pickerGroupName(symbol: CatalogSymbol): PickerGroupName | string
 	)
 		return "Sources, wiring, and switches"
 	return "Sources, wiring, and switches"
+}
+
+/** Rows within each flyout, in catalog order. */
+export function pickerSymbolRow(name: string): number {
+	if (supplyNames.has(name) || name === "op amp" || name === "buffer") return 1
+	if (["flipflop SR", "latch SR", "inversion bubble"].includes(name)) return 1
+	if (wiringNames.has(name)) return 2
+	if (switchNames.has(name)) return 3
+	return 0
 }
 
 export function pickerSymbolOrder(tikzName: string): number {

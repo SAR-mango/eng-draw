@@ -53,6 +53,7 @@ import {
 	pickerGroupOrder,
 	pickerSearchData,
 	pickerSymbolOrder,
+	pickerSymbolRow,
 	symbolInPicker,
 } from "../utils/symbolCatalog"
 import { atLeastBreakpoint, uiScale } from "../utils/uiScale"
@@ -1233,6 +1234,10 @@ export class MainController {
 			}
 			svgIcon.attr("data-source-preview", "vertical")
 		}
+		if (symbol.tikzName === "american potentiometer") {
+			art.rotate(-90, 0, 0)
+			box = new SVG.Box(box.y, -box.x2, box.h, box.w)
+		}
 		const padding = Math.max(1, symbol.maxStroke)
 		box = new SVG.Box(box.x - padding, box.y - padding, box.width + 2 * padding, box.height + 2 * padding)
 		const powerPreview = ["sground", "tlground", "vcc", "supply-up-flat"].includes(symbol.tikzName)
@@ -1330,13 +1335,15 @@ export class MainController {
 			})
 			item.addEventListener("mouseenter", openSubmenu)
 
-			// Keep the two sequential families together when the Digital menu wraps.
-			const sequential = document.createElement("div")
-			sequential.className = "sequential-pair"
+			const rows = new Map<number, HTMLDivElement>()
 			for (const symbol of symbols) {
-				const paired = symbol.tikzName === "flipflop SR" || symbol.tikzName === "latch SR"
-				if (paired && !sequential.parentElement) submenu.appendChild(sequential)
-				const addButton = (paired ? sequential : submenu).appendChild(document.createElement("div"))
+				const index = pickerSymbolRow(symbol.tikzName)
+				if (!rows.has(index)) {
+					const row = submenu.appendChild(document.createElement("div"))
+					row.className = "component-menu-row"
+					rows.set(index, row)
+				}
+				const addButton = rows.get(index).appendChild(document.createElement("div"))
 				addButton.classList.add("libComponent")
 				addButton.setAttribute(
 					"searchData",

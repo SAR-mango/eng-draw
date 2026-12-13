@@ -82,9 +82,12 @@ test("fixed and variable inductors have four equal open arches between the leads
 	}
 })
 
-test("the transmission-line stub has one feed point directly on the barrel", () => {
+test("the transmission-line stub has one short feed and keeps the old pinless artwork", () => {
 	assert.deepEqual(symbolDesign("tlinestub")!.pins, [["center", 0, 0]])
-	assert.equal(paths("tlinestub").length, 0, "feed sits directly on the rim")
+	assert.equal(paths("tlinestub", 3).length, 0)
+	const [pin] = paths("tlinestub")
+	assert.deepEqual(pin.slice(0, 2), [0, 0])
+	near(pin[2], 1)
 	assert.deepEqual(symbolDesign("tline")!.pins, [
 		["START", -1.5, 0],
 		["END", 1.5, 0],
