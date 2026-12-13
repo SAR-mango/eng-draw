@@ -55,7 +55,8 @@ function passive(name: string, version: number) {
 			return
 	}
 	if (kind === "american potentiometer") {
-		// Center the wiper over the middle slope of the American zigzag.
+		// The flat contact touches only the middle crest. Keep the original arrow in saved drawings.
+		if (version >= 3) return bipole(svg + path("M0 -2V-.5", thin) + path("M-.35 -.5H.35"), 1, [["wiper", 0, -2]])
 		return bipole(svg + path("M0 -2V-.30", thin) + path("M-.3 -.84L0 -.30 .3 -.84", body), 1, [["wiper", 0, -2]])
 	}
 	if (variable && version >= 3) {
@@ -117,13 +118,16 @@ function amplifier(opAmp: boolean, compact: boolean) {
 	])
 }
 
+export function sequentialHalfHeight(version: number) {
+	return version >= 3 ? 4.5 : 3
+}
+
 function sequential(name: string, schmitt: boolean, version: number) {
 	const flipFlop = name.startsWith("flipflop")
 	const jk = name.endsWith("JK"),
 		sr = name.endsWith("SR")
-	const tall = flipFlop && version >= 3
-	const pitch = tall ? 3 : 2
-	const halfHeight = tall ? 4.5 : 3
+	const halfHeight = sequentialHalfHeight(version)
+	const pitch = (2 * halfHeight) / 3
 	const clockY = jk || sr ? 0 : pitch
 	// Seven steps wide leave room for PRE/RST between the input letters and Q-bar at 10 pt.
 	let svg = path(`M-3.5 -${halfHeight}H3.5V${halfHeight}H-3.5Z`, body + " " + fillable)
@@ -200,6 +204,10 @@ export function hasThirdDesign(name: string) {
 			"spdt",
 			"cute spdt down",
 			"tlinestub",
+			"american potentiometer",
+			"latch",
+			"latch SR",
+			"latch JK",
 			"variable american resistor",
 			"variable american inductor",
 			"variable capacitor",

@@ -63,6 +63,15 @@
 	display: flex;
 }
 
+#submenu-Digital {
+	max-width: 28rem;
+}
+
+.sequential-pair {
+	display: flex;
+	gap: inherit;
+}
+
 div.libComponent {
 	box-sizing: border-box;
 	display: flex;

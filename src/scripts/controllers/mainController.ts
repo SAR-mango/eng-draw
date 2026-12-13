@@ -1330,8 +1330,13 @@ export class MainController {
 			})
 			item.addEventListener("mouseenter", openSubmenu)
 
+			// Keep the two sequential families together when the Digital menu wraps.
+			const sequential = document.createElement("div")
+			sequential.className = "sequential-pair"
 			for (const symbol of symbols) {
-				const addButton = submenu.appendChild(document.createElement("div"))
+				const paired = symbol.tikzName === "flipflop SR" || symbol.tikzName === "latch SR"
+				if (paired && !sequential.parentElement) submenu.appendChild(sequential)
+				const addButton = (paired ? sequential : submenu).appendChild(document.createElement("div"))
 				addButton.classList.add("libComponent")
 				addButton.setAttribute(
 					"searchData",
@@ -1463,9 +1468,6 @@ export class MainController {
 	 * Below the md breakpoint the pane is under the drawing, so the right side of that span is the menu button.
 	 * If the row is wider than that span, it gets .tools-tight, then .tools-tighter, then .tools-tightest (less
 	 * spacing, then smaller icons), so it does not cover eng-draw or the menu. The row stays centered on the same point.
-	 * The property editor (#toolExtras) sit after Redo outside the row's layout, so they do not
-	 * move that center; the fit check gives the right half of the row room for them. Only when even .tools-tightest
-	 * leaves less than one rem on the right is the row moved left, so the row and those icons are centered together.
 	 */
 	private placeDrawingTools() {
 		const header = document.querySelector("header.navbar") as HTMLElement | null
@@ -1502,29 +1504,12 @@ export class MainController {
 		// keep one rem clear on each side of the row
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
 		const room = spanEnd - brandEnd - 2 * rem
-		const share = document.getElementById("toolExtras")
-		const rowWidth = () => {
-			const row = tools.getBoundingClientRect()
-			const past = share ? Math.max(0, share.getBoundingClientRect().right - row.right) : 0
-			// centered row: those icons are on the right only, so the row needs their width on both sides
-			return row.width + 2 * past
-		}
 		tools.classList.remove("tools-tight", "tools-tighter", "tools-tightest")
 		for (const level of ["tools-tight", "tools-tighter", "tools-tightest"]) {
-			if (rowWidth() <= room) {
+			if (tools.getBoundingClientRect().width <= room) {
 				break
 			}
 			tools.classList.add(level)
-		}
-		// Still too wide (the narrowest windows): center the row and the icons after it together instead.
-		if (share) {
-			const rowLeft = tools.getBoundingClientRect().left - headerBox.left
-			const shareRight = share.getBoundingClientRect().right - headerBox.left
-			const clearLeft = rowLeft - brandEnd
-			const clearRight = spanEnd - shareRight
-			if (clearRight < rem && clearRight < clearLeft) {
-				tools.style.left = (brandEnd + spanEnd) / 2 - (clearLeft - clearRight) / 2 + "px"
-			}
 		}
 	}
 

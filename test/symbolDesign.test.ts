@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { symbolDesign } from "../src/scripts/utils/symbolDesign.ts"
+import { hasThirdDesign, symbolDesign } from "../src/scripts/utils/symbolDesign.ts"
 import { gridStep, strokePx, bodyStrokePx } from "../src/scripts/utils/rfGeometry.ts"
 import { ieeeGateLayout } from "../src/scripts/utils/ieeeGateGeometry.ts"
 
@@ -166,9 +166,22 @@ test("Only the potentiometer has a wiper terminal on new passive symbols", () =>
 	}
 })
 
-test("Tall flip-flops keep each pin aligned with its row and retain old geometry on reload", () => {
-	for (const kind of ["SR", "D", "JK"]) {
-		const name = "flipflop " + kind
+test("The new potentiometer wiper has a flat contact at the middle crest", () => {
+	const name = "american potentiometer"
+	assert.ok(hasThirdDesign(name))
+	const [, stem, bar] = paths(name)
+	assert.equal(bar.length, 3)
+	near(stem[0], 0)
+	near(stem[1], -2)
+	near(stem[2], -0.5)
+	near(bar[1], stem[2])
+	assert.ok(bar[0] < -1 / 6 && bar[2] > 0 && bar[2] < 0.5)
+	assert.deepEqual(symbolDesign(name, false, 2)!.pins, symbolDesign(name)!.pins)
+})
+
+test("Tall flip-flops and latches align each pin with its row and retain old geometry on reload", () => {
+	for (const name of ["flipflop SR", "flipflop D", "flipflop JK", "latch SR", "latch", "latch JK"]) {
+		assert.ok(hasThirdDesign(name))
 		const [box] = paths(name)
 		assert.ok(box[3] - box[1] > box[2] - box[0])
 		const old = symbolDesign(name, false, 2)!.pins

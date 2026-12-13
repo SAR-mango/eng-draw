@@ -49,7 +49,7 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 The editor stays light-only and preserves editable SVG. The toolbar transistor opens Passive, Active, Sources/wiring/switches, Digital and RF. The picker icon matches the wire toolbar stroke. New components follow `symbol-proposal.md` with a fixed 2.5 mm step, 0.72 pt bodies, 0.4 pt wires and leads, and 10 pt LaTeX inside and outside symbols. MathJax 3.2.2 ships in the build. Interiors stay transparent. Open terminals and switch contacts cover wires with the paper color.
 
-New passive variable arrows, flip-flops and compact pins use version 3 artwork. The American potentiometer has two leads and a wiper. Flip-flops are 7 × 9 and latches retain their PRE/RST edge options. New transistor groups use version 4, a 3 × 4 pin layout, and individual editable wires. Keep earlier symbol generations, scales and the original definitions in `src/data/symbols.svg` available for saved drawings.
+New passive variable arrows, flat-wiper American potentiometers, flip-flops, latches and compact pins use version 3 artwork. Flip-flops and latches are 7 × 9 and share a row in Digital. Latches retain their PRE/RST edge options. New transistor groups use version 4, a 3 × 4 pin layout, and individual editable wires. Keep earlier symbol generations, scales and the original definitions in `src/data/symbols.svg` available for saved drawings.
 
 Spline sits beside Line. Each click adds an interpolation point. Enter or a second click on the last point finishes. The drawing stores the knots and renders a chord-length natural cubic spline as an SVG path.
 
@@ -66,6 +66,8 @@ Circuit annotation numbers by row or column. Auto number on a component override
 Review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols` and `--design`. Older transistor groups without template identity lack automatic numbering. Material Symbols still requires network access. Website publication requires a separate request.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-12: Restored the curved annotation-order icons with larger arrowheads. Centered the full toolbar including the property editor. Paired Flip-flop and Latch in Digital, made new latches taller and flattened the potentiometer contact. The previous milestone was pushed as `9003212`. Production build, typecheck, 156 tests, targeted Prettier, diff checks and six Chromium suites (default, picker, gates, symbols, release and design) passed. Verified 17 header widths, 43 previews, all latch types with PRE/RST and mixed v2/v3 editable SVG reload. Restarted port 8080. Next is visual review on paper before publication.
 
 - 2026-12-12: Polished the symbol library, numbering controls, field placement, selection tools and property editor. Added the potentiometer and editable cubic splines. Fixed partial-marquee paste and pan/zoom tracking, first-edit undo, point dragging, keyboard nudges, annotation styling and drawing name history, and failed-load recovery. Junction dots default off and can be applied to existing branches. Production build, typecheck, 155 tests, targeted Prettier, diff checks and all 11 Chromium suites passed, including 43 previews and 12 viewport widths. A separate reference check restored all 34 objects with saved field layouts. Started port 8080. Next is a paper check and user review before publication.
 

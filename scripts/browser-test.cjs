@@ -296,6 +296,10 @@ async function main() {
 				part("american resistor", 5, 14, 11, 14),
 				node("op amp", 18, 14),
 				node("ieeestd nand port", 31, 14),
+				node("latch SR", 42, 4, { pre: true, rst: true }),
+				node("latch SR", 42, 14, { symbolVersion: 3, pre: true, rst: true }),
+				part("american potentiometer", 50, 4, 56, 4),
+				{ ...part("american potentiometer", 50, 14, 56, 14), symbolVersion: 3 },
 			])
 			const mixed = await save()
 			assert.equal(mixed.data.drawing.components[0].symbolVersion, undefined)
@@ -304,6 +308,9 @@ async function main() {
 				mixed.markup.includes('id="path_american-resistor-v2"') &&
 					mixed.markup.includes('id="path_american-resistor"')
 			)
+			for (const name of ["node_latch-SR", "path_american-potentiometer"]) {
+				for (const version of [2, 3]) assert.ok(mixed.markup.includes(`id="${name}-v${version}"`), name)
+			}
 			const gateWidths = () =>
 				page
 					.locator("#canvas [data-gate-inputs] .clickBackground")
@@ -945,8 +952,37 @@ async function main() {
 			await page.mouse.click(center[0], center[1])
 			assert.equal(await andGate.locator("[data-user-bubble]").count(), 0)
 			assert.equal(await andGate.locator("circle").count(), 0)
+			await pick("Latch")
+			await page.mouse.click(810, 675)
+			await page.keyboard.press("Escape")
+			for (const name of ["PRE", "RST"]) await page.getByRole("switch", { name, exact: true }).check()
+			for (const [value, id] of [
+				["sr", "latch SR"],
+				["jk", "latch JK"],
+				["d", "latch"],
+			]) {
+				await page.locator("#properties select").first().selectOption(value)
+				const edges = await page.evaluate((id) => {
+					const latch = window.mainController.circuitComponents.find(
+						(c) => c.referenceSymbol?.tikzName === id
+					)
+					return latch.snappingPoints
+						.filter((p) => ["PRE", "RST"].includes(p.anchorName))
+						.map((p) => p.relToComponentAnchor().y / (96 / 2.54 / 4))
+				}, id)
+				assert.equal(edges.length, 2)
+				assert.ok(Math.abs(edges[0] + 4.5) < 1e-4 && Math.abs(edges[1] - 4.5) < 1e-4, id + " edges " + edges)
+			}
+			const withLatch = await save()
+			const latch = withLatch.data.drawing.components.find((c) => c.id === "latch")
+			assert.equal(latch.symbolVersion, 3)
+			assert.ok(latch.pre && latch.rst)
+			await load(withLatch.destination)
+			assert.deepEqual((await save()).data, withLatch.data)
+			await page.screenshot({ path: path.join(output, "latch.png") })
+			assert.deepEqual(errors, [])
 			console.log(
-				"PASS: 2–8 input gate curves, input bubbles on NAND, no flip-flop bubble, numbered labels, and editable SVG round trips."
+				"PASS: 2–8 input gate curves, input bubbles on NAND, no flip-flop bubble, latch edge pins, numbered labels, and editable SVG round trips."
 			)
 			return
 		}
@@ -990,6 +1026,13 @@ async function main() {
 				// Doubled icons keep their own size, so a short row can be narrower than the widest row.
 				assert.ok(layout.subW > 40 && layout.subW < 700, `${title}: flyout size ${JSON.stringify(layout)}`)
 				assert.equal(layout.overlap, false, `${title}: icons overlap ${JSON.stringify(layout)}`)
+				if (title === "Digital") {
+					const flip = await item.locator('[title="Flip-flop"]').boundingBox()
+					const latch = await item.locator('[title="Latch"]').boundingBox()
+					assert.equal(latch.y, flip.y)
+					assert.equal(latch.height, flip.height)
+					assert.ok(latch.x >= flip.x + flip.width)
+				}
 				// Expand <use> in a temporary copy so Chromium can measure inherited strokes inside symbols.
 				const artwork = await item.locator(".libComponent > svg").evaluateAll((svgs) =>
 					svgs.map((svg) => {
@@ -1313,7 +1356,7 @@ async function main() {
 		console.log("PASS: Chromium initializes the editor with white paper and pure black ink.")
 
 		// Check the toolbar at widths on either side of the responsive breakpoints.
-		for (const width of [1440, 1280, 1100, 900, 768, 700, 600, 510, 430, 390, 375, 320]) {
+		for (const width of [1440, 1280, 1100, 900, 768, 750, 749, 700, 691, 690, 600, 511, 510, 430, 390, 375, 320]) {
 			await page.setViewportSize({ width, height: 1000 })
 			await page.waitForTimeout(150)
 			const bounds = await page.evaluate(() => {
@@ -1321,11 +1364,15 @@ async function main() {
 				return [
 					rect("#brand").right,
 					rect("#controlsContainer").left,
-					rect("#toolExtras").right,
+					rect("#propertyEditorButton").right,
 					rect(".navbar-toggler").width ? rect(".navbar-toggler").left : rect("#propertiesContainer").left,
 				]
 			})
 			assert.ok(bounds[1] >= bounds[0] && bounds[3] >= bounds[2], width + "px header overlaps " + bounds)
+			assert.ok(
+				Math.abs(bounds[1] - bounds[0] - (bounds[3] - bounds[2])) < 1,
+				width + "px toolbar off center " + bounds
+			)
 			if (width >= 691) {
 				const rects = await page.locator("#ctNavbar .navbar-nav > li").evaluateAll((items) =>
 					items.map((item) => {
@@ -1347,7 +1394,7 @@ async function main() {
 			await page.screenshot({ path: path.join(output, `layout-${width}.png`) })
 		}
 		await page.setViewportSize({ width: 1440, height: 1000 })
-		console.log("PASS: Toolbar fits twelve viewport sizes, with two group dividers.")
+		console.log("PASS: Toolbar is centered across desktop and mobile widths, with two group dividers on desktop.")
 
 		await page.mouse.click(300, 750)
 		assert.equal(await page.locator("#leftOffcanvas").count(), 0)

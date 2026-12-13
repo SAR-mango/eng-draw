@@ -46,6 +46,7 @@ import {
 import { drawingRuns } from "./wireJunctions"
 import { installAnnotations } from "./annotationHooks"
 import { libraryGlyphPt, libraryStrokePx } from "../utils/libraryScale"
+import { sequentialHalfHeight } from "../utils/symbolDesign"
 import { placeMathJax } from "../utils/textHelper"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -322,7 +323,7 @@ export class NodeSymbolComponent extends NodeComponent {
 		this.latchMarks = null
 		const mid = this.componentVariant.mid
 		const pins = this.componentVariant.pins.map((pin) => new SnapPoint(this, pin.name, pin.point.add(mid)))
-		const edge = 3 * gridStep
+		const edge = sequentialHalfHeight(this.referenceSymbol.version) * gridStep
 		const show = (on: boolean, name: string, y: number) => {
 			if (!on) return
 			pins.push(new SnapPoint(this, name, new SVG.Point(0, y).add(mid)))
@@ -334,7 +335,7 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		const marks = CanvasController.instance.canvas.group()
 		const place = (tex: string, y: number) => {
-			const inside = y - Math.sign(y) * gridStep * (this.referenceSymbol.version === 2 ? 0.8 : 0.55)
+			const inside = y - Math.sign(y) * gridStep * (this.referenceSymbol.version >= 2 ? 0.8 : 0.55)
 			placeMathJax(
 				marks.node,
 				`\\mathrm{${tex}}`,

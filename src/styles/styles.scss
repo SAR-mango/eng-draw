@@ -379,7 +379,7 @@ header.navbar {
 	margin-right: 2.75rem;
 }
 
-#undoButton {
+:is(#undoButton, #propertyEditorButton) {
 	margin-left: 2.75rem;
 }
 
@@ -396,7 +396,7 @@ header.navbar {
 	margin-right: 1.4rem;
 }
 
-#controlsContainer.tools-tight #undoButton {
+#controlsContainer.tools-tight :is(#undoButton, #propertyEditorButton) {
 	margin-left: 1.4rem;
 }
 
@@ -408,7 +408,7 @@ header.navbar {
 	margin-right: 0.7rem;
 }
 
-#controlsContainer.tools-tighter #undoButton {
+#controlsContainer.tools-tighter :is(#undoButton, #propertyEditorButton) {
 	margin-left: 0.7rem;
 }
 
@@ -425,43 +425,12 @@ header.navbar {
 	margin-right: 0.35rem;
 }
 
-#controlsContainer.tools-tightest #undoButton {
+#controlsContainer.tools-tightest :is(#undoButton, #propertyEditorButton) {
 	margin-left: 0.35rem;
 }
 
 #controlsContainer.tools-tightest .toolbarButton {
 	font-size: 1.4rem !important;
-}
-
-/*
- * The property editor: after Redo, each as far from the one before as the groups of the row are
- * apart (the transistor menu from the drawing tools, the drawing tools from Undo), at each spacing level. They are outside the
- * row's flex layout, so the row keeps its width and center; placeDrawingTools counts them when it checks the fit.
- */
-#toolExtras {
-	position: absolute;
-	left: 100%;
-	top: 50%;
-	transform: translateY(-50%);
-	display: flex;
-	align-items: center;
-	gap: calc(1.6rem + 2.75rem);
-	margin-left: calc(1.6rem + 2.75rem);
-}
-
-#controlsContainer.tools-tight #toolExtras {
-	gap: calc(0.8rem + 1.4rem);
-	margin-left: calc(0.8rem + 1.4rem);
-}
-
-#controlsContainer.tools-tighter #toolExtras {
-	gap: calc(0.4rem + 0.7rem);
-	margin-left: calc(0.4rem + 0.7rem);
-}
-
-#controlsContainer.tools-tightest #toolExtras {
-	gap: calc(0.25rem + 0.35rem);
-	margin-left: calc(0.25rem + 0.35rem);
 }
 
 #controlsContainer .toolbarButton,
@@ -668,7 +637,8 @@ header.navbar {
 	margin-left: 0.25rem;
 }
 
-@media (max-width: 510px) {
+/* The side pane reopens at 691px, temporarily leaving less room for the wordmark. */
+@media (max-width: 510px), (min-width: 691px) and (max-width: 749px) {
 	#brand > span {
 		display: none;
 	}
