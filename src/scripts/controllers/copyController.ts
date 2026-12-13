@@ -13,88 +13,57 @@ type Clipboard = {
 	selectionPos: Point
 }
 
-/**
- * Class handling copy, paste and cut
- * @class
- */
 export class CopyPaste {
 	private static clipboard: Clipboard | null = null
 
 	public static copy() {
-		if (SelectionController.instance.hasSelection()) {
-			let components: ComponentSaveObject[] = []
-			for (const component of SelectionController.instance.currentlySelectedComponents) {
-				const componentObject = component.toJson()
-				// Keep the original offsets on the moving preview until the copy is placed.
-				component.annotations?.write(componentObject, true)
-				if ("name" in componentObject) {
-					componentObject.name = ""
-				}
+		const selection = SelectionController.instance
+		if (!selection.hasSelection()) return
+		const components = selection.currentlySelectedComponents.map((component) => {
+			const save = component.toJson()
+			if ("name" in save) save.name = ""
+			return save
+		})
 
-				components.push(componentObject)
-			}
-
-			let bbox = SelectionController.instance.getOverallBoundingBox()
-
-			CopyPaste.clipboard = {
-				components: components,
-				selectionPos: new Point(bbox.cx, bbox.cy),
-			}
-
-			MainController.instance.sendBroadcastMessage("clipboard", CopyPaste.clipboard)
-		}
+		// Some save records contain live arrays (wire directions) and points (scale).
+		// Freeze the geometry and the point the user selected together at copy time.
+		this.clipboard = structuredClone({ components, selectionPos: selection.selectionAnchor() })
+		MainController.instance.sendBroadcastMessage("clipboard", this.clipboard)
 	}
 
 	public static setClipboard(clipboard: Clipboard) {
 		this.clipboard = clipboard
 	}
 
-	public static paste(grabOffset?: Point) {
-		if (CopyPaste.clipboard && Object.keys(CopyPaste.clipboard).length === 0) {
-			return
-		}
+	public static paste(grab?: Point, clipboard = this.clipboard) {
+		if (!clipboard?.components?.length) return
+		const main = MainController.instance
+		const selection = SelectionController.instance
+		main.cancelPreview()
+		const previous = [...selection.currentlySelectedComponents]
+		const previousAnchor = selection.hasSelection() ? selection.selectionAnchor() : undefined
+		const copies = structuredClone(clipboard.components).map(SaveController.fromJson).filter(Boolean)
+		if (!copies.length) return
 
-		if (!CopyPaste.clipboard) {
-			return
-		}
-
-		MainController.instance.cancelPreview()
-		// restored when Esc cancels this paste (deactivating the selection clears it)
-		const previousSelection = MainController.instance.circuitComponents.filter((component) => component.isSelected)
-		SelectionController.instance.deactivateSelection()
-		SelectionController.instance.activateSelection()
-
-		let allComponents = []
-
-		for (const component of CopyPaste.clipboard.components) {
-			allComponents.push(SaveController.fromJson(structuredClone(component)))
-		}
-
-		if (allComponents.length > 0) {
-			SelectionController.instance.selectComponents(allComponents, SelectionMode.RESET)
-			// the undo step is added when the click places the paste; Esc before that click pastes nothing
-			SelectionController.instance.startMoveMode({
-				grabOffset,
-				cancel: () => {
-					for (const component of allComponents) {
-						MainController.instance.removeComponent(component)
-					}
-					SelectionController.instance.selectComponents(
-						previousSelection.filter((component) =>
-							MainController.instance.circuitComponents.includes(component)
-						),
-						SelectionMode.RESET
-					)
-				},
-				repeat: () => CopyPaste.paste(grabOffset),
-			})
-		}
+		selection.selectComponents(copies, SelectionMode.RESET)
+		selection.startMoveMode({
+			anchor: grab ?? new Point(clipboard.selectionPos),
+			cancel: () => {
+				for (const component of copies) main.removeComponent(component)
+				selection.selectComponents(
+					previous.filter((component) => main.circuitComponents.includes(component)),
+					SelectionMode.RESET,
+					previousAnchor
+				)
+			},
+			// A clipboard update from another tab must not retarget a paste in progress.
+			repeat: () => CopyPaste.paste(grab, clipboard),
+		})
 	}
 
 	public static cut() {
 		if (SelectionController.instance.hasSelection()) {
 			CopyPaste.copy()
-
 			SelectionController.instance.removeSelection()
 			Undo.addState(true)
 		}

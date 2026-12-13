@@ -172,7 +172,7 @@ export class EllipseComponent extends ShapeComponent {
 			new SVG.Point(point[0], point[1]).sub(this.position).rotate(-this.rotationDeg).div(this.size.div(2))
 		)
 
-		for (let index = 0; index < points.length - 1; index++) {
+		for (let index = 0; index < points.length; index++) {
 			const A = points[index]
 			const B = points[(index + 1) % points.length]
 

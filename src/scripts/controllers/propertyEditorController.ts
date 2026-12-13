@@ -3,6 +3,7 @@ import {
 	ChoiceProperty,
 	CircuitComponent,
 	ColorProperty,
+	CornerSignsProperty,
 	EditableProperty,
 	GroupComponent,
 	MainController,
@@ -58,7 +59,8 @@ function isValueProperty(property: EditableProperty<any>) {
 		property instanceof SliderProperty ||
 		property instanceof ChoiceProperty ||
 		property instanceof RadioButtonProperty ||
-		property instanceof BooleanProperty
+		property instanceof BooleanProperty ||
+		property instanceof CornerSignsProperty
 	)
 }
 
@@ -176,13 +178,15 @@ export class PropertyEditorController {
 		const roots = selected.length ? selected : MainController.instance.circuitComponents
 		// Annotation text is a rectangle. In the drawing-wide list its empty fill and zero stroke
 		// showed up as extra fill rows, and "all" could paint or clear real shapes.
-		const leaves = GroupComponent.leaves(roots).filter((component) => component.isPlaced)
+		const expand = (component: CircuitComponent): CircuitComponent[] => {
+			if (!(component instanceof GroupComponent)) return component.isPlaced ? [component] : []
+			const members = component.groupedComponents.flatMap(expand)
+			return component.templateName && component.isPlaced ? [component, ...members] : members
+		}
+		const leaves = roots.flatMap(expand)
 		return {
 			selection: selected.length > 0,
-			components:
-				selected.length > 0 ?
-					leaves
-				:	leaves.filter((component) => !(component as { annotationRole?: string }).annotationRole),
+			components: selected.length > 0 ? leaves : leaves.filter((component) => !component.annotationRole),
 		}
 	}
 
@@ -190,11 +194,13 @@ export class PropertyEditorController {
 	private collect(components: CircuitComponent[]): Found[] {
 		const found = new Map<string, Found>()
 		for (const component of components) {
-			const type = component.typeName
+			const owner = component.parentGroup?.templateName ? component.parentGroup : component
+			const type = owner.typeName
 			for (const category of Object.values(PropertyCategories)) {
 				if (typeof category !== "number") {
 					continue
 				}
+				if (category === PropertyCategories.text && component.parentGroup?.templateName) continue
 				let header = ""
 				for (const property of component.properties.get(category) ?? []) {
 					if (property instanceof SectionHeaderProperty) {
@@ -213,7 +219,7 @@ export class PropertyEditorController {
 					if (!found.has(definition.key)) {
 						found.set(definition.key, { definition, entries: [] })
 					}
-					found.get(definition.key).entries.push({ component, type, property, definition })
+					found.get(definition.key).entries.push({ component: owner, type, property, definition })
 				}
 			}
 		}
@@ -246,7 +252,11 @@ export class PropertyEditorController {
 									"Select nothing to list the whole drawing"
 								:	"Select components to list only those",
 						},
-						[(selection ? "Selection" : "Drawing") + " · " + countText(components.length, "component")]
+						[
+							(selection ? "Selection" : "Drawing") +
+								" · " +
+								countText(components.filter((c) => !c.parentGroup?.templateName).length, "component"),
+						]
 					),
 				]),
 				element(
@@ -514,6 +524,12 @@ export class PropertyEditorController {
 		if (property instanceof ChoiceProperty) {
 			return [element("span", { class: "pe-value-name" }, [value?.name ?? "—"])]
 		}
+		if (property instanceof CornerSignsProperty) {
+			const signs = Object.entries(property.value)
+				.filter(([, sign]) => sign)
+				.map(([corner, sign]) => corner.toUpperCase() + " " + sign)
+			return [element("span", { class: "pe-value-name" }, [signs.join(", ") || "No signs"])]
+		}
 		if (property instanceof TextAreaProperty) {
 			const text = String(value ?? "").trim()
 			const shown =
@@ -570,6 +586,8 @@ export class PropertyEditorController {
 					property.updateValue(ev.value, true, true)
 				}
 			})
+		} else if (first instanceof CornerSignsProperty) {
+			editor = first.getMultiEditVersion(properties as CornerSignsProperty[])
 		} else if (first instanceof TextAreaProperty) {
 			editor = first.getMultiEditVersion(properties as TextAreaProperty[])
 		} else {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { annotationPrefix, formatSiunitx, readingOrder } from "../src/scripts/utils/designators.ts"
+import { annotationPrefix, referenceText, formatSiunitx, readingOrder } from "../src/scripts/utils/designators.ts"
 
 test("annotation letters cover passives, transistors, impedance, analog amplifiers, and sources", () => {
 	assert.equal(annotationPrefix("american resistor"), "R")
@@ -16,9 +16,9 @@ test("annotation letters cover passives, transistors, impedance, analog amplifie
 	assert.equal(annotationPrefix("buffer"), "U")
 	assert.equal(annotationPrefix("american voltage source"), "V")
 	assert.equal(annotationPrefix("american current source"), "I")
-	assert.equal(annotationPrefix("ieeestd buffer port"), null)
-	assert.equal(annotationPrefix("ieeestd and port"), null)
-	assert.equal(annotationPrefix("flipflop SR"), null)
+	assert.equal(annotationPrefix("ieeestd buffer port"), "U")
+	assert.equal(annotationPrefix("ieeestd and port"), "U")
+	assert.equal(annotationPrefix("flipflop SR"), "U")
 	assert.equal(annotationPrefix("current arrow"), null)
 })
 
@@ -46,4 +46,12 @@ test("metric values format like siunitx", () => {
 	assert.equal(formatSiunitx("100n"), "$100\\mathrm{n}$")
 	assert.equal(formatSiunitx("$R_1$"), null)
 	assert.equal(formatSiunitx("hello"), null)
+})
+
+test("part numbers stay upright and quantities use math subscripts", () => {
+	for (const name of ["normal open switch", "normal closed switch", "spdt"]) assert.equal(annotationPrefix(name), "S")
+	assert.equal(annotationPrefix("battery"), "B")
+	assert.equal(annotationPrefix("latch JK"), "U")
+	for (const prefix of "USBQD") assert.equal(referenceText(prefix, 12), prefix + "12")
+	for (const prefix of "RLCZVI") assert.equal(referenceText(prefix, 12), "$" + prefix + "_{12}$")
 })

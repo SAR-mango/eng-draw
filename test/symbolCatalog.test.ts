@@ -21,6 +21,7 @@ test("the picker offers four transistors and only the non-variable basic passive
 		assert.equal(symbolInPicker(entry(name, "Transistors")), false)
 	for (const [kind, name] of [
 		["resistors", "american resistor"],
+		["resistors", "american potentiometer"],
 		["inductors", "american inductor"],
 		["capacitors", "capacitor"],
 	] as const)
@@ -116,6 +117,8 @@ test("the toolbar menu splits Passive, Active, Digital, Sources, wiring, and swi
 	assert.deepEqual([...pickerGroupOrder], ["Passive", "Active", "Sources, wiring, and switches", "Digital", "RF"])
 	assert.equal(pickerGroupId("Sources, wiring, and switches"), "Sources-wiring-and-switches")
 	assert.equal(pickerGroupName(entry("american resistor", "", "resistors")), "Passive")
+	assert.equal(pickerGroupName(entry("american potentiometer", "", "resistors")), "Passive")
+	assert.equal(pickerDisplayName(entry("american potentiometer", "", "resistors")), "Potentiometer")
 	assert.equal(pickerGroupName(entry("npn", "Transistors")), "Active")
 	assert.equal(pickerGroupName(entry("empty diode", "Diodes", "diodes")), "Active")
 	assert.equal(pickerGroupName(entry("op amp", "Amplifiers")), "Active")

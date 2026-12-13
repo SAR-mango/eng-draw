@@ -85,6 +85,16 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	},
 	{ ids: ["options:poles_end"], definition: { key: "options:poles_end", name: "Endpoint marker, end", ...pole } },
 	{ ids: ["manipulation:scale"], definition: { key: "manipulation:scale", name: "Symbol scale" } },
+	{ ids: ["annotation:enabled"], definition: { key: "annotation:enabled", name: "Auto number" } },
+	{ ids: ["options:junction-corners"], definition: { key: "options:junction-corners", name: "Junction signs" } },
+	{ ids: ["options:gate-inputs"], definition: { key: "options:gate-inputs", name: "Gate inputs" } },
+	{ ids: ["options:power-pins"], definition: { key: "options:power-pins", name: "Power pins" } },
+	{ ids: ["family:variable"], definition: { key: "family:variable", name: "Variable" } },
+	{ ids: ["family:flipflop-type"], definition: { key: "family:flipflop-type", name: "Flip-flop type" } },
+	{ ids: ["family:latch-type"], definition: { key: "family:latch-type", name: "Latch type" } },
+	{ ids: ["family:diode-type"], definition: { key: "family:diode-type", name: "Diode type" } },
+	{ ids: ["family:junction-type"], definition: { key: "family:junction-type", name: "Junction type" } },
+	{ ids: ["family:switch-state"], definition: { key: "family:switch-state", name: "Switch state" } },
 	{ ids: ["annotation:label"], definition: { key: "annotation:label", name: "Annotation" } },
 	{ ids: ["annotation:value"], definition: { key: "annotation:value", name: "Value" } },
 ]
@@ -98,7 +108,7 @@ catalog.forEach((entry, order) => {
 
 /**
  * Properties the editor leaves out: the text of a component and of its labels (content rather than a setting) and
- * the options of symbols, which select a variant of one symbol and differ from symbol to symbol.
+ * symbol-specific option lists whose available choices differ between symbols.
  */
 export function isExcludedId(id: string): boolean {
 	if (id === "annotation:label" || id === "annotation:value") return false
@@ -108,8 +118,8 @@ export function isExcludedId(id: string): boolean {
 		id == "wire:label" ||
 		id.endsWith(":label") ||
 		id.endsWith(":header") ||
+		id.endsWith("_header") ||
 		id.startsWith("info:") ||
-		id.startsWith("options:option") ||
 		id.startsWith("options:enum_")
 	)
 }

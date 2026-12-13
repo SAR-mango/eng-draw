@@ -31,6 +31,9 @@ async function main() {
 	const isBaseline = process.argv.includes("--symbols-before")
 	const output = path.resolve(
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
+		: process.argv.includes("--paste") ? ".cache/paste-review"
+		: process.argv.includes("--spline") ? ".cache/spline-review"
+		: process.argv.includes("--release") ? ".cache/release-review"
 		: pickerReview ? ".cache/picker-review"
 		: process.argv.includes("--design") ? ".cache/design-review"
 		: process.argv.includes("--branches") ? ".cache/branch-review"
@@ -131,6 +134,7 @@ async function main() {
 	}
 	const componentGroups = {
 		"Resistor": "Passive",
+		"Potentiometer": "Passive",
 		"Inductor": "Passive",
 		"Capacitor": "Passive",
 		"NPN": "Active",
@@ -199,6 +203,56 @@ async function main() {
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (process.argv.includes("--paste"))
+			return await require("./paste-test.cjs")({ page, save, load, errors, output, pick })
+		if (process.argv.includes("--spline"))
+			return await require("./spline-test.cjs")({ page, save, load, errors, output })
+		if (process.argv.includes("--release")) {
+			const press = (key) => page.keyboard.press(key)
+			const drag = async (x, y, x2, y2) => {
+				await page.mouse.move(x, y)
+				await page.mouse.down()
+				await page.mouse.move(x2, y2, { steps: 6 })
+				await page.mouse.up()
+			}
+			for (const y of [330, 450]) {
+				await pick("Resistor")
+				await page.mouse.click(300, y)
+				await page.mouse.click(460, y)
+				await press("Escape")
+			}
+			await drag(220, 260, 520, 530)
+			const parts = page.locator('#canvas use[*|href="#path_american-resistor-v2"]')
+			const checkPaste = async (x, y) => {
+				await page.mouse.move(x, y, { steps: 3 })
+				await page.mouse.click(x, y)
+				await press("Escape")
+				const bounds = await parts.evaluateAll((nodes) =>
+					nodes.slice(-2).map((n) => {
+						const b = n.getBoundingClientRect()
+						return [b.x + b.width / 2, b.y + b.height / 2]
+					})
+				)
+				assert.equal(bounds.length, 2)
+				for (const [axis, expected] of [x, y].entries())
+					assert.ok(Math.abs((bounds[0][axis] + bounds[1][axis]) / 2 - expected) < 14)
+			}
+			await press("Meta+c")
+			await page.mouse.move(800, 600)
+			await press("Meta+v")
+			await checkPaste(800, 600)
+			await drag(220, 260, 520, 530)
+			await press("c")
+			await checkPaste(650, 230)
+			assert.equal(await parts.count(), 6)
+			await press("Meta+z")
+			assert.equal(await parts.count(), 4)
+			await press("Meta+Shift+z")
+			assert.equal(await parts.count(), 6)
+			await require("./annotation-test.cjs")({ page, pick, save, load, errors, output, drag })
+			return
+		}
+
 		if (process.argv.includes("--design")) {
 			const step = 96 / 2.54 / 4
 			const pt = (x, y) => ({ x: x * step, y: y * step })
@@ -375,12 +429,14 @@ async function main() {
 			}
 			const dots = page.locator('#canvas use[*|href="#node_circ"]')
 			const auto = page.locator("#autoJunctions")
-			assert.equal(await auto.isChecked(), true)
+			assert.equal(await auto.isChecked(), false)
 			await line("modeDrawLine", [180, 250], [620, 250])
 			await line("modeStraightLine", [360, 145], [360, 380])
 			assert.equal(await dots.count(), 0, "no dot at a simple crossing")
 			await line("modeStraightArrow", [480, 250], [480, 380])
-			assert.equal(await dots.count(), 1, "branching off a line creates a single dot")
+			assert.equal(await dots.count(), 0)
+			await auto.check()
+			assert.equal(await dots.count(), 1, "enabling adds one existing branch, skipping the crossing")
 			await press("Control+z")
 			assert.equal(await dots.count(), 0)
 			await press("Control+Shift+z")
@@ -393,15 +449,16 @@ async function main() {
 			await line("modeStraightLine", [720, 250], [720, 370])
 			assert.equal(await dots.count(), 2, "disabled preference leaves prior dots")
 			await auto.check()
+			assert.equal(await dots.count(), 3)
 			await clear()
 			const branch = await dots.last().boundingBox()
 			await page.mouse.move(branch.x + branch.width / 2, 330)
 			await press("Backspace")
-			assert.equal(await dots.count(), 2)
+			assert.equal(await dots.count(), 3)
 			await press("x")
-			assert.equal(await dots.count(), 1, "hover X removes the wire and its redundant dot")
+			assert.equal(await dots.count(), 2, "hover X removes the wire and its redundant dot")
 			await press("Control+z")
-			assert.equal(await dots.count(), 2)
+			assert.equal(await dots.count(), 3)
 			for (const [i, title] of ["Operational amplifier", "Buffer"].entries()) {
 				await pick(title, "Active")
 				await page.mouse.click(260 + 280 * i, 500)
@@ -447,10 +504,25 @@ async function main() {
 				"centered next to vertical capacitor " + single
 			)
 			await field("value").fill("1")
-			const initial = await center("value")
+			// Width grows outwards. The text edge nearest the capacitor and each baseline must stay put.
+			const edge = async (role) =>
+				page.locator('#canvas [data-annotation="' + role + '"]').evaluate((node) => {
+					const rects = [...node.querySelectorAll("path,use,tspan")].map((g) => g.getBoundingClientRect())
+					return [
+						Math.min(...rects.map((r) => r.left)),
+						node.getBoundingClientRect().y + node.getBoundingClientRect().height / 2,
+					]
+				})
+			const initial = await edge("value")
+			const labelEdge = await edge("label")
 			for (const value of ["10", "100", "100n", "100nF"]) {
 				await field("value").fill(value)
-				const next = await center("value")
+				const next = await edge("value")
+				const labelNow = await edge("label")
+				assert.ok(
+					Math.hypot(labelNow[0] - labelEdge[0], labelNow[1] - labelEdge[1]) < 1,
+					"stable reference ink " + labelEdge + " vs " + labelNow
+				)
 				assert.ok(
 					Math.hypot(next[0] - initial[0], next[1] - initial[1]) < 1,
 					"stable value " + next + " vs " + initial
@@ -460,10 +532,10 @@ async function main() {
 			assert.ok((await center("label"))[1] < single[1])
 			await page.screenshot({ path: path.join(output, "branches.png") })
 			const first = await save()
-			assert.equal(first.data.drawing.components.filter((item) => item.autoJunction).length, 2)
+			assert.equal(first.data.drawing.components.filter((item) => item.autoJunction).length, 3)
 			assert.equal(first.data.drawing.components.filter((item) => item.powerPins).length, 2)
 			await load(first.destination)
-			assert.equal(await dots.count(), 2)
+			assert.equal(await dots.count(), 3)
 			assert.equal(await page.locator("#canvas [data-power-pins]").count(), 2)
 			assert.deepEqual((await save()).data, first.data)
 			assert.deepEqual(errors, [])
@@ -483,12 +555,12 @@ async function main() {
 			const m = await marker.boundingBox({ timeout: 2000 })
 			await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2)
 			await page.mouse.down()
-			await page.mouse.move(await halfGridPoint(55), 420, { steps: 5 })
+			await page.mouse.move(await halfGridPoint(51), 420, { steps: 5 })
 			await page.mouse.up()
 			const moved = (await save()).data.drawing.components.at(-1)
 			assert.equal(moved.id, "current arrow")
 			assert.equal(moved.rotation ?? 0, 0)
-			assert.ok(Math.abs(moved.position.x - (55 * 96) / 2.54 / 8) < 0.01, JSON.stringify(moved))
+			assert.ok(Math.abs(moved.position.x - (51 * 96) / 2.54 / 8) < 0.01, JSON.stringify(moved))
 			await line("modeStraightLine", [200, 540], [680, 700])
 			const midpoint = await page.evaluate(() => {
 				const path = [...document.querySelectorAll('#canvas path[stroke="#000000"]')].at(-1)
@@ -615,6 +687,7 @@ async function main() {
 			await field("value").pressSequentially("4.7uF")
 			await clear()
 			await page.locator("#annotateRows").click()
+			await page.locator("#annotationDialog button[value=apply]").click()
 			const initial = await drawing()
 			assert.equal(initial.components[0].annotation.value.text, "$4.7\\mathrm{\\mu{}F}$")
 			assert.equal(await boxes.count(), 2)
@@ -708,7 +781,7 @@ async function main() {
 			const groups = transistors.data.drawing.components.slice(2)
 			assert.deepEqual(
 				groups.map((g) => g.annotation.label.text),
-				["$Q_{1}$", "$Q_{2}$", "$Q_{3}$"]
+				["Q1", "Q2", "Q3"]
 			)
 			assert.equal(await boxes.count(), 8)
 			for (const group of groups) {
@@ -788,7 +861,7 @@ async function main() {
 			await page.mouse.click(750, 350)
 			await page.keyboard.press("Escape")
 			const placedFlipFlop = page
-				.locator('#canvas use[href="#node_flipflop-SR-v2"], #canvas use[*|href="#node_flipflop-SR-v2"]')
+				.locator('#canvas use[href="#node_flipflop-SR-v3"], #canvas use[*|href="#node_flipflop-SR-v3"]')
 				.last()
 			assert.equal(await placedFlipFlop.count(), 1)
 			for (const y of [580, 685]) {
@@ -820,9 +893,9 @@ async function main() {
 					use.href.baseVal.endsWith("-1D445")
 				)
 				const ff = [...document.querySelectorAll("#canvas use")].find(
-					(use) => use.href.baseVal === "#node_flipflop-SR-v2"
+					(use) => use.href.baseVal === "#node_flipflop-SR-v3"
 				)
-				const reset = document.querySelector("#node_flipflop-SR-v2 [data-ff-label='R'] path")
+				const reset = document.querySelector("#node_flipflop-SR-v3 [data-ff-label='R'] path")
 				return {
 					gateStroke:
 						(parseFloat(getComputedStyle(gate.querySelector("path")).strokeWidth) * scale(gate)) /
@@ -948,7 +1021,7 @@ async function main() {
 							name: svg.parentElement.title,
 							widths,
 							glyphs,
-							previewScale: svg.hasAttribute("data-power-preview") ? 1.8 : 0.9,
+							previewScale: 0.9,
 						}
 					})
 				)
@@ -1082,6 +1155,7 @@ async function main() {
 				"PMOS",
 				"Ammeter",
 				"Voltmeter",
+				"Potentiometer",
 			]
 			for (const [index, title] of samples.entries()) {
 				const x = 190 + (index % 3) * 320
@@ -1092,8 +1166,10 @@ async function main() {
 				if (threeTerminal.has(title)) {
 					await page.mouse.click(x, y)
 				} else {
-					await page.mouse.click(x - 65, y)
-					await page.mouse.click(x + 65, y)
+					// An even grid span puts all three potentiometer terminals on grid points.
+					const half = title === "Potentiometer" ? 3 * (96 / 2.54 / 4) * 2.15 : 65
+					await page.mouse.click(x - half, y)
+					await page.mouse.click(x + half, y)
 				}
 				await page.keyboard.press("Escape")
 				await page.locator("#modeStraightLine").click()
@@ -1191,7 +1267,7 @@ async function main() {
 				await page.mouse.move(start.x + 24, start.y + 14, { steps: 5 })
 				assert.equal(
 					await page.locator("#canvas [data-snap-indicator]").count(),
-					threeTerminal.has(name) ? 3 : 2,
+					threeTerminal.has(name) || name === "Potentiometer" ? 3 : 2,
 					name
 				)
 				assert.equal(await page.locator('#canvas rect[stroke="var(--bs-blue)"]').count(), 0, name)
@@ -1237,9 +1313,19 @@ async function main() {
 		console.log("PASS: Chromium initializes the editor with white paper and pure black ink.")
 
 		// Check the toolbar at widths on either side of the responsive breakpoints.
-		for (const width of [1440, 1280, 1100, 900, 700, 600]) {
+		for (const width of [1440, 1280, 1100, 900, 768, 700, 600, 510, 430, 390, 375, 320]) {
 			await page.setViewportSize({ width, height: 1000 })
 			await page.waitForTimeout(150)
+			const bounds = await page.evaluate(() => {
+				const rect = (id) => document.querySelector(id).getBoundingClientRect()
+				return [
+					rect("#brand").right,
+					rect("#controlsContainer").left,
+					rect("#toolExtras").right,
+					rect(".navbar-toggler").width ? rect(".navbar-toggler").left : rect("#propertiesContainer").left,
+				]
+			})
+			assert.ok(bounds[1] >= bounds[0] && bounds[3] >= bounds[2], width + "px header overlaps " + bounds)
 			if (width >= 691) {
 				const rects = await page.locator("#ctNavbar .navbar-nav > li").evaluateAll((items) =>
 					items.map((item) => {
@@ -1261,7 +1347,7 @@ async function main() {
 			await page.screenshot({ path: path.join(output, `layout-${width}.png`) })
 		}
 		await page.setViewportSize({ width: 1440, height: 1000 })
-		console.log("PASS: Toolbar fits six viewport sizes, with two group dividers.")
+		console.log("PASS: Toolbar fits twelve viewport sizes, with two group dividers.")
 
 		await page.mouse.click(300, 750)
 		assert.equal(await page.locator("#leftOffcanvas").count(), 0)
@@ -1287,7 +1373,7 @@ async function main() {
 		assert.equal(catalog.Components, undefined)
 		assert.equal(catalog["Switches, buttons and jumpers"], undefined)
 		assert.equal(catalog.Basic, undefined)
-		assert.deepEqual([...catalog.Passive].sort(), ["Capacitor", "Inductor", "Resistor"])
+		assert.deepEqual([...catalog.Passive].sort(), ["Capacitor", "Inductor", "Potentiometer", "Resistor"])
 		assert.deepEqual([...catalog.Active].sort(), [
 			"Buffer",
 			"Diode",

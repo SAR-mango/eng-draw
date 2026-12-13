@@ -21,7 +21,7 @@ export enum SelectionMode {
 
 /** How a move mode ends other than with the click that places the selection. */
 export type MoveModeOptions = {
-	grabOffset?: SVG.Point
+	anchor?: SVG.Point
 	/** Esc or a right-click runs this and adds no undo step, instead of placing the selection (a paste removes its objects). */
 	cancel?: () => void
 	/** After a left click places the selection, start again. A paste uses this to drop another copy. */
@@ -57,6 +57,8 @@ export class SelectionController {
 	private moveModeOptions: MoveModeOptions = {}
 	private undoMoveTransforms: ((component: CircuitComponent) => void)[] = []
 	private pointerOffset = new SVG.Point()
+	private selectionAnchorOffset?: SVG.Point
+	private snapMoving = true
 	private readonly blockDrag = (event: MouseEvent) => {
 		if (event.button === 0) event.stopImmediatePropagation()
 	}
@@ -100,6 +102,10 @@ export class SelectionController {
 
 		CanvasController.instance.canvas.on("mouseup", this.selectionEnd)
 		CanvasController.instance.canvas.on("touchend", this.selectionEnd)
+		// Finish a marquee even if the pointer crosses into the side pane before release.
+		window.addEventListener("mouseup", (event) => {
+			if (this.currentlyDragging) this.selectionEnd(event)
+		})
 	}
 
 	private selectionStart(evt: MouseEvent | TouchEvent) {
@@ -117,10 +123,7 @@ export class SelectionController {
 		evt.preventDefault()
 
 		let shift = evt.shiftKey //||evt.detail.shiftKey
-		let ctrl =
-			evt.ctrlKey ||
-			(MainController.instance.isMac && evt.metaKey) ||
-			(MainController.instance.isMac && evt.metaKey)
+		const ctrl = evt.ctrlKey || (MainController.instance.isMac && evt.metaKey)
 
 		// Presses on objects never reach this handler. On empty canvas, Shift never changes the selection: with a
 		// mouse, Shift + drag pans, also with Ctrl held. Ctrl + drag draws a box that toggles every component it
@@ -208,24 +211,18 @@ export class SelectionController {
 		if (window.TouchEvent && evt instanceof TouchEvent && evt.touches.length > 0) {
 			return
 		}
-		let applied = false
-		if (this.currentlyDragging) {
-			this.updateSelectionWithRectangle()
-			this.currentlyDragging = false
-			this.selectionRectangle.size(0, 0)
-			applied = true
-		}
-
-		let pt = CanvasController.eventToPoint(evt, false)
-		if (pt.x == this.selectionStartPosition.x && pt.y == this.selectionStartPosition.y) {
-			// clicked on canvas
-			this.selectionRectangle.move(pt.x, pt.y).size(0, 0)
-			// the box above already toggled what this point touches; a second toggle would undo it
-			if (!(applied && this.selectionMode == SelectionMode.TOGGLE)) {
-				this.updateSelectionWithRectangle()
-			}
-		}
-		PropertyController.instance.update()
+		if (!this.currentlyDragging) return
+		this.currentlyDragging = false
+		const end = CanvasController.eventToPoint(evt, false)
+		const start = this.selectionStartPosition
+		this.selectionRectangle.size(0, 0)
+		const area = new SVG.Box(
+			Math.min(start.x, end.x),
+			Math.min(start.y, end.y),
+			Math.abs(end.x - start.x),
+			Math.abs(end.y - start.y)
+		)
+		this.updateSelectionWithRectangle(area)
 	}
 
 	public static get instance(): SelectionController {
@@ -235,12 +232,19 @@ export class SelectionController {
 		return SelectionController._instance
 	}
 
-	private updateSelectionWithRectangle() {
-		let selectionBox = this.selectionRectangle.bbox()
+	private updateSelectionWithRectangle(selectionBox: SVG.Box) {
 		let components = MainController.instance.circuitComponents.filter((comp) =>
 			comp.isInsideSelectionRectangle(selectionBox)
 		)
 		this.selectComponents(components, this.selectionMode)
+		if (!this.hasSelection() || this.selectionMode !== SelectionMode.RESET || (!selectionBox.w && !selectionBox.h))
+			return
+		// A short drag can catch one end of a very long wire. Anchor the paste in
+		// the area that was actually boxed, not halfway down the distant wire.
+		const bounds = this.getOverallBoundingBox()
+		const x = (Math.max(bounds.x, selectionBox.x) + Math.min(bounds.x2, selectionBox.x2)) / 2
+		const y = (Math.max(bounds.y, selectionBox.y) + Math.min(bounds.y2, selectionBox.y2)) / 2
+		this.selectionAnchorOffset = new SVG.Point(x, y).sub(this.currentlySelectedComponents[0].position)
 	}
 
 	private previewSelection() {
@@ -274,6 +278,8 @@ export class SelectionController {
 	public deactivateSelection() {
 		this.escapeMoveMode()
 		this.currentlySelectedComponents = []
+		this.currentlyDragging = false
+		this.selectionAnchorOffset = undefined
 		this.selectionEnabled = false
 		this.selectionRectangle.attr("width", 0)
 		this.selectionRectangle.attr("height", 0)
@@ -292,7 +298,7 @@ export class SelectionController {
 		}
 	}
 
-	public selectComponents(components: CircuitComponent[], mode: SelectionMode) {
+	public selectComponents(components: CircuitComponent[], mode: SelectionMode, anchor?: SVG.Point) {
 		if (mode == SelectionMode.RESET) {
 			for (const component of MainController.instance.circuitComponents) {
 				component.isSelected = false
@@ -322,6 +328,8 @@ export class SelectionController {
 		this.currentlySelectedComponents.push(
 			...MainController.instance.circuitComponents.filter((comp) => comp.isSelected)
 		)
+		this.selectionAnchorOffset =
+			anchor && this.hasSelection() ? anchor.sub(this.currentlySelectedComponents[0].position) : undefined
 		this.viewSelection()
 
 		PropertyController.instance.update()
@@ -333,6 +341,7 @@ export class SelectionController {
 
 	public forget(component: CircuitComponent) {
 		if (component === this.referenceComponent) this.referenceComponent = null
+		if (component.isSelected) this.selectionAnchorOffset = undefined
 		this.currentlySelectedComponents = this.currentlySelectedComponents.filter((item) => item !== component)
 	}
 
@@ -373,79 +382,51 @@ export class SelectionController {
 		return bbox
 	}
 
-	/**
-	 *
-	 * @param {Number} angleDeg rotation in degrees (only 90 degree multiples, also negative)
-	 */
-	public rotateSelection(angleDeg: number) {
-		//get overall center
-		if (!this.hasSelection()) {
-			return
-		}
-
-		let overallBBox = this.getOverallBoundingBox()
-		const overallCenter =
-			this.currentlySelectedComponents.length === 1 ?
-				this.currentlySelectedComponents[0].position.clone()
-			:	new SVG.Point(overallBBox.cx, overallBBox.cy)
-		if (this.inMoveMode) this.undoMoveTransforms.unshift((component) => component.rotate(-angleDeg))
+	/** During placement, transform around the point in the selection held by the pointer. */
+	private transformCenter() {
 		const first = this.currentlySelectedComponents[0]
-		const before = first.position.clone()
+		if (this.inMoveMode) return first.position.sub(this.pointerOffset)
+		if (this.currentlySelectedComponents.length === 1) return first.position.clone()
+		const box = this.getOverallBoundingBox()
+		return new SVG.Point(box.cx, box.cy)
+	}
 
-		//rotate all components/lines individually around their center
-		//get individual center and rotate that around overall center
-		//move individual components/lines to new rotated center
+	private afterTransform(center: SVG.Point) {
+		this.selectionAnchorOffset = undefined
+		if (this.inMoveMode) {
+			const first = this.currentlySelectedComponents[0]
+			this.pointerOffset = first.position.sub(center)
+			this.selectionAnchorOffset = center.sub(first.position)
+			SnapController.instance.updateSnapPoints(first, false)
+			this.refreshMovePreview()
+		}
+		// Left/Lower and Right/Upper wire controls can switch ends.
+		if (this.currentlySelectedComponents.length > 1) PropertyController.instance.update()
+	}
 
+	public rotateSelection(angleDeg: number) {
+		if (!this.hasSelection()) return
+		const center = this.transformCenter()
+		if (this.inMoveMode) this.undoMoveTransforms.unshift((component) => component.rotate(-angleDeg))
 		for (const component of this.currentlySelectedComponents) {
+			const move = component.position.rotate(angleDeg, center, false)
 			component.rotate(angleDeg)
-			let move = component.position.rotate(angleDeg, overallCenter, false)
 			component.moveTo(move)
 			component.recalculateSnappingPoints()
 		}
-		if (this.inMoveMode) {
-			this.pointerOffset = this.pointerOffset.add(first.position.sub(before))
-			SnapController.instance.updateSnapPoints(first, false)
-		}
-		this.refreshMultiForm()
+		this.afterTransform(center)
 	}
 
-	/**
-	 * The multiple-selection form copies each wire's arrow checkboxes by the end they label (Left/Lower
-	 * or Right/Upper). Rotating or flipping can change which end that is, so build the form again.
-	 */
-	private refreshMultiForm() {
-		if (this.currentlySelectedComponents.length > 1) {
-			PropertyController.instance.update()
-		}
-	}
-
-	/**
-	 *
-	 * @param {boolean} horizontal if flipping horizontally or vertically
-	 */
 	public flipSelection(horizontal: boolean) {
-		//get overall center
-
-		if (!this.hasSelection()) {
-			return
-		}
-
-		let overallBBox = this.getOverallBoundingBox()
-		let overallCenter = new SVG.Point(overallBBox.cx, overallBBox.cy)
+		if (!this.hasSelection()) return
+		const center = this.transformCenter()
 		if (this.inMoveMode) this.undoMoveTransforms.unshift((component) => component.flip(horizontal))
-		let flipX = horizontal ? 0 : -2
-		let flipY = horizontal ? -2 : 0
-
-		//flip all components/lines individually at their center
-		//get individual center and flip that at overall center
-		//move individual components/lines to new flipped center
-
 		for (const component of this.currentlySelectedComponents) {
-			let diffToCenter = component.position.sub(overallCenter)
+			const delta = component.position.sub(center)
 			component.flip(horizontal)
-			component.moveRel(new SVG.Point(diffToCenter.x * flipX, diffToCenter.y * flipY))
+			component.moveRel(new SVG.Point(horizontal ? 0 : -2 * delta.x, horizontal ? -2 * delta.y : 0))
 		}
-		this.refreshMultiForm()
+		this.afterTransform(center)
 	}
 
 	/**
@@ -468,10 +449,56 @@ export class SelectionController {
 		this.moveSelectionRel(position.sub(overallCenter))
 	}
 
-	/** Preserve the point under the cursor when a move or copy starts on a selected object. */
-	public grabOffset() {
-		if (this.currentlySelectedComponents.some((component) => component.visualization.node.matches(":hover"))) {
-			return this.currentlySelectedComponents[0].position.sub(CanvasController.instance.lastCanvasPoint)
+	/** Keep a marquee anchor relative to its first member so it translates with the selection. */
+	public selectionAnchor() {
+		const first = this.currentlySelectedComponents[0]
+		return this.selectionAnchorOffset ? first.position.add(this.selectionAnchorOffset) : this.transformCenter()
+	}
+
+	/** Hover shortcuts preserve the exact grab point on a single object. */
+	public grabPoint() {
+		if (
+			this.currentlySelectedComponents.length === 1 &&
+			this.componentUnderPointer() === this.currentlySelectedComponents[0]
+		) {
+			return CanvasController.instance.pointerPosition()
+		}
+	}
+
+	/** Undoing a rotation can lay text out against different neighbors. Restore the original placement exactly. */
+	private rememberMove() {
+		const anchor = this.selectionAnchorOffset
+		const originals = this.currentlySelectedComponents.map((component) => ({
+			component,
+			position: component.position.clone(),
+		}))
+		const text = MainController.instance.circuitComponents
+			.filter(
+				(box): box is AnnotationText =>
+					box instanceof AnnotationText && (box.isSelected || box.annotationOwner.isSelected)
+			)
+			.map((box) => ({
+				box,
+				position: box.position.clone(),
+				automatic: box.automatic,
+				chosen: box.alignmentChosen,
+				align: box.textPlacement().align,
+			}))
+		return () => {
+			for (const { component, position } of originals) {
+				for (const restore of this.undoMoveTransforms) restore(component)
+				component.moveTo(position)
+				component.recalculateSnappingPoints()
+			}
+			for (const { box, position, automatic, chosen, align } of text) {
+				box.followTo(position)
+				box.setHorizontalTextAlign(align)
+				box.alignmentChosen = chosen
+				box.automatic = automatic
+				box.update()
+			}
+			this.selectionAnchorOffset = anchor
+			this.viewSelection()
 		}
 	}
 
@@ -482,25 +509,8 @@ export class SelectionController {
 		if (MainController.instance.mode == Modes.COMPONENT) {
 			MainController.instance.switchMode(Modes.DRAG_PAN)
 		}
-		this.inMoveMode = true
 		this.undoMoveTransforms = []
-		const originals = this.currentlySelectedComponents.map((component) => ({
-			component,
-			position: component.position.clone(),
-			automatic: component instanceof AnnotationText && component.automatic,
-		}))
-		this.moveModeOptions = {
-			cancel: () => {
-				for (const { component, position, automatic } of originals) {
-					for (const restore of this.undoMoveTransforms) restore(component)
-					component.moveTo(position)
-					if (component instanceof AnnotationText) component.automatic = automatic
-					component.recalculateSnappingPoints()
-				}
-				this.viewSelection()
-			},
-			...options,
-		}
+		this.moveModeOptions = { ...options, cancel: options.cancel ?? this.rememberMove() }
 		this.currentlyDragging = false
 		this.selectionRectangle.size(0, 0)
 		for (const component of this.currentlySelectedComponents) {
@@ -512,19 +522,13 @@ export class SelectionController {
 		canvas.on("touchmove", this.moveModeMove)
 		SnapController.instance.updateSnapPoints(this.currentlySelectedComponents[0], false)
 		const first = this.currentlySelectedComponents[0]
-		const pointer = CanvasController.instance
-		if (pointer.lastClientX != null && pointer.lastClientY != null) {
-			pointer.lastCanvasPoint = CanvasController.eventToPoint(
-				{ clientX: pointer.lastClientX, clientY: pointer.lastClientY } as MouseEvent,
-				false
-			)
-		}
-		const pt = pointer.lastCanvasPoint
-		const box = this.getOverallBoundingBox()
-		const anchor = originals.length === 1 ? first.position : new SVG.Point(box.cx, box.cy)
-		const grab = options.cancel ? options.grabOffset : this.grabOffset()
-		this.pointerOffset = grab ?? first.position.sub(anchor)
-		if (!grab || options.cancel) this.snapAndMoveSelectionTo(pt, true)
+		const grab = options.anchor ? undefined : this.grabPoint()
+		const anchor = options.anchor ?? grab ?? this.selectionAnchor()
+		this.pointerOffset = first.position.sub(anchor)
+		this.inMoveMode = true
+		this.snapMoving = true
+		if (options.anchor) this.selectionAnchorOffset = anchor.sub(first.position)
+		if (!grab) this.refreshMovePreview()
 	}
 
 	public stopMoveMode(trackState = true) {
@@ -554,13 +558,20 @@ export class SelectionController {
 		cancel?.()
 	}
 
+	/** A trackpad can pan the drawing under a stationary pointer. */
+	public refreshMovePreview() {
+		if (!this.inMoveMode) return
+		this.snapAndMoveSelectionTo(CanvasController.instance.pointerPosition(), this.snapMoving)
+		SnapController.instance.recalculateAdditionalSnapPoints()
+	}
+
 	private moveModeMove(evt: MouseEvent | TouchEvent) {
 		if (!this.inMoveMode) {
 			return
 		}
-		const shiftKey = evt instanceof MouseEvent && evt.shiftKey
-		this.snapAndMoveSelectionTo(CanvasController.eventToPoint(evt, false), !shiftKey)
-		SnapController.instance.showSnapPoints(!shiftKey)
+		this.snapMoving = !evt.shiftKey
+		this.snapAndMoveSelectionTo(CanvasController.eventToPoint(evt, false), this.snapMoving)
+		SnapController.instance.showSnapPoints(this.snapMoving)
 		SnapController.instance.recalculateAdditionalSnapPoints()
 	}
 
@@ -575,6 +586,7 @@ export class SelectionController {
 		if (evt instanceof MouseEvent && evt.button !== 0) {
 			return
 		}
+		this.snapAndMoveSelectionTo(CanvasController.eventToPoint(evt, false), !evt.shiftKey)
 		const repeat = this.moveModeOptions.repeat
 		this.stopMoveMode(true)
 		repeat?.()
@@ -623,6 +635,7 @@ export class SelectionController {
 	}
 
 	public alignSelection(mode: AlignmentMode, horizontal: boolean) {
+		this.selectionAnchorOffset = undefined
 		let selectionBBox = this.getOverallBoundingBox()
 		let selectionCenter = new SVG.Point(selectionBBox.cx, selectionBBox.cy)
 		let halfSelectionSize = new SVG.Point(selectionBBox.w / 2, selectionBBox.h / 2)
@@ -638,7 +651,6 @@ export class SelectionController {
 			referencePosition = selectionCenter.add(halfSelectionSize.mul(direction).mul(mode))
 		}
 		for (const element of this.currentlySelectedComponents) {
-			if (element instanceof AnnotationText) element.alignGlyphsTo(horizontal, mode)
 			let elementBBox = element.bbox
 			let elementHalfSize = new SVG.Point(elementBBox.w / 2, elementBBox.h / 2)
 			let elementReferencePoint = new SVG.Point(elementBBox.cx, elementBBox.cy).add(
@@ -646,11 +658,13 @@ export class SelectionController {
 			)
 			let delta = referencePosition.sub(elementReferencePoint).mul(direction)
 			element.moveRel(delta)
+			if (element instanceof AnnotationText) element.alignGlyphsTo(horizontal, mode)
 		}
 		Undo.addState(true)
 	}
 
 	public distributeSelection(mode: DistributionMode, horizontal: boolean) {
+		this.selectionAnchorOffset = undefined
 		if (this.currentlySelectedComponents.length < 2) {
 			return
 		}

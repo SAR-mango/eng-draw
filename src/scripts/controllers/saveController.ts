@@ -1,6 +1,8 @@
 import { Modal } from "bootstrap"
 import {
 	type AnnotationMode,
+	CanvasController,
+	SnapCursorController,
 	SelectionController,
 	Undo,
 	ExportController,
@@ -141,8 +143,7 @@ export class SaveController {
 							// normalize the colors of older dark-mode drawing files for the light canvas
 							invertMonochromeColorsInJson(drawing)
 						}
-						MainController.instance.designName.updateValue(designName, true, true)
-						this.loadFromJSON(drawing as SaveFileFormat, true)
+						if (!this.loadFromJSON(drawing as SaveFileFormat, true, designName)) return
 						this.loadModal.hide()
 						return
 					}
@@ -151,7 +152,7 @@ export class SaveController {
 						this.loadMessage.textContent = "This file is not an eng-draw drawing."
 						return
 					}
-					if (!("version" in input)) {
+					if (Array.isArray(input)) {
 						alert(
 							"This file uses the save format of CircuiTikZ Designer 0.6 or older. Save the drawing again (an .svg file) " +
 								"to keep it in the current format (save data version " +
@@ -161,7 +162,7 @@ export class SaveController {
 								"); files in the older format may stop loading."
 						)
 					}
-					this.loadFromJSON(input, true)
+					if (!this.loadFromJSON(input, true)) return
 					this.loadModal.hide()
 				}
 				reader.onerror = (evt) => {
@@ -187,45 +188,60 @@ export class SaveController {
 		})
 	}
 
-	/** Replace the drawing with the components of `saveFile`; the existing components are removed first. */
-	loadFromJSON(saveFile: SaveFileFormat, selectComponents = false) {
-		MainController.instance.cancelPreview()
-		MainController.instance.annotationMode = saveFile.annotationMode
-		SelectionController.instance.selectAll()
-		SelectionController.instance.removeSelection()
-
-		let components = []
-
-		if (!("version" in saveFile)) {
-			// old file format
-			this.currentlyLoadedSaveVersion = ""
-			//@ts-ignore
-			for (const component of saveFile) {
-				let c = SaveController.fromJson(component)
-				if (c) {
-					components.push(c)
-				}
+	/** Build the replacement on the live SVG for measurements. Keep the original intact until every part loads. */
+	loadFromJSON(
+		saveFile: SaveFileFormat | ComponentSaveObject[],
+		selectComponents = false,
+		designName?: string
+	): boolean {
+		const main = MainController.instance
+		const previous = main.circuitComponents
+		const previousMode = main.annotationMode
+		const environment = EnvironmentVariableController.instance
+		const previousSettings = environment.toJson()
+		const cursorVisible = SnapCursorController.instance.visible
+		const canvas = CanvasController.instance.canvas.node
+		const existing = new Set(canvas.children)
+		const staged: CircuitComponent[] = []
+		const roots: CircuitComponent[] = []
+		// Component constructors register their own elements, including annotations and group members.
+		main.circuitComponents = staged
+		try {
+			const legacy = Array.isArray(saveFile)
+			const records = legacy ? saveFile : saveFile.components
+			if (!Array.isArray(records)) throw new LoadError("This file has no drawing component list.")
+			this.currentlyLoadedSaveVersion = legacy ? "" : saveFile.version
+			main.annotationMode = legacy ? undefined : saveFile.annotationMode
+			if (!legacy) environment.fromJson(saveFile.tikzSettings)
+			for (const record of records) {
+				const part = SaveController.fromJson(record)
+				if (!part) throw new LoadError("The drawing contains an unsupported or incomplete component.")
+				roots.push(part)
 			}
-		} else {
-			this.currentlyLoadedSaveVersion = saveFile.version
-
-			EnvironmentVariableController.instance.fromJson(saveFile.tikzSettings)
-
-			for (const component of saveFile.components) {
-				let c = SaveController.fromJson(component)
-				if (c) {
-					components.push(c)
-				}
-			}
+		} catch (error) {
+			// A constructor may have failed before its remove() method is safe to call.
+			for (const node of Array.from(canvas.children)) if (!existing.has(node)) node.remove()
+			main.annotationMode = previousMode
+			environment.fromJson(previousSettings)
+			SnapCursorController.instance.visible = cursorVisible
+			const message =
+				error instanceof LoadError ? error.message : "The drawing contains invalid or unsupported data."
+			this.loadMessage.textContent = message + " Your current drawing is unchanged."
+			return false
+		} finally {
+			main.circuitComponents = previous
+			this.currentlyLoadedSaveVersion = currentSaveVersion
 		}
 
-		if (selectComponents) {
-			SelectionController.instance.deactivateSelection()
-			SelectionController.instance.activateSelection()
-			SelectionController.instance.selectComponents(components, SelectionMode.RESET)
-		}
+		main.cancelPreview()
+		while (previous.length) main.removeComponent(previous[0])
+		main.circuitComponents = staged
+		if (designName != null) main.designName.updateValue(designName, true)
+		const selection = SelectionController.instance
+		selection.activateSelection()
+		selection.selectComponents(selectComponents ? roots : [], SelectionMode.RESET)
 		Undo.addState()
-		this.currentlyLoadedSaveVersion = currentSaveVersion
+		return true
 	}
 
 	static fromJson(saveJson: ComponentSaveObject): CircuitComponent {

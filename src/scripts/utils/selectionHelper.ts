@@ -288,7 +288,7 @@ export function rectRectIntersection(rect1: SVG.Box, rect2: SVG.Box, rotationDeg
 	]
 	const points = boxPoints.map((point) => new SVG.Point(point[0], point[1]).rotate(rotationDeg1, rect1Center))
 
-	for (let index = 0; index < points.length - 1; index++) {
+	for (let index = 0; index < points.length; index++) {
 		const A = points[index]
 		const B = points[(index + 1) % points.length]
 
@@ -304,6 +304,7 @@ export function rectRectIntersection(rect1: SVG.Box, rect2: SVG.Box, rotationDeg
 			return true
 		}
 	}
+	return false
 }
 
 export function pointInsideRect(point: SVG.Point | [number, number], rect: SVG.Box): boolean {

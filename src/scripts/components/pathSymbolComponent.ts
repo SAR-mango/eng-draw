@@ -36,6 +36,7 @@ import {
 	EnvironmentVariableController,
 	familyChoiceForTikz,
 	familyForTikz,
+	pickerDisplayName,
 	FamilyChoice,
 	tlineBarrelPath,
 	tlineBodyLength,
@@ -227,7 +228,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			}
 		}
 
-		this.displayName = familyForTikz(symbol.tikzName)?.label ?? symbol.displayName
+		this.displayName = pickerDisplayName(symbol)
 		const placedScale = symbol.placementScale
 		this.scaleState = new SVG.Point(placedScale, placedScale)
 		this.componentVisualization = this.buildSymbolDrawing()
@@ -386,10 +387,13 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	private applyFamilySymbol(tikzName: string) {
 		if (this.referenceSymbol.tikzName === tikzName) return
-		const next = MainController.instance.drawingSymbol(tikzName, this.referenceSymbol.version)
+		// When the user changes a passive to variable, use the latest arrow. Unversioned
+		// artwork retains its native scale and pins.
+		const variable = tikzName.startsWith("variable ") && this.referenceSymbol.version > 1
+		const next = MainController.instance.drawingSymbol(tikzName, variable ? 3 : this.referenceSymbol.version)
 		if (!next) return
 		this.referenceSymbol = next
-		this.displayName = familyForTikz(tikzName)?.label ?? next.displayName
+		this.displayName = pickerDisplayName(next)
 		const previous = this.componentVisualization
 		this.componentVisualization = this.buildSymbolDrawing()
 		this.visualization.add(this.componentVisualization)
@@ -615,7 +619,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	public getSnappingInfo(): SnappingInfo {
 		if (this.finishedPlacing) {
 			return {
-				trackedSnappingPoints: this.snappingPoints.slice(0, 2),
+				trackedSnappingPoints:
+					this.referenceSymbol.tikzName === "american potentiometer" ?
+						this.snappingPoints
+					:	this.snappingPoints.slice(0, 2),
 				additionalSnappingPoints: [],
 			}
 		} else {
@@ -876,7 +883,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let data = super.toJson() as PathSymbolSaveObject
 		data.type = PathSymbolComponent.jsonID
 		data.id = this.referenceSymbol.tikzName
-		if (this.referenceSymbol.version === 2) data.symbolVersion = 2
+		if (this.referenceSymbol.version > 1) data.symbolVersion = this.referenceSymbol.version
 
 		if (this.componentVariant.options.length > 0) {
 			data.options = this.componentVariant.options.map((option) => option.displayName ?? option.name)

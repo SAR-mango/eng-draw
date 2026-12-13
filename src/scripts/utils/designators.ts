@@ -1,8 +1,10 @@
-/**
- * Reference prefix for the parts annotation numbers.
- * Null for everything else: gates, the digital buffer, flip-flops, grounds, and so on.
- * R L C, D for diodes, Q for MOS and BJT, Z impedance, U for the op amp and the analog buffer, V and I for sources.
- */
+/** Circuit references. Keep the choice of mathematical notation separate from numbering. */
+const quantityPrefixes = new Set(["R", "C", "L", "Z", "I", "V"])
+
+export function referenceText(prefix: string, index: number) {
+	return quantityPrefixes.has(prefix) ? "$" + prefix + "_{" + index + "}$" : prefix + index
+}
+
 export function annotationPrefix(tikzName: string): string | null {
 	const name = tikzName.toLowerCase()
 	if (name === "current arrow") return null
@@ -12,9 +14,12 @@ export function annotationPrefix(tikzName: string): string | null {
 	if (name.includes("inductor")) return "L"
 	if (name.includes("diode")) return "D"
 	if (/nmos|pmos|nfet|pfet|mosfet|(^|[^a-z])mos([^a-z]|$)|npn|pnp|bjt|transistor/.test(name)) return "Q"
+	if (name.includes("switch") || name.includes("spdt") || name === "spst") return "S"
+	if (name.includes("battery")) return "B"
+	if (/^(ieeestd .* port|flipflop.*|latch.*)$/.test(name)) return "U"
 	if (name === "buffer" || name === "op amp") return "U"
 	if (name.includes("current")) return "I"
-	if (name.includes("voltage") || name.includes("battery")) return "V"
+	if (name.includes("voltage")) return "V"
 	return null
 }
 

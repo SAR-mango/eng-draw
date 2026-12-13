@@ -5,13 +5,14 @@ type CatalogSymbol = { tikzName: string; displayName: string; groupName: string;
 
 const transistorNames = new Set(["npn", "pnp", "nmos", "pmos"])
 const diodeNames = new Set(["empty diode"])
-const passiveNames = new Set(["american resistor", "american inductor", "capacitor"])
+const passiveNames = new Set(["american resistor", "american potentiometer", "american inductor", "capacitor"])
 const switchNames = new Set(["normal open switch", "spdt"])
 const rfNames = new Set(["bareantenna", "tline", "tlinestub"])
-const rfDisplayNames: Record<string, string> = {
-	generic: "Impedance",
-	tline: "Transmission Line",
-	tlinestub: "Stub",
+const displayNames: Record<string, string> = {
+	"american potentiometer": "Potentiometer",
+	"generic": "Impedance",
+	"tline": "Transmission Line",
+	"tlinestub": "Stub",
 }
 const digitalNames = new Set([
 	"ieeestd and port",
@@ -62,6 +63,7 @@ export type PickerGroupName = (typeof pickerGroupOrder)[number]
 
 const tikzOrder = [
 	"american resistor",
+	"american potentiometer",
 	"american inductor",
 	"capacitor",
 	"npn",
@@ -132,7 +134,7 @@ export function pickerDisplayName(symbol: CatalogSymbol): string {
 	return (
 		familyForTikz(symbol.tikzName)?.label ??
 		digitalDisplayNames[symbol.tikzName] ??
-		rfDisplayNames[symbol.tikzName] ??
+		displayNames[symbol.tikzName] ??
 		symbol.displayName
 	)
 }

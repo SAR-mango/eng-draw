@@ -78,6 +78,9 @@ export class TextAreaProperty extends EditableProperty<string> {
 				property.updateValue(ev.value, true, true)
 			}
 		})
+		result.onCommit = (text) => {
+			for (const property of properties) property.onCommit?.(text)
+		}
 		return result
 	}
 }

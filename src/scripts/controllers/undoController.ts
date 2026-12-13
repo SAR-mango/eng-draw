@@ -11,12 +11,14 @@ import {
 	EnvironmentVariableController,
 } from "../internal"
 
+type HistoryState = SaveFileFormat & { designName: string }
+
 /**
  * Class handling undo and redo via save states
  * @class
  */
 export class Undo {
-	private static states: SaveFileFormat[] = []
+	private static states: HistoryState[] = []
 
 	private static currentIndex = -1
 
@@ -33,47 +35,32 @@ export class Undo {
 		}
 	}
 
-	//TODO discuss if selections should be remembered or not???
+	// Save the selection for restoration, but changing selection alone is not a drawing edit.
+	private static drawingKey(state: SaveFileFormat) {
+		return JSON.stringify(state, (key, value) => (key === "selected" ? undefined : value))
+	}
+
 	public static addState(renumber = false) {
 		const preview = ComponentPlacer.instance.component
 		if (SelectionController.instance.isInMoveMode() || (preview && !preview.isPlaced)) return
 		pruneWireJunctions()
 		// Numbers update only after a whole part is added, removed, or moved. Positions stay as they were.
 		if (renumber) refreshAnnotations()
-		let currentState = Undo.captureState()
+		const currentState = Undo.captureState()
+		const previous = Undo.getCurrentState()
+		if (previous && Undo.drawingKey(previous) === Undo.drawingKey(currentState)) return
 
-		let shouldAddState = true
-		if (Undo.states.length > 0) {
-			let compareState = Undo.states.at(Undo.currentIndex)
-			if (JSON.stringify(compareState) == JSON.stringify(currentState)) {
-				// This and the last state are identical -> no new state
-				// sometimes needed for more complicated scenarios
-				shouldAddState = false
-			}
-		}
-
-		// push state on stack
-		if (shouldAddState) {
-			Undo.states = Undo.states.slice(0, Undo.currentIndex + 1)
-			Undo.states.push(currentState)
-			Undo.currentIndex = Undo.states.length - 1
-			Undo.notifyChange()
-		}
+		Undo.states.length = Undo.currentIndex + 1
+		Undo.states.push(currentState)
+		Undo.currentIndex++
+		Undo.notifyChange()
 	}
 
 	public static getCurrentState() {
 		return Undo.states[Undo.currentIndex]
 	}
 
-	/** Replace the current snapshot with the drawing as it is now, without adding a step. */
-	public static syncCurrentState() {
-		if (Undo.currentIndex < 0 || Undo.currentIndex >= Undo.states.length) {
-			return
-		}
-		Undo.states[Undo.currentIndex] = Undo.captureState()
-	}
-
-	private static captureState(): SaveFileFormat {
+	private static captureState(): HistoryState {
 		let components = []
 		for (const component of MainController.instance.circuitComponents) {
 			if (component.annotationHost) continue
@@ -83,6 +70,7 @@ export class Undo {
 		}
 		return {
 			version: currentSaveVersion,
+			designName: MainController.instance.designName.value,
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
 			components: structuredClone(components),
 			annotationMode: MainController.instance.annotationMode,
@@ -90,47 +78,31 @@ export class Undo {
 	}
 
 	public static undo() {
-		MainController.instance.cancelPreview()
-		Undo.currentIndex -= 1
-		if (Undo.currentIndex < 0) {
-			Undo.currentIndex = 0
-			return
-		}
-		Undo.loadState()
-		Undo.notifyChange()
+		Undo.restore(-1)
 	}
 
 	public static redo() {
-		MainController.instance.cancelPreview()
-		Undo.currentIndex += 1
-		if (Undo.currentIndex >= Undo.states.length) {
-			Undo.currentIndex = Undo.states.length - 1
-			return
-		}
-		Undo.loadState()
-		Undo.notifyChange()
+		Undo.restore(1)
 	}
 
-	private static loadState() {
-		// remove all components
-		while (MainController.instance.circuitComponents.length > 0) {
-			MainController.instance.removeComponent(MainController.instance.circuitComponents[0])
+	private static restore(delta: -1 | 1) {
+		MainController.instance.cancelPreview()
+		const index = Undo.currentIndex + delta
+		const target = Undo.states[index]
+		if (!target) return
+		Undo.currentIndex = index
+		const main = MainController.instance
+		while (main.circuitComponents.length) main.removeComponent(main.circuitComponents[0])
+
+		main.annotationMode = target.annotationMode
+		main.designName.updateValue(target.designName, true)
+		EnvironmentVariableController.instance.fromJson(target.tikzSettings)
+		const selected = []
+		for (const record of structuredClone(target.components)) {
+			const component = SaveController.fromJson(record)
+			if (record.selected && component) selected.push(component)
 		}
-
-		// load state
-		MainController.instance.annotationMode = Undo.states[Undo.currentIndex].annotationMode
-		let state = structuredClone(Undo.states[Undo.currentIndex].components)
-
-		EnvironmentVariableController.instance.fromJson(Undo.states[Undo.currentIndex].tikzSettings)
-		let components = []
-
-		for (const component of state) {
-			let initalializedComponenent = SaveController.fromJson(component)
-			if (component.selected && initalializedComponenent) {
-				components.push(initalializedComponenent)
-			}
-		}
-
-		SelectionController.instance.selectComponents(components, SelectionMode.RESET)
+		SelectionController.instance.selectComponents(selected, SelectionMode.RESET)
+		Undo.notifyChange()
 	}
 }

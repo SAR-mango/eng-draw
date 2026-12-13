@@ -1,5 +1,5 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { symbolDesign, hasCompactPins } from "../utils/symbolDesign"
+import { symbolDesign, hasThirdDesign } from "../utils/symbolDesign"
 import { gridStep } from "../utils/rfGeometry"
 import { ensureInPx } from "../utils/impSVGNumber"
 import { libraryStrokePx, librarySymbolScale } from "../utils/libraryScale"
@@ -81,7 +81,7 @@ export class ComponentSymbol extends SVG.Symbol {
 	public static fromLibrary(metadata: Element): ComponentSymbol {
 		const original = new ComponentSymbol(metadata)
 		const second = this.withDesign(metadata, original)
-		return hasCompactPins(original.tikzName) ? this.withDesign(metadata, second) : second
+		return hasThirdDesign(original.tikzName) ? this.withDesign(metadata, second) : second
 	}
 
 	private static withDesign(metadata: Element, previous: ComponentSymbol): ComponentSymbol {
@@ -170,7 +170,10 @@ export class ComponentSymbol extends SVG.Symbol {
 		// Transistors in the menu are wire groups. Their old SVG variants are only used by legacy drawings.
 		const scale = this.placementScale
 		const menuArtwork =
-			this.groupName !== "Transistors" && scale !== 1 && (symbolInPicker(this) || familyForTikz(this.tikzName))
+			this.groupName !== "Transistors" &&
+			this.tikzName !== "american potentiometer" &&
+			scale !== 1 &&
+			(symbolInPicker(this) || familyForTikz(this.tikzName))
 		for (const variant of variants) {
 			// get options
 			var symbolOptions = this.getOptionsFromOptionNames(

@@ -28,11 +28,12 @@ test("one-step power symbols have the same connection point and a 100/50/10 eart
 		near(bar[0], -0.5)
 		near(bar[2], name === "vcc" ? 0 : 0.5)
 	}
-	const [bottom, bars] = paths("tlground")
+	const [stem, bars] = paths("tlground")
+	assert.equal(stem.length, 3)
 	near(bars[2] - bars[0], 1)
 	near(bars[5] - bars[3], 0.5)
-	near(bottom[5] - bottom[3], 0.1)
-	near(bottom[4] - bars[4], 0.25)
+	near(bars[8] - bars[6], 0.1)
+	near(bars[7] - bars[4], 0.25)
 })
 
 test("passive bodies, switches and amplifiers use stable variant anchors", () => {
@@ -148,4 +149,33 @@ test("stroke weights are in paper units, independent of the snap grid", () => {
 		assert.doesNotMatch(svg, /NaN|undefined|Infinity/)
 	}
 	assert.equal(symbolDesign("european resistor"), undefined)
+})
+
+test("Only the potentiometer has a wiper terminal on new passive symbols", () => {
+	const pins = symbolDesign("american resistor")!.pins
+	assert.deepEqual(symbolDesign("american potentiometer")!.pins, [...pins, ["wiper", 0, -2]])
+	for (const name of ["variable american resistor", "variable american inductor", "variable capacitor"]) {
+		assert.equal(symbolDesign(name)!.pins.length, 2)
+		assert.equal(symbolDesign(name, false, 2)!.pins.length, 3)
+		assert.ok(
+			paths(name)
+				.slice(-2)
+				.flat()
+				.every((n) => Math.abs(n) < 1)
+		)
+	}
+})
+
+test("Tall flip-flops keep each pin aligned with its row and retain old geometry on reload", () => {
+	for (const kind of ["SR", "D", "JK"]) {
+		const name = "flipflop " + kind
+		const [box] = paths(name)
+		assert.ok(box[3] - box[1] > box[2] - box[0])
+		const old = symbolDesign(name, false, 2)!.pins
+		assert.deepEqual(
+			symbolDesign(name)!.pins,
+			old.map(([pin, x, y]) => [pin, x, y * 1.5])
+		)
+		assert.deepEqual(symbolDesign(name, true)!.pins, symbolDesign(name)!.pins)
+	}
 })

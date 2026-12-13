@@ -1,3 +1,4 @@
+import { addWireJunctions } from "../components/wireJunctions"
 import {
 	AlignmentMode,
 	ButtonGridProperty,
@@ -85,10 +86,15 @@ export class PropertyController {
 
 	private constructor() {
 		const autoJunctions = document.getElementById("autoJunctions") as HTMLInputElement
-		autoJunctions.checked = localStorage.getItem("eng-draw-auto-junctions") !== "off"
+		autoJunctions.checked = localStorage.getItem("eng-draw-auto-junctions") === "on"
 		autoJunctions.addEventListener("change", () => {
 			localStorage.setItem("eng-draw-auto-junctions", autoJunctions.checked ? "on" : "off")
 			autoJunctions.blur()
+			if (autoJunctions.checked) {
+				MainController.instance.cancelPreview()
+				addWireJunctions()
+				Undo.addState(true)
+			}
 		})
 		this.propertiesTitle = document.getElementById("propertiesTitle") as HTMLElement
 		this.viewProperties = document.getElementById("view-properties") as HTMLDivElement
@@ -154,7 +160,83 @@ export class PropertyController {
 		this.propertiesEntries.classList.remove("d-none")
 		this.propertiesTitle.innerText = "Selection"
 
-		let rows: HTMLElement[] = []
+		const rows: HTMLElement[] = []
+
+		const groups = components.filter((component) => component instanceof GroupComponent) as GroupComponent[]
+		const groupingLabels: [string, string][] = [["Group", ""]]
+		const groupingCallbacks: ((ev: Event) => void)[] = [
+			(ev) => GroupComponent.group(SelectionController.instance.currentlySelectedComponents),
+		]
+		if (groups.length > 0) {
+			groupingLabels.push(["Ungroup", ""])
+			groupingCallbacks.push((ev) => GroupComponent.ungroupAll(groups))
+		}
+		const grouping = new ButtonGridProperty(groups.length > 0 ? 2 : 1, groupingLabels, groupingCallbacks)
+		if (components.filter((c) => !c.annotationHost).length >= 2) rows.push(grouping.buildHTML())
+
+		rows.push(new SectionHeaderProperty("Align").buildHTML())
+		const selection = SelectionController.instance
+		const align = (horizontal: boolean, mode: AlignmentMode) => () => selection.alignSelection(mode, horizontal)
+		rows.push(
+			new ButtonGridProperty(
+				6,
+				[
+					["", "align_horizontal_left"],
+					["", "align_horizontal_center"],
+					["", "align_horizontal_right"],
+					["", "align_vertical_top"],
+					["", "align_vertical_center"],
+					["", "align_vertical_bottom"],
+				],
+				[
+					align(true, AlignmentMode.START),
+					align(true, AlignmentMode.CENTER),
+					align(true, AlignmentMode.END),
+					align(false, AlignmentMode.START),
+					align(false, AlignmentMode.CENTER),
+					align(false, AlignmentMode.END),
+				],
+				false,
+				[
+					"Align left",
+					"Align centers horizontally",
+					"Align right",
+					"Align top",
+					"Align centers vertically",
+					"Align bottom",
+				]
+			)
+				.compact()
+				.buildHTML()
+		)
+		if (components.length >= 3) {
+			rows.push(new SectionHeaderProperty("Distribute").buildHTML())
+			rows.push(
+				new ButtonGridProperty(
+					2,
+					[
+						["Centers", "horizontal_distribute"],
+						["Centers", "vertical_distribute"],
+						["Gaps", "align_justify_space_even"],
+						["Gaps", "align_space_even"],
+					],
+					[
+						() => selection.distributeSelection(DistributionMode.CENTER, true),
+						() => selection.distributeSelection(DistributionMode.CENTER, false),
+						() => selection.distributeSelection(DistributionMode.SPACE, true),
+						() => selection.distributeSelection(DistributionMode.SPACE, false),
+					],
+					false,
+					[
+						"Distribute centers horizontally",
+						"Distribute centers vertically",
+						"Equal horizontal gaps",
+						"Equal vertical gaps",
+					]
+				).buildHTML()
+			)
+		}
+		rows.push(new SectionHeaderProperty("Rotate and flip").buildHTML())
 		let positioning = new ButtonGridProperty(
 			2,
 			[
@@ -168,27 +250,27 @@ export class PropertyController {
 			[
 				(ev) => {
 					SelectionController.instance.rotateSelection(-90)
-					Undo.addState()
+					Undo.addState(true)
 				},
 				(ev) => {
 					SelectionController.instance.rotateSelection(90)
-					Undo.addState()
+					Undo.addState(true)
 				},
 				(ev) => {
 					SelectionController.instance.rotateSelection(-45)
-					Undo.addState()
+					Undo.addState(true)
 				},
 				(ev) => {
 					SelectionController.instance.rotateSelection(45)
-					Undo.addState()
+					Undo.addState(true)
 				},
 				(ev) => {
 					SelectionController.instance.flipSelection(true)
-					Undo.addState()
+					Undo.addState(true)
 				},
 				(ev) => {
 					SelectionController.instance.flipSelection(false)
-					Undo.addState()
+					Undo.addState(true)
 				},
 			],
 			false,
@@ -240,66 +322,8 @@ export class PropertyController {
 		)
 		rows.push(ordering.buildHTML())
 
-		rows.push(new SectionHeaderProperty("Grouping").buildHTML())
-		const groups = components.filter((component) => component instanceof GroupComponent) as GroupComponent[]
-		const groupingLabels: [string, string][] = [["Group", ""]]
-		const groupingCallbacks: ((ev: Event) => void)[] = [
-			(ev) => GroupComponent.group(SelectionController.instance.currentlySelectedComponents),
-		]
-		if (groups.length > 0) {
-			groupingLabels.push(["Ungroup", ""])
-			groupingCallbacks.push((ev) => GroupComponent.ungroupAll(groups))
-		}
-		let grouping = new ButtonGridProperty(groups.length > 0 ? 2 : 1, groupingLabels, groupingCallbacks)
-		rows.push(grouping.buildHTML())
-
-		rows.push(new SectionHeaderProperty("Align").buildHTML())
-		let alignment = new ButtonGridProperty(
-			6,
-			[
-				["", "align_horizontal_left"],
-				["", "align_horizontal_center"],
-				["", "align_horizontal_right"],
-				["", "align_vertical_top"],
-				["", "align_vertical_center"],
-				["", "align_vertical_bottom"],
-				["", "horizontal_distribute"],
-				["", "align_justify_space_even"],
-				["", "vertical_distribute"],
-				["", "align_space_even"],
-			],
-			[
-				(ev) => SelectionController.instance.alignSelection(AlignmentMode.START, true),
-				(ev) => SelectionController.instance.alignSelection(AlignmentMode.CENTER, true),
-				(ev) => SelectionController.instance.alignSelection(AlignmentMode.END, true),
-				(ev) => SelectionController.instance.alignSelection(AlignmentMode.START, false),
-				(ev) => SelectionController.instance.alignSelection(AlignmentMode.CENTER, false),
-				(ev) => SelectionController.instance.alignSelection(AlignmentMode.END, false),
-				(ev) => SelectionController.instance.distributeSelection(DistributionMode.CENTER, true),
-				(ev) => SelectionController.instance.distributeSelection(DistributionMode.SPACE, true),
-				(ev) => SelectionController.instance.distributeSelection(DistributionMode.CENTER, false),
-				(ev) => SelectionController.instance.distributeSelection(DistributionMode.SPACE, false),
-			],
-			false,
-			[
-				"Align left",
-				"Align centers horizontally",
-				"Align right",
-				"Align top",
-				"Align centers vertically",
-				"Align bottom",
-				"Distribute centers horizontally",
-				"Distribute spacing horizontally",
-				"Distribute centers vertically",
-				"Distribute spacing vertically",
-			]
-		)
-		rows.push(alignment.compact().buildHTML())
-
 		this.propertiesEntries.append(...rows)
-		this.appendEntries(
-			this.collectOverlapping(GroupComponent.leaves(components)).map((property) => property.getHTMLElement())
-		)
+		this.appendEntries(this.collectOverlapping(components).map((property) => property.getHTMLElement()))
 	}
 
 	private setForm(component: CircuitComponent) {
@@ -307,13 +331,14 @@ export class PropertyController {
 		this.propertiesTitle.innerText = component.displayName
 		this.appendEntries(component.properties.sorted().map((property) => property.getHTMLElement()))
 		if (component instanceof GroupComponent) {
-			this.appendEntries(
-				this.collectOverlapping(GroupComponent.leaves([component])).map((property) => property.getHTMLElement())
-			)
+			this.appendEntries(this.collectOverlapping([component]).map((property) => property.getHTMLElement()))
 		}
 	}
 
-	private collectOverlapping(components: CircuitComponent[]): EditableProperty<any>[] {
+	private collectOverlapping(roots: CircuitComponent[]): EditableProperty<any>[] {
+		const leaves = GroupComponent.leaves(roots)
+		// Template wires share their stroke controls. Their reference and value belong to the assembly.
+		const parts = [...new Set(leaves.map((c) => (c.parentGroup?.templateName ? c.parentGroup : c)))]
 		const overlappingProperties: PropertiesCollection = new PropertiesCollection()
 		this.multies = []
 		for (const element in PropertyCategories) {
@@ -322,6 +347,8 @@ export class PropertyController {
 			}
 			//@ts-ignore
 			let category: PropertyCategories = PropertyCategories[element]
+			if (category === PropertyCategories.info && roots.length === 1 && roots[0].templateName) continue
+			const components = category === PropertyCategories.info ? parts : leaves
 			const categoryMap: Map<string, EditableProperty<any>[]> = new Map()
 			for (const component of components) {
 				// An assembled symbol has one label, not a shared text field for every internal wire.

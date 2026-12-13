@@ -83,13 +83,13 @@ export class GroupComponent extends CircuitComponent {
 		const members = circuitComponents.filter((component) => !component.annotationHost)
 		if (members.length < 2) return
 		new GroupComponent(members)
-		Undo.addState()
+		Undo.addState(true)
 	}
 
 	public ungroup() {
 		const released = this.release()
 		SelectionController.instance.selectComponents(released, SelectionMode.RESET)
-		Undo.addState()
+		Undo.addState(true)
 	}
 
 	/**
@@ -102,7 +102,7 @@ export class GroupComponent extends CircuitComponent {
 		)
 		const released = groups.flatMap((group) => group.release())
 		SelectionController.instance.selectComponents([...released, ...others], SelectionMode.RESET)
-		Undo.addState()
+		Undo.addState(true)
 	}
 
 	/** Put the grouped components back in the drawing in place of this group, and remove the group. */
@@ -181,6 +181,7 @@ export class GroupComponent extends CircuitComponent {
 		// Rotate about the original channel axis, one step in from the gate terminal.
 		if (
 			this.symbolVersion === 2 ||
+			this.symbolVersion === 4 ||
 			(!this.symbolVersion && (this.templateName === "nmos" || this.templateName === "pmos"))
 		) {
 			const gate = this.groupedComponents[0].snappingPoints[0]

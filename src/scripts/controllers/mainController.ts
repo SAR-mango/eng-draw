@@ -21,6 +21,7 @@ import {
 	NodeSymbolComponent,
 	PathSymbolComponent,
 	WireComponent,
+	SplineComponent,
 	ComponentSymbol,
 	ComponentSaveObject,
 	EraseController,
@@ -114,6 +115,7 @@ export class MainController {
 
 	private modeSwitchButtons = {
 		modeStraightLine: null as HTMLElement,
+		modeSpline: null as HTMLElement,
 		modeDrawLine: null as HTMLElement,
 		modeText: null as HTMLElement,
 		modeStraightArrow: null as HTMLElement,
@@ -167,6 +169,7 @@ export class MainController {
 			let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
 			tabsObjectStore.get(this.tabID).onsuccess = function (event) {
 				const data = (event.target as IDBRequest).result as TabState
+				if (!data) return
 				data.designName = MainController.instance.designName.value
 				tabsObjectStore.put(data)
 				MainController.instance.sendBroadcastMessage("update")
@@ -387,6 +390,8 @@ export class MainController {
 						MainController.instance.sendBroadcastMessage("update")
 					}
 				} else {
+					// The first placement must be undoable back to an empty drawing.
+					Undo.addState()
 					// requested tab not found, so we create a new one
 					const newEntry: TabState = {
 						appearanceVersion: 1,
@@ -728,7 +733,7 @@ export class MainController {
 			} else {
 				if (SelectionController.instance.hasSelection()) {
 					SelectionController.instance.flipSelection(true)
-					Undo.addState()
+					Undo.addState(true)
 				}
 			}
 			return false
@@ -739,7 +744,7 @@ export class MainController {
 			} else {
 				if (SelectionController.instance.hasSelection()) {
 					SelectionController.instance.flipSelection(false)
-					Undo.addState()
+					Undo.addState(true)
 				}
 			}
 			return false
@@ -782,7 +787,7 @@ export class MainController {
 			if (ev.key.toLowerCase() === "m") selection.startMoveMode()
 			else {
 				CopyPaste.copy()
-				CopyPaste.paste(selection.grabOffset())
+				CopyPaste.paste(selection.grabPoint())
 			}
 			return false
 		})
@@ -857,7 +862,7 @@ export class MainController {
 			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
 			else if (this.mode === Modes.DRAG_PAN && SelectionController.instance.ensureSelection()) {
 				SelectionController.instance.rotateSelection(angle)
-				Undo.addState()
+				Undo.addState(true)
 			}
 			return false
 		})
@@ -964,6 +969,7 @@ export class MainController {
 
 	private initModeButtons() {
 		this.modeSwitchButtons.modeStraightLine = document.getElementById("modeStraightLine")
+		this.modeSwitchButtons.modeSpline = document.getElementById("modeSpline")
 		this.modeSwitchButtons.modeDrawLine = document.getElementById("modeDrawLine")
 		this.modeSwitchButtons.modeText = document.getElementById("modeText")
 		this.modeSwitchButtons.modeStraightArrow = document.getElementById("modeStraightArrow")
@@ -977,6 +983,11 @@ export class MainController {
 					"straightLine",
 					() => new WireComponent(true)
 				),
+			{ passive: false }
+		)
+		this.modeSwitchButtons.modeSpline.addEventListener(
+			"click",
+			() => this.startToolbarPlacement(this.modeSwitchButtons.modeSpline, "spline", () => new SplineComponent()),
 			{ passive: false }
 		)
 		this.modeSwitchButtons.modeDrawLine.addEventListener(
@@ -1058,7 +1069,7 @@ export class MainController {
 			type: "group",
 			components,
 			templateName: symbol.tikzName,
-			symbolVersion: 3,
+			symbolVersion: 4,
 		})
 		component.displayName = symbol.displayName
 		return component
@@ -1226,7 +1237,15 @@ export class MainController {
 		box = new SVG.Box(box.x - padding, box.y - padding, box.width + 2 * padding, box.height + 2 * padding)
 		const powerPreview = ["sground", "tlground", "vcc", "supply-up-flat"].includes(symbol.tikzName)
 		const iconScale = uiScale * scale * (powerPreview ? 2 : 1)
-		if (powerPreview) svgIcon.attr("data-power-preview", "true")
+		if (powerPreview) {
+			// Keep small power signs legible at double size, with the same stroke as other sources.
+			art.clear()
+			art.svg(variant.symbol.node.innerHTML)
+			art.node.style.color = defaultStroke
+			for (const element of art.node.querySelectorAll("[stroke-width]")) {
+				element.setAttribute("stroke-width", String(Number(element.getAttribute("stroke-width")) / 2))
+			}
+		}
 		svgIcon.viewbox(box).size(box.width * iconScale, box.height * iconScale)
 	}
 

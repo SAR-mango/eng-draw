@@ -35,13 +35,17 @@ export function annotationInkShift(
 	return { dx, dy }
 }
 
-/**
- * Where an automatic label and value sit relative to a symbol body.
- * Horizontal parts keep both centered on the body, the label touching the top and the value the bottom.
- * Vertical parts keep them in a column beside the body, sharing the edge nearer the symbol,
- * with the label above the value.
- * `shift` steps the pair further out when the first spot is blocked.
- */
+/** Return the column a dragged field belongs to. Keep a central band above and below a horizontal body. */
+export function annotationSide(dx: number, halfWidth: number, horizontal: boolean, step: number): -1 | 0 | 1 {
+	const deadBand = horizontal ? Math.max(step, halfWidth * 0.7) : step / 2
+	return (
+		Math.abs(dx) <= deadBand ? 0
+		: dx < 0 ? -1
+		: 1
+	)
+}
+
+/** Layout in world coordinates. The physical clearance stays the same at finer grid subdivisions. */
 export function annotationLayout(options: {
 	body: AnnotationBody
 	vertical: boolean
@@ -53,33 +57,18 @@ export function annotationLayout(options: {
 }): { label?: AnnotationPoint; value?: AnnotationPoint } {
 	const { body, vertical, label, value, step } = options
 	const side = options.side ?? 1
-	const shift = options.shift ?? 0
-	const gap = shift * step
-	const between = step
+	const gap = (options.shift ?? 0) * step
+	const snap = (n: number) => Math.round(n / step) * step
 	const result: { label?: AnnotationPoint; value?: AnnotationPoint } = {}
-
 	if (!vertical) {
-		// One and a half minor squares above and below the center: the spacing in the reference drawing.
-		const rise = step * 3 + shift * step
-		const x = body.cx
-		if (label) result.label = { x, y: body.cy - rise }
-		if (value) result.value = { x, y: body.cy + rise }
-		return result
-	}
-
-	const edge = side > 0 ? body.x2 + gap : body.x - gap
-	const labelH = label?.h ?? 0
-	const valueH = value?.h ?? 0
-	const stack = labelH + (label && value ? between : 0) + valueH
-	const top = body.cy - stack / 2
-	if (label) {
-		const x = side > 0 ? edge + label.w / 2 : edge - label.w / 2
-		result.label = { x, y: top + labelH / 2 }
-	}
-	if (value) {
-		const x = side > 0 ? edge + value.w / 2 : edge - value.w / 2
-		const y = label ? top + labelH + between + valueH / 2 : top + valueH / 2
-		result.value = { x, y }
+		const x = snap(body.cx)
+		if (label) result.label = { x, y: snap(body.y - label.h / 2 - gap) }
+		if (value) result.value = { x, y: snap(body.y2 + value.h / 2 + gap) }
+	} else {
+		const edge = side > 0 ? body.x2 + gap : body.x - gap
+		const halfPitch = label && value ? Math.max(96 / 2.54 / 4, (label.h + value.h) / 4) : 0
+		if (label) result.label = { x: snap(edge + (side * label.w) / 2), y: snap(body.cy - halfPitch) }
+		if (value) result.value = { x: snap(edge + (side * value.w) / 2), y: snap(body.cy + halfPitch) }
 	}
 	return result
 }

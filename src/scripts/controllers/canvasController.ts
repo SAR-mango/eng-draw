@@ -84,8 +84,6 @@ export class CanvasController {
 	 */
 	private canvasBounds: DOMRect | null = null
 
-	private invScreenCTM: SVG.Matrix | null = null
-
 	/** zoom parameters; small zoomFactor for more granular control
 	 */
 	private zoomFactor = 0.1
@@ -136,6 +134,7 @@ export class CanvasController {
 				return
 			}
 			if (ev.key.startsWith("Arrow") && ev.target == body) {
+				ev.preventDefault()
 				let direction = new SVG.Point()
 				direction.x =
 					ev.key == "ArrowRight" ? 1
@@ -148,6 +147,7 @@ export class CanvasController {
 
 				if (SelectionController.instance.hasSelection()) {
 					SelectionController.instance.moveSelectionRel(direction.mul(1 / this.zoomCurrent))
+					Undo.addState(true)
 				} else {
 					//move canvas
 					let currentViewBox = this.canvas.viewbox()
@@ -177,34 +177,13 @@ export class CanvasController {
 		// Touchscreen pinch zoom updates the grid separately from trackpad wheel events.
 		canvas.on("zoom", this.movePaper, this, { passive: true })
 
-		this.canvas.node.addEventListener(
-			"pointermove",
-			(evt: PointerEvent) => {
-				this.lastClientX = evt.clientX
-				this.lastClientY = evt.clientY
-				this.lastCanvasPoint = CanvasController.eventToPoint(evt, false)
-			},
-			true
-		)
-		canvas.on("mousemove", (evt: MouseEvent) => {
-			this.lastClientX = evt.clientX
-			this.lastClientY = evt.clientY
-			this.lastCanvasPoint = CanvasController.eventToPoint(evt, false)
-		})
-		canvas.on("touchmove", (evt: TouchEvent) => {
-			this.lastCanvasPoint = CanvasController.eventToPoint(evt, false)
-		})
-
-		const oldViewBoxFunction = this.canvas.viewbox
-		this.canvas.viewbox = (...args) => {
-			if (arguments.length > 0) this.invScreenCTM = null
-			return oldViewBoxFunction.apply(this.canvas, args)
+		const rememberPointer = (event: MouseEvent) => {
+			this.lastClientX = event.clientX
+			this.lastClientY = event.clientY
+			this.lastCanvasPoint = CanvasController.eventToPoint(event, false)
 		}
-
-		const oldZoomFunction = this.canvas.zoom
-		this.canvas.zoom = (...args) => {
-			if (arguments.length > 0) this.invScreenCTM = null
-			return oldZoomFunction.apply(this.canvas, args)
+		for (const type of ["pointermove", "pointerdown", "pointerup", "wheel"]) {
+			this.canvas.node.addEventListener(type, rememberPointer, { capture: true, passive: true })
 		}
 
 		this.gridVisible = true
@@ -472,13 +451,19 @@ export class CanvasController {
 			//@ts-ignore
 			clientXY = new SVG.Point(event.clientX, event.clientY)
 		}
-		if (!CanvasController.instance.invScreenCTM) {
-			CanvasController.instance.invScreenCTM = CanvasController.instance.canvas.screenCTM().inverseO()
-		}
-		let pt = new SVG.Point(clientXY.x, clientXY.y).transformO(CanvasController.instance.invScreenCTM)
+		const pt = clientXY.transformO(CanvasController.instance.canvas.screenCTM().inverseO())
 		return (event instanceof MouseEvent && event.shiftKey) || !snap ?
 				pt
 			:	SnapController.instance.snapPoint(pt, undefined)
+	}
+
+	/** Compute the canvas point under the pointer with the current zoom and pan. */
+	public pointerPosition() {
+		if (this.lastClientX == null || this.lastClientY == null) return this.lastCanvasPoint
+		this.lastCanvasPoint = new SVG.Point(this.lastClientX, this.lastClientY).transformO(
+			this.canvas.screenCTM().inverseO()
+		)
+		return this.lastCanvasPoint
 	}
 
 	/** how the grid should be drawn
@@ -571,5 +556,6 @@ export class CanvasController {
 			level = Math.min(bounds.width / box.width, bounds.height / box.height)
 		}
 		applySelectionOutlineZoom(this.canvas.node as SVGSVGElement, level)
+		if (this.lastClientX != null) SelectionController.instance.refreshMovePreview()
 	}
 }

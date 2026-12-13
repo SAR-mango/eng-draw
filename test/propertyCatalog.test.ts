@@ -55,7 +55,6 @@ test("text, labels, headers, and symbol options are left out", () => {
 		"current:label",
 		"stroke:header",
 		"info:name",
-		"options:optionfilled",
 		"options:enum_Type",
 	]) {
 		assert.ok(isExcludedId(id), id)
@@ -67,6 +66,8 @@ test("text, labels, headers, and symbol options are left out", () => {
 		"wire:label_color",
 		"options:poles_start",
 		"label:gap",
+		"annotation:enabled",
+		"options:optionfilled",
 		"annotation:label",
 		"annotation:value",
 	]) {

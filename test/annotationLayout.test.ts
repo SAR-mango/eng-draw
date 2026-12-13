@@ -1,11 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { annotationFrameWidth, annotationInkShift, annotationLayout } from "../src/scripts/utils/annotationLayout.ts"
+import {
+	annotationFrameWidth,
+	annotationInkShift,
+	annotationLayout,
+	annotationSide,
+} from "../src/scripts/utils/annotationLayout.ts"
 
 const step = 96 / 2.54 / 8
-const body = { x: 0, y: -8, x2: 36, y2: 8, cx: 18, cy: 0 }
-const label = { w: 16, h: 14 }
-const value = { w: 28, h: 14 }
+const body = { x: 0, y: -step, x2: step * 8, y2: step, cx: 4 * step, cy: 0 }
+const label = { w: step * 4, h: step * 4 }
+const value = { w: step * 6, h: step * 4 }
 
 test("A horizontal part centers the label above the body and the value below it", () => {
 	const at = annotationLayout({ body, vertical: false, label, value, step })
@@ -20,7 +25,7 @@ test("A vertical part stacks the label over the value on a shared edge beside th
 	assert.ok(Math.abs(at.label.x - label.w / 2 - (at.value.x - value.w / 2)) < 1e-6)
 	assert.ok(Math.abs(at.label.x - label.w / 2 - body.x2) < 1e-6)
 	assert.ok(at.label.y < at.value.y)
-	assert.ok(at.value.y - value.h / 2 - (at.label.y + label.h / 2) >= step - 1e-6)
+	assert.ok(at.value.y - value.h / 2 - (at.label.y + label.h / 2) >= -1e-6)
 	const mid = (at.label.y - label.h / 2 + at.value.y + value.h / 2) / 2
 	assert.ok(Math.abs(mid - body.cy) < 1e-6)
 })
@@ -66,4 +71,39 @@ test("A lone value stays centered on the free axis", () => {
 	const beside = annotationLayout({ body, vertical: true, value, step })
 	assert.ok(Math.abs(beside.value.y - body.cy) < 1e-6)
 	assert.ok(Math.abs(beside.value.x - value.w / 2 - body.x2) < 1e-6)
+})
+
+test("default positions snap in canvas coordinates even for asymmetric and off-grid bodies", () => {
+	for (const subdivisions of [4, 8, 10]) {
+		const fine = 96 / 2.54 / (2 * subdivisions)
+		for (const vertical of [true, false]) {
+			const result = annotationLayout({
+				body: { x: 1.9, y: 6, x2: 21.3, y2: 10.2, cx: 10.3, cy: 9.75 },
+				label,
+				value,
+				step: fine,
+				vertical,
+			})
+			for (const { x, y } of [result.label, result.value]) {
+				for (const v of [x, y]) assert.ok(Math.abs(v / fine - Math.round(v / fine)) < 1e-6)
+			}
+		}
+	}
+})
+
+test("a dragged column faces its part and remains centered over a horizontal body", () => {
+	assert.equal(annotationSide(-4 * step, 2 * step, true, step), -1)
+	assert.equal(annotationSide(step, 2 * step, true, step), 0)
+	assert.equal(annotationSide(step, 2 * step, false, step), 1)
+})
+
+test("inductor arches and capacitor plates determine the bottom clearance", () => {
+	for (const [y2, expected] of [
+		[0, 2],
+		[step, 3],
+		[1.6 * step, 4],
+	]) {
+		const at = annotationLayout({ body: { ...body, y2 }, label, value, step, vertical: false })
+		assert.equal(at.value.y, expected * step)
+	}
 })

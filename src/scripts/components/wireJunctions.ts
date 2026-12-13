@@ -37,21 +37,22 @@ export function snapBranch(component: CircuitComponent, pointer: SVG.Point, snap
 }
 
 function dots() {
-	return MainController.instance.circuitComponents.filter(
+	return GroupComponent.leaves(MainController.instance.circuitComponents).filter(
 		(item): item is NodeSymbolComponent =>
 			item instanceof NodeSymbolComponent && item.referenceSymbol.tikzName === "circ"
 	)
 }
 
-/** Only committed placements create dots. Moving, loading and pasting never join incidental crossings. */
-export function addWireJunctions(component: CircuitComponent) {
-	const added = runsOf(component)
-	if (!added.length) return
+/** Limit placement to the new runs. Enabling the preference scans all explicit vertices once. */
+export function addWireJunctions(component?: CircuitComponent) {
+	const added = component ? runsOf(component) : undefined
+	if (added && !added.length) return
 	const runs = drawingRuns()
 	const existing = dots()
 	const symbol = MainController.instance.drawingSymbol("circ")
 	for (const point of runs.flatMap((run) => run.clicks)) {
-		if (!added.some((run) => run.points.some((b, i) => i && touchesRun(point, run.points[i - 1], b)))) continue
+		if (added && !added.some((run) => run.points.some((b, i) => i && touchesRun(point, run.points[i - 1], b))))
+			continue
 		if (existing.some((dot) => samePosition(point, dot.position)) || !isJunction(point, runs)) continue
 		const dot = new NodeSymbolComponent(symbol)
 		dot.autoJunction = true
@@ -63,7 +64,7 @@ export function addWireJunctions(component: CircuitComponent) {
 
 /** Delete only generated dots whose branches disappeared, in the same undo step. */
 export function pruneWireJunctions() {
-	const generated = dots().filter((dot) => dot.autoJunction)
+	const generated = dots().filter((dot) => dot.autoJunction && !dot.parentGroup)
 	if (!generated.length) return
 	const runs = drawingRuns()
 	for (const dot of generated) {

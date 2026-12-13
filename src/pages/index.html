@@ -47,12 +47,38 @@
 	</head>
 
 	<body class="d-flex flex-column w-100 h-100">
+		<dialog id="annotationDialog" aria-labelledby="annotationDialogTitle">
+			<form method="dialog">
+				<h5 id="annotationDialogTitle">Circuit annotation</h5>
+				<p id="annotationAction"></p>
+				<label class="form-check mb-2">
+					<input type="checkbox" class="form-check-input" id="annotationOverride" />
+					Override individual on/off choices
+				</label>
+				<fieldset id="annotationLayout" class="mb-3">
+					<legend class="fs-6 mb-1">Existing annotations</legend>
+					<label class="form-check">
+						<input type="radio" class="form-check-input" name="layout" value="keep" checked />
+						Keep custom labels and positions
+					</label>
+					<label class="form-check">
+						<input type="radio" class="form-check-input" name="layout" value="reset" />
+						Reset labels and positions. Keep values.
+					</label>
+				</fieldset>
+				<div class="d-flex justify-content-end gap-2 mt-3">
+					<button type="button" id="annotationCancel" class="btn btn-outline-secondary">Cancel</button>
+					<button type="submit" class="btn btn-primary" value="apply" autofocus>Apply</button>
+				</div>
+			</form>
+		</dialog>
 		<header class="navbar navbar-expand-md bg-body-secondary">
 			<nav class="container-xxl flex-wrap flex-lg-nowrap">
 				<div class="brand-wrap">
 					<div
 						class="navbar-brand unselectable d-inline-flex align-items-center gap-2"
 						id="brand"
+						aria-label="eng-draw"
 						tabindex="0"
 						aria-describedby="about-card">
 						<svg
@@ -151,6 +177,23 @@
 						data-bs-placement="bottom"
 						data-bs-title="Draw a straight line"
 						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg
+					></a>
+					<a
+						id="modeSpline"
+						class="toolbarButton toolbarIcon"
+						role="button"
+						aria-label="Draw a spline"
+						data-bs-toggle="tooltip"
+						data-bs-placement="bottom"
+						data-bs-title="Draw a spline through points (Enter to finish)"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M3 19C4 11 6 6 9 6S12 16 15 16 20 11 21 4" />
+							<g class="solid">
+								<circle cx="3" cy="19" r="1.5" />
+								<circle cx="9" cy="6" r="1.5" />
+								<circle cx="15" cy="16" r="1.5" />
+								<circle cx="21" cy="4" r="1.5" />
+							</g></svg
 					></a>
 					<a
 						id="modeText"
@@ -391,7 +434,7 @@
 										</div>
 									</div>
 									<label class="form-check d-flex gap-2 align-items-center mb-0">
-										<input class="form-check-input mt-0" id="autoJunctions" type="checkbox" checked />
+										<input class="form-check-input mt-0" id="autoJunctions" type="checkbox" />
 										Auto junction dots
 									</label>
 									<div id="annotationSettings" class="d-none">
@@ -411,12 +454,10 @@
 												aria-pressed="false"
 												title="Left to right, then down">
 												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<path
-														d="M3.08 6.6C13.65 6.1 22.8 7.6 11.81 11.87C1.2 15.15 4.33 17.49 15.33 17.43" />
-													<path class="annotate-arrow" d="M4.94 4.74 4.94 8.46 8.66 6.6Z" />
+													<path d="M2 6H15M2 18H15" />
 													<path
 														class="annotate-arrow"
-														d="M13.88 15.54 13.88 19.26 17.97 17.4Z" />
+														d="M14 2L22 6 14 10ZM14 14L22 18 14 22Z" />
 												</svg>
 												<span class="visually-hidden">Left to right, then down</span>
 											</button>
@@ -426,12 +467,10 @@
 												aria-pressed="false"
 												title="Top to bottom, then right">
 												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<path
-														d="M6.6 3.08C6.1 13.65 7.6 22.8 11.87 11.81C15.15 1.2 17.49 4.33 17.43 15.33" />
-													<path class="annotate-arrow" d="M4.74 4.94 8.46 4.94 6.6 8.66Z" />
+													<path d="M6 2V15M18 2V15" />
 													<path
 														class="annotate-arrow"
-														d="M15.54 13.88 19.26 13.88 17.4 17.97Z" />
+														d="M2 14L6 22 10 14ZM14 14L18 22 22 14Z" />
 												</svg>
 												<span class="visually-hidden">Top to bottom, then right</span>
 											</button>
@@ -682,7 +721,10 @@
 								</tr>
 								<tr>
 									<td>Delete the selection</td>
-									<td>Press Delete, Backspace or X. With nothing selected, X deletes the object under the pointer</td>
+									<td>
+										Press Delete, Backspace or X. With nothing selected, X deletes the object under
+										the pointer
+									</td>
 								</tr>
 								<tr>
 									<td>Move components</td>
@@ -704,8 +746,18 @@
 									<td>Choose the tool, then click to place each point</td>
 								</tr>
 								<tr>
+									<td>Draw a spline</td>
+									<td>
+										Click points for a smooth cubic curve to pass through. Press Enter or click the
+										last point again to finish. Select the curve and drag a point to reshape it.
+									</td>
+								</tr>
+								<tr>
 									<td>Connect wires</td>
-									<td>Start or end a wire on another wire to join them. General settings has an Auto junction dots switch. A simple crossing stays unconnected.</td>
+									<td>
+										Turn on Auto junction dots in General settings to mark branches in the drawing
+										and on new wires. A simple crossing stays unconnected.
+									</td>
 								</tr>
 								<tr>
 									<td>Finish a wire</td>
@@ -714,7 +766,8 @@
 								<tr>
 									<td>Label a wire, line, or arrow</td>
 									<td>
-										Double-click a segment and type. Enter saves, Shift+Enter adds a line, and Esc cancels.
+										Double-click a segment and type. Enter saves, Shift+Enter adds a line, and Esc
+										cancels.
 									</td>
 								</tr>
 								<tr>
@@ -732,13 +785,11 @@
 								<tr>
 									<td>Annotate components</td>
 									<td>
-										Circuit annotation is in General settings when nothing is selected and the drawing
-										has a resistor, capacitor, inductor, transistor, impedance, op amp, analog
-										buffer, or source.
-										One reads left to right, then down. The other reads top to bottom, then
-										right. None clears those labels. Run either direction again to renumber. Label
-										and Value are text you can drag; a dashed line shows while one is moving. A
-										value such as 10k or 4.7uF is formatted like siunitx
+										In General settings, choose the right arrows to number by row or the down arrows
+										to number by column. None hides references and remembers their positions. Use
+										Auto number on a component to override the drawing setting. You can keep those
+										choices or apply the drawing setting to all components. Drag labels and values
+										to position them. Values such as 10k and 4.7uF are formatted automatically.
 									</td>
 								</tr>
 								<tr>
@@ -805,7 +856,10 @@
 								</tr>
 								<tr>
 									<td>M</td>
-									<td>Move the selection or hovered object. Click to place it, or press Esc to restore it</td>
+									<td>
+										Move the selection or hovered object. Click to place it, or press Esc to restore
+										it
+									</td>
 								</tr>
 								<tr>
 									<td>Esc or right-click</td>
@@ -813,7 +867,10 @@
 								</tr>
 								<tr>
 									<td>Delete, Backspace or X</td>
-									<td>Delete the selection. With nothing selected, X deletes the hovered object and Delete opens the eraser</td>
+									<td>
+										Delete the selection. With nothing selected, X deletes the hovered object and
+										Delete opens the eraser
+									</td>
 								</tr>
 							</tbody>
 							<tbody>

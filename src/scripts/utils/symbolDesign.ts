@@ -30,11 +30,12 @@ function sign(plus: boolean, x: number, y: number) {
 	return `<g data-polarity="${plus ? "plus" : "minus"}" data-cx="${coord(x)}" data-cy="${coord(y)}" transform="translate(${coord(x)} ${coord(y)})"/>`
 }
 
-function passive(name: string) {
+function passive(name: string, version: number) {
 	const variable = name.startsWith("variable ")
 	const kind = name.replace(/^variable /, "")
 	let svg: string
 	switch (kind) {
+		case "american potentiometer":
 		case "american resistor":
 			svg = path("M-1 0L-.833333 -.5 -.5 .5 -.166667 -.5 .166667 .5 .5 -.5 .833333 .5 1 0")
 			break
@@ -52,6 +53,16 @@ function passive(name: string) {
 			break
 		default:
 			return
+	}
+	if (kind === "american potentiometer") {
+		// Center the wiper over the middle slope of the American zigzag.
+		return bipole(svg + path("M0 -2V-.30", thin) + path("M-.3 -.84L0 -.30 .3 -.84", body), 1, [["wiper", 0, -2]])
+	}
+	if (variable && version >= 3) {
+		// The adjustment arrow clears the peaks of the zigzag and the coil.
+		svg +=
+			path("M-.78 .78L.8 -.8", thin) + path("M.98 -.98L.81 -.57 .57 -.81Z", 'stroke="none" fill="currentColor"')
+		return bipole(svg, kind === "capacitor" ? 0.2 : 1)
 	}
 	if (variable) {
 		svg +=
@@ -106,13 +117,16 @@ function amplifier(opAmp: boolean, compact: boolean) {
 	])
 }
 
-function sequential(name: string, schmitt: boolean) {
+function sequential(name: string, schmitt: boolean, version: number) {
 	const flipFlop = name.startsWith("flipflop")
 	const jk = name.endsWith("JK"),
 		sr = name.endsWith("SR")
-	const clockY = jk || sr ? 0 : 2
+	const tall = flipFlop && version >= 3
+	const pitch = tall ? 3 : 2
+	const halfHeight = tall ? 4.5 : 3
+	const clockY = jk || sr ? 0 : pitch
 	// Seven steps wide leave room for PRE/RST between the input letters and Q-bar at 10 pt.
-	let svg = path("M-3.5 -3H3.5V3H-3.5Z", body + " " + fillable)
+	let svg = path(`M-3.5 -${halfHeight}H3.5V${halfHeight}H-3.5Z`, body + " " + fillable)
 	const pins: Pin[] = []
 	const labels: string[] = []
 	const row = (slot: number, x: number, y: number, label: string) => {
@@ -123,17 +137,17 @@ function sequential(name: string, schmitt: boolean) {
 	row(
 		1,
 		-1,
-		-2,
+		-pitch,
 		jk ? "J"
 		: sr ? "S"
 		: "D"
 	)
 	if (jk || sr) {
 		if (flipFlop || jk) row(2, -1, 0, flipFlop ? "" : "E")
-		row(3, -1, 2, jk ? "K" : "R")
-	} else row(3, -1, 2, flipFlop ? "" : "E")
-	row(6, 1, -2, "Q")
-	row(4, 1, 2, "Qn")
+		row(3, -1, pitch, jk ? "K" : "R")
+	} else row(3, -1, pitch, flipFlop ? "" : "E")
+	row(6, 1, -pitch, "Q")
+	row(4, 1, pitch, "Qn")
 	if (flipFlop)
 		svg += path(`M-3.5 ${clockY - 0.38}L-2.85 ${clockY} -3.5 ${clockY + 0.38}`, thin + ' data-clock="true"')
 	if (schmitt) svg += path("M-.7 .3H.2V-.3H.7M-.2 .3V-.3H.2", thin + ' data-schmitt="true"')
@@ -178,15 +192,28 @@ export function barrelRim(length: number) {
 	return `M${x} ${-g / 2}A${g / 4} ${g / 2} 0 0 0 ${x} ${g / 2}`
 }
 
-export function hasCompactPins(name: string) {
-	return ["op amp", "buffer", "spdt", "cute spdt down", "tlinestub"].includes(name) || isMultiInputIeeeGate(name)
+export function hasThirdDesign(name: string) {
+	return (
+		[
+			"op amp",
+			"buffer",
+			"spdt",
+			"cute spdt down",
+			"tlinestub",
+			"variable american resistor",
+			"variable american inductor",
+			"variable capacitor",
+		].includes(name) ||
+		isMultiInputIeeeGate(name) ||
+		name.startsWith("flipflop ")
+	)
 }
 
 /** New library geometry. Unrecognized entries retain their original authored definition. */
 export function symbolDesign(name: string, schmitt = false, version = 3): SymbolDesign | undefined {
 	const gate = ieeeGateLayout(name, 2, schmitt, [], version)
 	if (gate) return { svg: gate.svg, pins: gate.pins.map((pin) => [pin.name, pin.x / g, pin.y / g]) }
-	const plain = passive(name) ?? source(name)
+	const plain = passive(name, version) ?? source(name)
 	if (plain) return plain
 	const center: Pin[] = [["center", 0, 0]]
 	switch (name) {
@@ -210,11 +237,11 @@ export function symbolDesign(name: string, schmitt = false, version = 3): Symbol
 		case "latch":
 		case "latch SR":
 		case "latch JK":
-			return sequential(name, schmitt)
+			return sequential(name, schmitt, version)
 		case "sground":
 			return design(path("M0 0V.5", thin) + path("M-.5 .5H.5L0 1Z"), center)
 		case "tlground":
-			return design(path("M0 0V.5M-.05 1H.05", thin) + path("M-.5 .5H.5M-.25 .75H.25"), center)
+			return design(path("M0 0V.5", thin) + path("M-.5 .5H.5M-.25 .75H.25M-.05 1H.05"), center)
 		case "vcc":
 			return design(path("M0 0V-1", thin) + path("M-.5 -.5L0 -1 .5 -.5"), center)
 		case "supply-up-flat":

@@ -39,10 +39,6 @@ export class RectangleComponent extends ShapeComponent {
 		this.visualization.add(this.componentVisualization)
 
 		this.visualization.add(this.dragElement)
-
-		this.selectionElement = CanvasController.instance.canvas.rect(0, 0).hide()
-		this.selectionElement.node.classList.add("selectionElement")
-		this.selectionElement.node.style.pointerEvents = "none"
 	}
 
 	/** A rectangle that shows the placeholder when empty (the text tool makes those) is a Text box. */

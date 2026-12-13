@@ -58,6 +58,7 @@ export class ButtonGridProperty extends EditableProperty<never> {
 				"gap-1"
 			)
 			if (this.tooltips[index]) {
+				button.setAttribute("aria-label", this.tooltips[index])
 				button.setAttribute("data-bs-title", this.tooltips[index])
 				button.setAttribute("data-bs-toggle", "tooltip")
 			}
