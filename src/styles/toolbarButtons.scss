@@ -73,6 +73,13 @@
 	fill: none;
 }
 
+#rightDropdownMenuToggle {
+	display: block;
+	font-size: 1.5rem;
+	line-height: 1;
+	color: var(--bs-emphasis-color);
+}
+
 // Right-menu icons drawn in the page (SVG badge): filled outlines in a 24-unit-high box, like the glyphs.
 .menuIcon svg {
 	display: block;

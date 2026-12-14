@@ -53,6 +53,23 @@ $modal-xl: 1026px;
 $offcanvas-horizontal-width: 360px;
 $tooltip-max-width: 180px;
 
+// Interface text. Drawing text stays Computer Modern.
+$font-family-sans-serif: "Satoshi", system-ui, sans-serif;
+
+@font-face {
+	font-family: "Satoshi";
+	src: url("../fonts/Satoshi-Variable.woff2") format("woff2");
+	font-weight: 300 900;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Satoshi";
+	src: url("../fonts/Satoshi-VariableItalic.woff2") format("woff2");
+	font-weight: 300 900;
+	font-style: italic;
+	font-display: swap;
+}
 @font-face {
 	font-family: "Computer Modern Serif";
 	src: url("../fonts/ComputerModern.otf") format("opentype");

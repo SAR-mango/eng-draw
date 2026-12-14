@@ -308,7 +308,10 @@
 						data-bs-target="#ctNavbar"
 						aria-controls="ctNavbar"
 						aria-label="Toggle navigation">
-						<span class="material-symbols-outlined" id="rightDropdownMenuToggle"> menu </span>
+						<span class="toolbarGlyph" id="rightDropdownMenuToggle" aria-hidden="true"
+							><svg viewBox="0 0 24 24">
+								<path d="M5 7.5h14M5 12h14M5 16.5h14" /></svg
+						></span>
 					</button>
 				</div>
 				<div class="offcanvas-md offcanvas-end" id="ctNavbar">
@@ -352,7 +355,12 @@
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
 									data-bs-title="Save the drawing as an .svg file that eng-draw loads again (Ctrl/⌘ + S)">
-									<span class="material-symbols-outlined toolbarButton">save</span>
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
+										><svg viewBox="0 0 24 24">
+											<path d="M6 4.5h9.2L19.5 8.8V19.5H6Z" />
+											<path d="M8.2 4.5V9h7.2" />
+											<path d="M8.5 19.5v-5.2h7v5.2" /></svg
+									></span>
 									<span class="d-md-none fs-4"> Save </span>
 								</button>
 							</li>
@@ -365,7 +373,12 @@
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
 									data-bs-title="Export the drawing as a 1200 dpi PNG (Ctrl/⌘ + Shift + P)">
-									<span class="material-symbols-outlined toolbarButton">image</span>
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
+										><svg viewBox="0 0 24 24">
+											<path d="M4.5 6.5h15v11h-15Z" />
+											<circle cx="9" cy="10.2" r="1.25" />
+											<path d="m4.5 15.5 4.3-3.3 3.4 2.6 3-2.4 4.3 3.6" /></svg
+									></span>
 									<span class="d-md-none fs-4"> Export PNG </span>
 								</button>
 							</li>
@@ -399,7 +412,12 @@
 									id="helpButton"
 									data-bs-toggle="modal"
 									data-bs-target="#helpModal">
-									<span class="toolbarButton material-symbols-outlined">help</span>
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
+										><svg viewBox="0 0 24 24">
+											<circle cx="12" cy="12" r="7.5" />
+											<path d="M9.7 9.5a2.35 2.35 0 1 1 3.15 2.22c-.75.35-1.25.95-1.25 1.78" />
+											<path d="M12 16.6v.35" /></svg
+									></span>
 									<span class="d-md-none fs-4"> Help </span>
 								</button>
 							</li>
