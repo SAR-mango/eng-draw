@@ -63,12 +63,12 @@ export class BooleanProperty extends EditableProperty<boolean> {
 		if (this.plainCheckbox) {
 			const pair = document.createElement("label") as HTMLLabelElement
 			pair.classList.add("arrow-checkbox")
+			this.checkBox = this.makeCheckbox(false)
+			pair.appendChild(this.checkBox)
 			this.labelElement = document.createElement("span") as HTMLLabelElement
 			this.labelElement.classList.add("arrow-checkbox-label")
 			this.labelElement.innerHTML = this.label || "CheckBox"
 			pair.appendChild(this.labelElement)
-			this.checkBox = this.makeCheckbox(false)
-			pair.appendChild(this.checkBox)
 			return pair
 		}
 

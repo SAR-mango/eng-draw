@@ -56,7 +56,24 @@
 	stroke: none;
 }
 
-// Right-menu icons drawn in the page (SVG badge, expanding file): filled outlines in a 24-unit-high box, like the glyphs.
+// Undo, redo, property editor, import, and tabs: one stroke weight, a little finer than the old filled glyphs.
+.toolbarGlyph svg {
+	display: block;
+	width: 1em;
+	height: 1em;
+	overflow: visible;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.35;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.toolbarGlyph circle {
+	fill: none;
+}
+
+// Right-menu icons drawn in the page (SVG badge): filled outlines in a 24-unit-high box, like the glyphs.
 .menuIcon svg {
 	display: block;
 	width: 1em;

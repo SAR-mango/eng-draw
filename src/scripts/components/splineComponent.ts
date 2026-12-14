@@ -27,7 +27,9 @@ import {
 	fitFreehand,
 	freehandSegments,
 	interpolateSpline,
+	outwardTangent,
 	splineOutline,
+	straightenTip,
 	trimTip,
 } from "../utils/spline"
 
@@ -283,20 +285,34 @@ export class SplineComponent extends Strokable(PathComponent) {
 			this.componentVisualization.plot(d)
 			return
 		}
-		const painted = curve.slice()
+		const clone = (seg: Cubic): Cubic => ({
+			start: { ...seg.start },
+			a: { ...seg.a },
+			b: { ...seg.b },
+			end: { ...seg.end },
+		})
+		const source = curve.map(clone)
+		const painted = curve.map(clone)
 		const { size: normalSize, path } = arrowGeometry("stealth", this.strokeInfo.width.convertToUnit("pt").value)
 		// Short arcs must still fit both heads without their bases overlapping.
 		const length = curve.reduce((sum, { start, end }) => sum + Math.hypot(end.x - start.x, end.y - start.y), 0)
 		const size = Math.min(normalSize, length / (count + 0.25))
+		// Read the direction where the stroke will meet the head, past a hook shorter than the head.
+		const look = Math.min(length * 0.3, Math.max(size * 0.85, 12))
 		for (const [i, head] of this.heads.entries()) {
 			if (!this.arrows[i].value || !painted.length) {
 				head.hide()
 				continue
 			}
-			const segment = i ? curve.at(-1) : curve[0]
-			const tip = i ? segment.end : segment.start
-			const from = i ? segment.b : segment.a
-			const angle = (Math.atan2(tip.y - from.y, tip.x - from.x) * 180) / Math.PI
+			const atStart = i === 0
+			const tipDir = outwardTangent(source, atStart, 0)
+			const approach = outwardTangent(source, atStart, look)
+			const square = tipDir.x * approach.x + tipDir.y * approach.y > Math.cos((10 * Math.PI) / 180)
+			const dir = square ? tipDir : approach
+			if (!square) straightenTip(painted, atStart, look, dir)
+			const segment = atStart ? painted[0] : painted.at(-1)
+			const tip = atStart ? segment.start : segment.end
+			const angle = (Math.atan2(dir.y, dir.x) * 180) / Math.PI
 			head.show()
 				.plot(path)
 				.fill({
@@ -307,7 +323,7 @@ export class SplineComponent extends Strokable(PathComponent) {
 					"transform",
 					"translate(" + tip.x + " " + tip.y + ") rotate(" + angle + ") scale(" + size + ") translate(-1 -.5)"
 				)
-			trimTip(painted, size / 2, i === 0)
+			trimTip(painted, size / 2, atStart)
 		}
 		this.componentVisualization.plot(
 			painted.length ? pathData(painted) : "M" + curve[0].start.x + " " + curve[0].start.y

@@ -4,6 +4,8 @@ import {
 	arcBend,
 	arcSegments,
 	bendRatio,
+	outwardTangent,
+	straightenTip,
 	trimTip,
 	freehandSegments,
 	fitFreehand,
@@ -103,6 +105,41 @@ test("arc handle defines a circular sweep on either side of an oblique chord", (
 	}
 	assert.equal(arcSegments(start, arcBend(start, end, 0), end).length, 1)
 	assert.deepEqual(arcSegments(start, start, start), [])
+})
+
+test("arrow direction follows the stroke into the tip, not a short hook", () => {
+	const start = { x: 0, y: 0 }
+	const end = { x: 120, y: 0 }
+	const arc = arcSegments(start, arcBend(start, end, 0.25), end)
+	const last = arc.at(-1)!
+	const expected = {
+		x: last.end.x - last.b.x,
+		y: last.end.y - last.b.y,
+	}
+	const endDir = outwardTangent(arc, false, 0)
+	const scale = Math.hypot(expected.x, expected.y)
+	assert.ok(Math.abs(endDir.x - expected.x / scale) < 1e-3)
+	assert.ok(Math.abs(endDir.y - expected.y / scale) < 1e-3)
+	const hooked = [
+		{ start: { x: 0, y: 0 }, a: { x: 30, y: 0 }, b: { x: 60, y: 0 }, end: { x: 90, y: 0 } },
+		{ start: { x: 90, y: 0 }, a: { x: 96, y: 2 }, b: { x: 102, y: 14 }, end: { x: 108, y: 22 } },
+	]
+	const tip = outwardTangent(hooked, false, 0)
+	const approach = outwardTangent(hooked, false, 36)
+	assert.ok(tip.y > 0.45, "the hook itself points downward")
+	assert.ok(approach.x > 0.92 && Math.abs(approach.y) < 0.25, "the stroke behind the hook is horizontal")
+	const painted = hooked.map((seg) => ({
+		start: { ...seg.start },
+		a: { ...seg.a },
+		b: { ...seg.b },
+		end: { ...seg.end },
+	}))
+	straightenTip(painted, false, 36, approach)
+	const joined = painted.at(-1)!
+	assert.deepEqual(joined.end, hooked.at(-1)!.end)
+	const arrival = { x: joined.end.x - joined.b.x, y: joined.end.y - joined.b.y }
+	const align = (arrival.x * approach.x + arrival.y * approach.y) / Math.hypot(arrival.x, arrival.y)
+	assert.ok(align > 0.99)
 })
 
 test("trimming arrowheads leaves the original handles and the untrimmed side intact", () => {

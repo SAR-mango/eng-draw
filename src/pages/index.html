@@ -133,7 +133,7 @@
 							aria-label="Component menu (A)"
 							><svg viewBox="0 0 24 24" aria-hidden="true">
 								<path
-									d="M6.75 12H9.375 M9.375 9.375L17.25 5.9296875V1.5 M9.375 14.625L17.25 18.0703125V22.5" />
+									d="M5.4 12H9.375 M9.375 9.375L17.25 5.9296875V1.5 M9.375 14.625L17.25 18.0703125V22.5" />
 								<path d="M9.375 5.9296875V18.0703125" stroke-width="2" />
 								<path class="solid" d="M17.25 18.0703125L11.67 18.01 13.69 13.43Z" /></svg
 						></a>
@@ -260,33 +260,45 @@
 					></a>
 					<a
 						role="button"
-						class="toolbarButton material-symbols-outlined"
+						class="toolbarButton toolbarGlyph"
 						id="undoButton"
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
 						data-bs-title="Undo (Ctrl/⌘+Z)"
-						>undo</a
-					>
+						aria-label="Undo"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M9.2 6 5.2 9 9.2 12" />
+							<path d="M6.6 9H14A4.5 4.5 0 0 1 14 18H11" /></svg
+					></a>
 					<a
 						role="button"
-						class="toolbarButton material-symbols-outlined"
+						class="toolbarButton toolbarGlyph"
 						id="redoButton"
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
 						data-bs-title="Redo (Ctrl+Y or Ctrl/⌘+Shift+Z)"
-						>redo</a
-					>
+						aria-label="Redo"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M14.8 6 18.8 9 14.8 12" />
+							<path d="M17.4 9H10A4.5 4.5 0 0 0 10 18H13" /></svg
+					></a>
 					<a
 						role="button"
-						class="toolbarButton material-symbols-outlined"
+						class="toolbarButton toolbarGlyph"
 						id="propertyEditorButton"
 						data-bs-toggle="tooltip"
 						data-bs-placement="bottom"
 						data-bs-title="Property editor: list and change the properties of the drawing, or of the selection"
 						aria-label="Property editor"
 						aria-pressed="false"
-						>tune</a
-					>
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 7.5H8.2M12.2 7.5H20" />
+							<circle cx="10.2" cy="7.5" r="1.85" />
+							<path d="M4 12H12.2M16.2 12H20" />
+							<circle cx="14.2" cy="12" r="1.85" />
+							<path d="M4 16.5H6.2M10.2 16.5H20" />
+							<circle cx="8.2" cy="16.5" r="1.85" /></svg
+					></a>
 				</div>
 				<div class="d-flex gap-2 align-items-center d-md-none">
 					<button
@@ -323,7 +335,12 @@
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
 									data-bs-title="Load a drawing from an .svg file that eng-draw saved, or an older .json file (Ctrl/⌘ + O)">
-									<span class="material-symbols-outlined toolbarButton">input</span>
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
+										><svg viewBox="0 0 24 24">
+											<path d="M12 3.8V13.2" />
+											<path d="M8.3 9.6 12 13.3 15.7 9.6" />
+											<path d="M4.5 12.2H8.2M15.8 12.2H19.5V19.2H4.5V12.2" /></svg
+									></span>
 									<span class="d-md-none fs-4"> Load </span>
 								</button>
 							</li>
@@ -362,12 +379,11 @@
 									class="dropdown-item"
 									data-bs-toggle="modal"
 									data-bs-target="#tabManagementModal">
-									<!-- Expanding file: a pocket with three index tabs stepping up from front left to back right. Visible outline only, so hover backgrounds show through. -->
-									<span class="toolbarButton menuIcon"
-										><svg viewBox="0 0 24 24" aria-hidden="true">
-											<path
-												fill-rule="evenodd"
-												d="M20.222 4.452 20.162 4.284 20.073 4.1 19.98 3.948 19.857 3.786 19.735 3.655 19.581 3.522 19.435 3.419 19.257 3.319 19.093 3.248 18.898 3.187 18.723 3.15 18.431 3.125 15.569 3.125 15.277 3.15 15.102 3.187 14.907 3.248 14.743 3.319 14.565 3.419 14.419 3.522 14.265 3.655 14.143 3.786 14.02 3.948 13.927 4.1 13.838 4.284 13.778 4.452 13.729 4.65 13.655 5.139 13.468 5.125 10.532 5.125 10.249 5.149 10.079 5.183 9.889 5.241 9.73 5.308 9.556 5.402 9.412 5.499 9.26 5.626 9.138 5.749 9.014 5.904 8.919 6.049 8.828 6.224 8.763 6.385 8.688 6.66 8.602 7.128 8.613 7.129 5.468 7.125 5.2 7.146 5.04 7.177 4.86 7.229 4.708 7.288 4.541 7.373 4.403 7.46 4.255 7.574 4.135 7.685 4.01 7.824 3.913 7.956 3.817 8.116 3.746 8.264 3.681 8.439 3.064 10.738 3.146 10.694 2.973 10.787 2.81 10.896 2.658 11.02 2.52 11.158 2.396 11.31 2.287 11.473 2.194 11.646 2.119 11.827 2.062 12.015 2.024 12.207 2 12.5 2.005 18.098 2.024 18.293 2.062 18.485 2.119 18.673 2.194 18.854 2.287 19.027 2.396 19.19 2.52 19.342 2.658 19.48 2.81 19.604 2.973 19.713 3.146 19.806 3.327 19.881 3.515 19.938 3.707 19.976 4 20 20 20 20.293 19.976 20.485 19.938 20.673 19.881 20.854 19.806 21.027 19.713 21.19 19.604 21.342 19.48 21.48 19.342 21.604 19.19 21.713 19.027 21.806 18.854 21.881 18.673 21.938 18.485 21.976 18.293 21.995 18.098 21.995 12.402 21.976 12.207 21.938 12.015 21.881 11.827 21.806 11.646 21.713 11.473 21.604 11.31 21.48 11.158 21.342 11.02 21.154 10.871 20.288 4.738ZM10.401 7.02 10.42 6.955 10.446 6.915 10.486 6.889 10.576 6.875 13.424 6.875 13.514 6.889 13.554 6.915 13.58 6.955 13.599 7.02 14.241 10.5 10.872 10.5 10.343 8.517 10.254 8.264 10.195 8.14ZM15.312 6.66 15.237 6.385 15.244 6.409 15.439 5.027 15.466 4.937 15.521 4.89 15.613 4.875 18.387 4.875 18.479 4.89 18.519 4.918 18.545 4.959 18.561 5.027 19.334 10.5 16.021 10.5ZM5.359 8.948 5.386 8.911 5.424 8.887 5.509 8.875 8.491 8.875 8.576 8.887 8.629 8.928 8.663 9.007 9.061 10.5 4.939 10.5 5.337 9.007ZM4.004 12.504 19.996 12.504 20 12.549 19.996 17.996 4.004 17.996Z" /></svg
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
+										><svg viewBox="0 0 24 24">
+											<path d="M8 6.5H17.5V16" />
+											<path d="M6 8.5H15.5V18" />
+											<path d="M4 10.5H13.5V20H4Z" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Tab management </span>
 								</button>

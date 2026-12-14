@@ -234,6 +234,104 @@ export function freehandSegments(points: readonly Point[]): Cubic[] {
 	})
 }
 
+function bezierPoint(seg: Cubic, t: number): Point {
+	const s = 1 - t
+	return {
+		x: s ** 3 * seg.start.x + 3 * s * s * t * seg.a.x + 3 * s * t * t * seg.b.x + t ** 3 * seg.end.x,
+		y: s ** 3 * seg.start.y + 3 * s * s * t * seg.a.y + 3 * s * t * t * seg.b.y + t ** 3 * seg.end.y,
+	}
+}
+
+function bezierDerivative(seg: Cubic, t: number): Point {
+	const s = 1 - t
+	return {
+		x: 3 * s * s * (seg.a.x - seg.start.x) + 6 * s * t * (seg.b.x - seg.a.x) + 3 * t * t * (seg.end.x - seg.b.x),
+		y: 3 * s * s * (seg.a.y - seg.start.y) + 6 * s * t * (seg.b.y - seg.a.y) + 3 * t * t * (seg.end.y - seg.b.y),
+	}
+}
+
+function unit(v: Point): Point {
+	const n = Math.hypot(v.x, v.y) || 1
+	return { x: v.x / n, y: v.y / n }
+}
+
+function arcLengthOf(seg: Cubic): number {
+	let previous = seg.start
+	let length = 0
+	for (let i = 1; i <= 16; i++) {
+		const point = bezierPoint(seg, i / 16)
+		length += distance(previous, point)
+		previous = point
+	}
+	return length
+}
+
+/**
+ * Direction pointing out through the tip. `euclidean` is how far back along the stroke to read it,
+ * so a short hook hidden inside the arrowhead does not turn the head.
+ */
+export function outwardTangent(curve: readonly Cubic[], atStart: boolean, euclidean: number): Point {
+	if (!curve.length) return { x: atStart ? -1 : 1, y: 0 }
+	const tip = atStart ? curve[0].start : curve[curve.length - 1].end
+	const ordered = atStart ? curve : [...curve].reverse()
+	for (const seg of ordered) {
+		const local = atStart ? seg : { start: seg.end, a: seg.b, b: seg.a, end: seg.start }
+		if (distance(local.end, tip) <= euclidean) continue
+		let low = 0
+		let high = 1
+		for (let i = 0; i < 20; i++) {
+			const t = (low + high) / 2
+			if (distance(bezierPoint(local, t), tip) < euclidean) low = t
+			else high = t
+		}
+		const slope = bezierDerivative(local, high)
+		return unit({ x: -slope.x, y: -slope.y })
+	}
+	const far = atStart ? curve[curve.length - 1] : curve[0]
+	const slope = bezierDerivative(far, atStart ? 1 : 0)
+	return unit(atStart ? { x: -slope.x, y: -slope.y } : slope)
+}
+
+/**
+ * Replace the painted tip with a short run whose end points along `dir` (out through the tip).
+ * The geometric tip stays put. A curve shorter than `length` is left alone.
+ */
+export function straightenTip(curve: Cubic[], atStart: boolean, length: number, dir: Point) {
+	if (!curve.length || length <= 0) return
+	const total = curve.reduce((sum, seg) => sum + arcLengthOf(seg), 0)
+	if (total <= length + 1) return
+	const backup = curve.map((seg) => ({
+		start: { ...seg.start },
+		a: { ...seg.a },
+		b: { ...seg.b },
+		end: { ...seg.end },
+	}))
+	const tip = atStart ? { ...curve[0].start } : { ...curve[curve.length - 1].end }
+	trimTip(curve, length, atStart)
+	if (!curve.length) {
+		curve.push(...backup)
+		return
+	}
+	const cut = atStart ? { ...curve[0].start } : { ...curve[curve.length - 1].end }
+	const span = Math.max(distance(tip, cut), 0.5)
+	const handle = span / 3
+	if (atStart) {
+		curve.unshift({
+			start: tip,
+			a: { x: tip.x - dir.x * handle, y: tip.y - dir.y * handle },
+			b: { x: cut.x + dir.x * handle, y: cut.y + dir.y * handle },
+			end: cut,
+		})
+	} else {
+		curve.push({
+			start: cut,
+			a: { x: cut.x + dir.x * handle, y: cut.y + dir.y * handle },
+			b: { x: tip.x - dir.x * handle, y: tip.y - dir.y * handle },
+			end: tip,
+		})
+	}
+}
+
 /** Shorten only the painted stroke under an arrow. The path used for dragging and snapping stays intact. */
 export function trimTip(curve: Cubic[], length: number, atStart: boolean) {
 	if (!curve.length) return
