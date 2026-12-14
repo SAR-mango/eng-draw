@@ -56,6 +56,10 @@ export abstract class CircuitComponent {
 	 * the position of the component reference point in world coordinates
 	 */
 	public position: SVG.Point
+	/** The visible body can sit off the midpoint used to move and rotate a path. */
+	public get bodyCenter(): SVG.Point {
+		return this.position
+	}
 	public annotationHost?: CircuitComponent
 	public annotationRole?: AnnotationRole
 	public annotations?: AnnotationApi

@@ -148,7 +148,9 @@ Drawing shapes support text alignment, wrapping, font choice, and 4–72 pt font
 
 ## Connections and junctions
 
-Electrical wires and straight lines are separate tools: a wire represents an electrical path, while a straight line is ordinary artwork. Clicking the same endpoint twice or pressing <kbd>Enter</kbd> finishes a path. Use <kbd>Ctrl</kbd>/<kbd>⌘</kbd> during wire drawing for straight routed segments. Terminals are shown while placing a symbol; snapped terminals highlight so you can see which connection points will meet the grid.
+Use **Wire** for electrical connections and **Line** for drawing. Click each corner of a wire, then click the last point again or press <kbd>Enter</kbd> to finish. Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> to constrain each segment to a horizontal or vertical line. Terminals highlight as they snap into place.
+
+When you connect a resistor straight into a MOSFET gate, the editor includes the gate pin in the length it uses to center the resistor. The same rule applies at either end of a two-terminal component. If the wire turns before it reaches the pin, the pin has no effect on the center.
 
 Use **Auto junction dots** when you want visible dots at explicit wire branches. It scans existing branches when enabled and records the scan as one undoable change. It does not turn every crossing into a connection, and it does not add dots to transistor internals or placement previews. Generated dots are cleaned up when the branch is removed. The preference is local to this browser, not embedded as a global application setting in every drawing.
 

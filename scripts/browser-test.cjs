@@ -348,6 +348,68 @@ async function main() {
 					point.x += 6 * step - gate.x
 					point.y += 6 * step - gate.y
 				}
+			// The gate terminal is at (6, 6), one step before the gate bar. Place the
+			// transistor last so this also checks recentering an existing resistor.
+			const resistor = (...args) => part("american resistor", ...args)
+			await fixture([
+				{ ...resistor(0, 6, 6, 6), annotation: { value: { text: "1k", dx: 0, dy: 2 * step } } },
+				resistor(9, 4, 9, -2),
+				resistor(14, 0, 14, 6),
+				resistor(20, 0, 20, 6),
+				resistor(24, 6, 30, 6),
+				resistor(36, 0, 36, 6),
+				resistor(46, 6, 40, 6),
+				resistor(50, 0, 50, 2),
+				node("sground", 14, 6),
+				node("sground", 20, 8),
+				wire([20, 6], [20, 8]),
+				node("sground", 30, 6),
+				node("sground", 36, 8),
+				wire([36, 6], [38, 6], [38, 8], [36, 8]),
+				node("sground", 40, 6, { rotation: -90 }),
+				node("sground", 46, 6, { rotation: 90, scale: { x: 2, y: 2 } }),
+				node("sground", 50, 2),
+				transistor,
+			])
+			const checkCenters = async () => {
+				const centers = await page
+					.locator('#canvas use[*|href="#path_american-resistor-v2"]')
+					.evaluateAll((nodes) =>
+						nodes.map((node) => {
+							const m = node.transform.baseVal.consolidate().matrix
+							return [m.e, m.f]
+						})
+					)
+				const expected = [
+					[3.5, 6],
+					[9, 1.5],
+					[14, 3.25],
+					[20, 4.25],
+					[27, 6],
+					[36, 3],
+					[43.25, 6],
+					[50, 1],
+				]
+				assert.equal(centers.length, expected.length)
+				for (const [i, [x, y]] of expected.entries())
+					assert.ok(
+						Math.hypot(centers[i][0] / step - x, centers[i][1] / step - y) < 0.001,
+						JSON.stringify(centers)
+					)
+				const valueX = await page.evaluate(
+					() => window.mainController.circuitComponents.find((c) => c.annotationRole === "value").position.x
+				)
+				assert.ok(Math.abs(valueX - centers[0][0]) < 0.003)
+			}
+			await checkCenters()
+			const centered = await save()
+			assert.deepEqual(
+				centered.data.drawing.components[0].points,
+				[pt(0, 6), pt(6, 6)].map(({ x, y }) => ({ x: +x.toFixed(3), y: +y.toFixed(3) }))
+			)
+			await load(centered.destination)
+			await checkCenters()
+			assert.deepEqual((await save()).data, centered.data)
 			await fixture([
 				part("battery", 1, 0, 1, 8),
 				node("tlground", 1, 8),

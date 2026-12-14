@@ -7,6 +7,7 @@ export type SymbolDesign = { svg: string; pins: Pin[] }
 // Dimensions and terminals share the same fixed 2.5 mm unit. Convert only at the SVG boundary.
 const coord = (n: number) => +(n * g).toFixed(8)
 const thin = `stroke-width="${strokePx}"`
+const lead = thin + ' data-pin-lead="true"'
 const body = `stroke-width="${bodyStrokePx}"`
 const fillable = 'class="fillable"'
 function path(commands: string, attrs = body) {
@@ -37,7 +38,7 @@ function passive(name: string, version: number) {
 		// KiCad Device:R_Potentiometer_US, rotated for a left-to-right path.
 		// One 100 mil interval is one grid step. Extend the wiper lead to the next grid point.
 		const track = path("M-1 0H-.9L-.75 -.4 -.45 .4 -.15 -.4 .15 .4 .45 -.4 .75 .4 .9 0H1")
-		const stem = path("M0 -2V-.6", thin)
+		const stem = path("M0 -2V-.6", lead)
 		const arrow = path("M0 -.45L-.2 -.9 .2 -.9Z", thin + ' fill="currentColor"')
 		return bipole(track + stem + arrow, 1, [["wiper", 0, -2]])
 	}
@@ -64,8 +65,8 @@ function passive(name: string, version: number) {
 	}
 	if (kind === "american potentiometer") {
 		// The flat contact touches only the middle crest. Keep the original arrow in saved drawings.
-		if (version >= 3) return bipole(svg + path("M0 -2V-.5", thin) + path("M-.35 -.5H.35"), 1, [["wiper", 0, -2]])
-		return bipole(svg + path("M0 -2V-.30", thin) + path("M-.3 -.84L0 -.30 .3 -.84", body), 1, [["wiper", 0, -2]])
+		if (version >= 3) return bipole(svg + path("M0 -2V-.5", lead) + path("M-.35 -.5H.35"), 1, [["wiper", 0, -2]])
+		return bipole(svg + path("M0 -2V-.30", lead) + path("M-.3 -.84L0 -.30 .3 -.84", body), 1, [["wiper", 0, -2]])
 	}
 	if (variable && version >= 3) {
 		// The adjustment arrow clears the peaks of the zigzag and the coil.
@@ -101,18 +102,18 @@ function source(name: string) {
 
 function amplifier(opAmp: boolean, compact: boolean) {
 	const h = opAmp ? 2.2 : 2
-	let svg = path(`M-2 -${h}L3 0 -2 ${h}Z`, body + " " + fillable) + (compact ? "" : path("M3 0H4", thin))
+	let svg = path(`M-2 -${h}L3 0 -2 ${h}Z`, body + " " + fillable) + (compact ? "" : path("M3 0H4", lead))
 	const input = compact ? -2 : -3
 	const output = compact ? 3 : 4
 	if (!opAmp)
-		return design(svg + (compact ? "" : path("M-3 0H-2", thin)), [
+		return design(svg + (compact ? "" : path("M-3 0H-2", lead)), [
 			["in", input, 0],
 			["out", output, 0],
 		])
 	// The supply leads meet the sloped edges, while their external pins stay on the grid.
 	if (!compact)
 		svg +=
-			path("M-3 -1H-2M-3 1H-2", thin) + path(`M0 -2V-${h * 0.6}M0 2V${h * 0.6}`, thin + ' data-power-pins="true"')
+			path("M-3 -1H-2M-3 1H-2", lead) + path(`M0 -2V-${h * 0.6}M0 2V${h * 0.6}`, thin + ' data-power-pins="true"')
 	return design(svg + sign(true, -1.12, -1) + sign(false, -1.12, 1), [
 		["+", input, -1],
 		["-", input, 1],
@@ -143,7 +144,7 @@ function sequential(name: string, schmitt: boolean, version: number) {
 	const labels: string[] = []
 	const row = (slot: number, x: number, y: number, label: string) => {
 		pins.push(["pin " + slot, x * 4, y])
-		svg += path(`M${x * 4} ${y}H${x * 3.5}`, thin)
+		svg += path(`M${x * 4} ${y}H${x * 3.5}`, lead)
 		if (label) labels.push(`<path data-ff-label="${label}" transform="translate(${coord(x * 2.55)} ${coord(y)})"/>`)
 	}
 	row(
@@ -173,7 +174,7 @@ function switchDesign(name: string, compact: boolean) {
 		const y = name === "spdt" ? -1 : 1
 		const pin = compact ? 1 : 2
 		return design(
-			(compact ? "" : path("M-2 0H-1.175M1.175 -1H2M1.175 1H2", thin)) +
+			(compact ? "" : path("M-2 0H-1.175M1.175 -1H2M1.175 1H2", lead)) +
 				path(`M-1 0L1 ${y}`) +
 				contact(-1, 0) +
 				contact(1, -1) +
@@ -260,13 +261,13 @@ export function symbolDesign(
 		case "latch JK":
 			return sequential(name, schmitt, version)
 		case "sground":
-			return design(path("M0 0V.5", thin) + path("M-.5 .5H.5L0 1Z"), center)
+			return design(path("M0 0V.5", lead) + path("M-.5 .5H.5L0 1Z"), center)
 		case "tlground":
-			return design(path("M0 0V.5", thin) + path("M-.5 .5H.5M-.25 .75H.25M-.05 1H.05"), center)
+			return design(path("M0 0V.5", lead) + path("M-.5 .5H.5M-.25 .75H.25M-.05 1H.05"), center)
 		case "vcc":
-			return design(path("M0 0V-1", thin) + path("M-.5 -.5L0 -1 .5 -.5"), center)
+			return design(path("M0 0V-1", lead) + path("M-.5 -.5L0 -1 .5 -.5"), center)
 		case "supply-up-flat":
-			return design(path("M0 0V-.5", thin) + path("M-.5 -.5H.5"), center)
+			return design(path("M0 0V-.5", lead) + path("M-.5 -.5H.5"), center)
 		case "spdt":
 		case "cute spdt down":
 		case "normal open switch":
@@ -295,7 +296,7 @@ export function symbolDesign(
 		case "tlinestub":
 			if (version === 3) return design(`<g transform="translate(${g} 0)">${barrelArtwork(2 * g)}</g>`, center)
 			return design(
-				path("M0 0H1", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
+				path("M0 0H1", lead) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
 				center
 			)
 	}

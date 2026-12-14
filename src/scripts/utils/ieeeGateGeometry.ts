@@ -268,11 +268,11 @@ function terminal(
 ): string {
 	const direction = Math.sign(pinX - bodyX) || 1
 	if (!inverted && Math.abs(pinX - bodyX) < 1e-6) return ""
-	if (!inverted) return `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(bodyX)}"/>`
+	if (!inverted) return `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(bodyX)}" data-pin-lead="true"/>`
 	// Preserve existing grid pins even on a short lead. A lead must never cross the hollow interior.
 	const center = bubbleX ?? bodyX + direction * ieeeGateBubbleR
 	const rim = center + direction * ieeeGateBubbleR
-	const lead = `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}"/>`
+	const lead = `<path fill="none" d="M${fmt(pinX)} ${fmt(y)}H${fmt(rim)}" data-pin-lead="true"/>`
 	const circle =
 		`<circle class="fillable" fill="none" cx="${fmt(center)}" cy="${fmt(y)}" r="${fmt(ieeeGateBubbleR)}"` +
 		(removablePin ? ` pointer-events="all"` : "") +

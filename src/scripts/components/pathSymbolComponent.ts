@@ -44,6 +44,8 @@ import {
 	strokePx,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
+import { drawingPinRuns, symbolLeads } from "./pinCentering"
+import { pinCenterOffset, PinLead, PinRuns } from "../utils/pinCentering"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
 
 export type PoleEntry = { key: string; name: string }
@@ -634,7 +636,27 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}
 	}
 
-	public update(): void {
+	public pinLeads: PinLead[] = []
+	private offset = new SVG.Point()
+
+	public get bodyCenter() {
+		return this.position.add(this.offset)
+	}
+
+	private centerOffset(runs: PinRuns) {
+		const length = Math.abs((this.relSymbolEnd.x - this.relSymbolStart.x) * this.scaleState.x)
+		const [a, b] = this.referencePoints
+		const { x, y } = pinCenterOffset(a, b, length, runs)
+		return new SVG.Point(x, y)
+	}
+
+	public refreshCenter(runs: PinRuns) {
+		if (this.offset.eq(this.centerOffset(runs))) return
+		this.update(runs)
+		for (let group = this.parentGroup; group; group = group.parentGroup) group.update()
+	}
+
+	public update(runs = drawingPinRuns()): void {
 		this.position = this.referencePoints[0].add(this.referencePoints[1]).div(2)
 
 		const angle = Math.atan2(
@@ -662,6 +684,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value != voltageConventionInvert ? -1 : 1)
 
 		if (this.referenceSymbol.tikzName === "tline") this.stretchTline()
+		this.offset = this.centerOffset(runs)
 
 		let m = this.getTransformMatrix()
 		const width = libraryStrokePx(this.scaleState.x, this.componentVariant.artworkScale)
@@ -749,6 +772,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
+		if (this.snappingPoints.length > 2)
+			this.pinLeads = symbolLeads(this, this.componentVariant.symbol.node, this.snappingPoints.slice(2))
+		else this.pinLeads = []
 		this.annotations?.follow()
 		this.updateTheme()
 	}
@@ -807,7 +833,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}).lmultiply(
 			new SVG.Matrix({
 				rotate: -this.rotationDeg,
-				translate: [this.position.x, this.position.y],
+				translate: this.bodyCenter.toArray(),
 			})
 		)
 	}
@@ -1076,7 +1102,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		)
 
 		// actually move and rotate the label to the correct position
-		let compRef = this.position.add(referenceOffset)
+		let compRef = this.bodyCenter.add(referenceOffset)
 		let movePos = compRef.sub(labelRef)
 		labelSVG.transform({
 			rotate: -rotAngle,
