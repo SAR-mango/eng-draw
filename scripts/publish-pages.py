@@ -2,7 +2,6 @@
 """Build the static app into the repository root for GitHub Pages."""
 
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,20 +34,10 @@ def publish() -> None:
     files: dict[str, bytes] = {}
     for source in sorted(path for path in DIST.rglob("*") if path.is_file()):
         relative = source.relative_to(DIST).as_posix()
-        if source.name.startswith("Satoshi-Variable"):
-            continue
         content = source.read_bytes()
         if source.name.startswith("symbols.") and source.suffix == ".svg":
             cleaned_svg = "\n".join(line.rstrip() for line in content.decode("utf-8").splitlines())
             content = cleaned_svg.encode("utf-8") + b"\n"
-        if source.suffix == ".css":
-            css = content.decode("utf-8")
-            css = re.sub(r"@font-face\{font-family:Satoshi;.*?\}", "", css)
-            css = css.replace("font-family:Satoshi,system-ui,sans-serif", "font-family:system-ui,sans-serif")
-            css = css.replace('"Satoshi", system-ui, sans-serif', "system-ui, sans-serif")
-            if "Satoshi" in css:
-                raise SystemExit(f"The Pages stylesheet still references Satoshi: {relative}")
-            content = css.encode("utf-8")
         files[relative] = content
 
     for license_file in sorted(LICENSES.glob("*-LICENSE.txt")):

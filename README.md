@@ -35,7 +35,7 @@ npm run pages
 
 This builds the app, copies the production files to the repository root, and keeps the root free of stale hashed assets. Commit and push the generated files on `main`; GitHub Pages will publish the app at <https://sar-mango.github.io/eng-draw/> and render [the illustrated manual](docs/manual.md) at `/docs/manual.html`.
 
-The local app uses the bundled Satoshi interface font. The Pages build omits that webfont because its license prohibits hosting it on websites; the deployed interface uses the system sans-serif fallback. The build copies the drawing-font license notices into `licenses/`.
+The local app and GitHub Pages use the bundled Satoshi interface font. [Fontshare identifies Satoshi](https://www.fontshare.com/fonts/satoshi) as covered by the [ITF Free Font License](https://www.fontshare.com/licenses/sil-ofl), which permits self-hosting on your own websites and applications. Satoshi is used for the interface only; drawing text uses the separately licensed fonts listed in `src/fonts/`. The Pages build copies the font license notices into `licenses/`.
 
 ## Drawing
 
