@@ -9,24 +9,9 @@ import {
 	CanvasSettings,
 	PropertyController,
 } from "../internal"
-import { defaultView, defaultZoom } from "../utils/defaultView"
+import { defaultView, defaultZoom, gridZoom, userUnitsPerCm } from "../utils/defaultView"
 import { applySelectionOutlineZoom } from "../utils/selectionHelper"
 import { oneStepBackward, oneStepForward, toBack, toFront } from "../utils/drawOrder"
-
-type PanningEventDetail = {
-	box: SVG.Box
-	event: MouseEvent
-}
-
-type WheelZoomEventDetail = {
-	level: number
-	focus: SVG.Point
-}
-
-type PinchZoomEventDetail = {
-	box: SVG.Box
-	focus: SVG.Point
-}
 
 /** Subdivision counts the grid slider can stop on. */
 export const GRID_SUBDIVISIONS = [4, 8, 10]
@@ -79,10 +64,9 @@ export class CanvasController {
 	public majorGridSubdivisions = 4
 	public gridVisible = true
 
-	/**
-	 * Needed for window size changes to reconstruct the old zoom level.
-	 */
-	private canvasBounds: DOMRect | null = null
+	// Accumulate tiny trackpad and pinch increments between whole-pixel grid steps.
+	private requestedZoom = defaultZoom
+	private panRemainder = { x: 0, y: 0 }
 
 	/** zoom parameters; small zoomFactor for more granular control
 	 */
@@ -92,6 +76,11 @@ export class CanvasController {
 	private zoomCurrent = defaultZoom
 	public get currentZoom() {
 		return this.zoomCurrent
+	}
+
+	/** Preserve saved zoom precision independently of the current grid subdivision. */
+	public get viewZoom() {
+		return this.requestedZoom
 	}
 
 	/**
@@ -154,14 +143,12 @@ export class CanvasController {
 					let newPos = new SVG.Point(currentViewBox.x, currentViewBox.y).add(
 						direction.mul(panFactor / this.zoomCurrent)
 					)
-					// this.canvas.zoom(this.zoomCurrent,newPos)
 					this.canvas.viewbox(newPos.x, newPos.y, currentViewBox.w, currentViewBox.h)
-					this.movePaper({ detail: {} } as CustomEvent)
+					this.movePaper()
 				}
 			}
 		})
 
-		this.onResizeCanvas()
 		this.resetView()
 
 		// observe page size change
@@ -172,10 +159,20 @@ export class CanvasController {
 		this.canvas.node.addEventListener("wheel", (event) => this.onWheel(event), { passive: false })
 
 		// Drag picture with mouse
-		canvas.on("panning", this.movePaper, this, { passive: false })
+		canvas.on("panning", (event: CustomEvent<{ box: SVG.Box }>) => {
+			// The plugin applies this box after dispatching the event.
+			event.preventDefault()
+			this.canvas.viewbox(event.detail.box)
+			this.movePaper()
+		})
 
 		// Touchscreen pinch zoom updates the grid separately from trackpad wheel events.
-		canvas.on("zoom", this.movePaper, this, { passive: true })
+		canvas.on("zoom", (event: CustomEvent<{ focus: SVG.Point }>) => {
+			this.zoomBy(
+				this.canvas.node.getBoundingClientRect().width / this.canvas.viewbox().w / this.zoomCurrent,
+				event.detail.focus
+			)
+		})
 
 		const rememberPointer = (event: MouseEvent) => {
 			this.lastClientX = event.clientX
@@ -200,8 +197,8 @@ export class CanvasController {
 		PropertyController.instance.setSliderValues(this.majorGridSizecm, this.majorGridSubdivisions)
 		if (settings.viewBox) {
 			this.canvas.viewbox(settings.viewBox)
-			this.canvas.zoom(settings.viewZoom, new SVG.Point())
-			this.zoomCurrent = settings.viewZoom
+			this.requestedZoom = settings.viewZoom ?? defaultZoom
+			this.zoomCurrent = gridZoom(this.requestedZoom, this.majorGridSubdivisions)
 			this.onResizeCanvas()
 		}
 	}
@@ -210,11 +207,10 @@ export class CanvasController {
 		const bounds = this.canvas.node.getBoundingClientRect()
 		if (bounds.width < 1 || bounds.height < 1) return
 		const view = defaultView(bounds.width, bounds.height)
-		this.zoomCurrent = view.zoom
+		this.panRemainder = { x: 0, y: 0 }
+		this.requestedZoom = this.zoomCurrent = view.zoom
 		this.canvas.viewbox(view.x, view.y, view.width, view.height)
-		// onResizeCanvas derives zoom from the previous bounds, so record the size this view was built for.
-		this.canvasBounds = bounds
-		this.onResizeCanvas()
+		this.movePaper()
 	}
 
 	public fitView() {
@@ -228,44 +224,33 @@ export class CanvasController {
 			}
 		}
 
-		if (bbox) {
-			let canvasBox = this.canvas.viewbox()
-			let zoomFactor = Math.min(canvasBox.w / bbox.w, canvasBox.h / bbox.h) * 0.98 // sligtly more zoomed out
-			if (zoomFactor * this.zoomCurrent > this.zoomMax) {
-				zoomFactor = this.zoomMax / this.zoomCurrent
-			} else if (zoomFactor * this.zoomCurrent < this.zoomMin) {
-				zoomFactor = this.zoomMin / this.zoomCurrent
-			}
-			let newSize = new SVG.Point(canvasBox.w, canvasBox.h).mul(zoomFactor)
-			canvasBox = new SVG.Box(bbox.cx - newSize.x / 2, bbox.cy - newSize.y / 2, newSize.x, newSize.y)
-			this.canvas.viewbox(canvasBox)
-			this.zoomCurrent *= zoomFactor
-			this.canvas.zoom(this.zoomCurrent, new SVG.Point(bbox.cx, bbox.cy))
-			this.onResizeCanvas()
-		} else {
-			this.resetView()
-		}
+		if (bbox) this.showArea(bbox, 0.98)
+		else this.resetView()
 	}
 
-	/**
-	 * Center `area` (canvas units) and zoom so it just fits the canvas, within the zoom limits. Use it to
-	 * show the part of the drawing the sender had on screen, on a canvas of any size.
-	 */
-	public showArea(area: SVG.Box) {
-		const canvasBox = this.canvas.viewbox()
-		let zoomFactor = Math.min(canvasBox.w / area.w, canvasBox.h / area.h)
-		if (zoomFactor * this.zoomCurrent > this.zoomMax) {
-			zoomFactor = this.zoomMax / this.zoomCurrent
-		} else if (zoomFactor * this.zoomCurrent < this.zoomMin) {
-			zoomFactor = this.zoomMin / this.zoomCurrent
-		}
-		const center = new SVG.Point(area.cx, area.cy)
+	/** Round down when fitting, so the outermost objects stay visible. */
+	public showArea(area: SVG.Box, margin = 1) {
+		const { width, height } = this.canvas.node.getBoundingClientRect()
+		const level = Math.min(width / area.w, height / area.h) * margin
+		const zoom = gridZoom(level, this.majorGridSubdivisions, true)
+		this.requestedZoom = this.zoomCurrent = zoom
+		this.canvas.viewbox(area.cx - width / zoom / 2, area.cy - height / zoom / 2, width / zoom, height / zoom)
+		this.movePaper()
+	}
+
+	private zoomBy(factor: number, focus: SVG.Point) {
+		this.requestedZoom = Math.max(this.zoomMin, Math.min(this.zoomMax, this.requestedZoom * factor))
+		this.zoomCurrent = gridZoom(this.requestedZoom, this.majorGridSubdivisions)
+		const box = this.canvas.viewbox()
+		const { width, height } = this.canvas.node.getBoundingClientRect()
+		const ratio = width / box.w / this.zoomCurrent
 		this.canvas.viewbox(
-			new SVG.Box(center.x - canvasBox.w / 2, center.y - canvasBox.h / 2, canvasBox.w, canvasBox.h)
+			focus.x + (box.x - focus.x) * ratio,
+			focus.y + (box.y - focus.y) * ratio,
+			width / this.zoomCurrent,
+			height / this.zoomCurrent
 		)
-		this.zoomCurrent *= zoomFactor
-		this.canvas.zoom(this.zoomCurrent, center)
-		this.onResizeCanvas()
+		this.movePaper()
 	}
 
 	public moveComponentsForward(components: CircuitComponent[]) {
@@ -348,7 +333,7 @@ export class CanvasController {
 			const dx = (moveEv.clientX - startX) / pixelsPerUnit
 			const dy = (moveEv.clientY - startY) / pixelsPerUnit
 			this.canvas.viewbox(startBox.x - dx, startBox.y - dy, startBox.w, startBox.h)
-			this.movePaper({ detail: {} } as CustomEvent)
+			this.movePaper()
 		}
 		const end = (upEv: MouseEvent) => {
 			if (upEv.button !== 0) {
@@ -373,18 +358,19 @@ export class CanvasController {
 			: 1
 		if (event.ctrlKey || event.metaKey) {
 			const focus = CanvasController.eventToPoint(event, false)
-			const level = Math.max(
-				this.zoomMin,
-				Math.min(this.zoomMax, this.canvas.zoom() * Math.exp(-event.deltaY * unit * 0.01))
-			)
-			this.canvas.zoom(level, focus)
-			this.zoomCurrent = level
+			this.zoomBy(Math.exp(-event.deltaY * unit * 0.01), focus)
+			return
 		} else {
 			// Use the screen matrix so panning follows both axes at any canvas zoom.
 			const inverse = this.canvas.screenCTM().inverse()
 			let dx = event.deltaX * unit
 			let dy = event.deltaY * unit
 			if (event.shiftKey && dx === 0) [dx, dy] = [dy, 0]
+			dx += this.panRemainder.x
+			dy += this.panRemainder.y
+			this.panRemainder = { x: dx - Math.round(dx), y: dy - Math.round(dy) }
+			dx = Math.round(dx)
+			dy = Math.round(dy)
 			this.canvas.viewbox(
 				box.x + inverse.a * dx + inverse.c * dy,
 				box.y + inverse.b * dx + inverse.d * dy,
@@ -392,7 +378,7 @@ export class CanvasController {
 				box.h
 			)
 		}
-		this.movePaper({ detail: {} } as CustomEvent)
+		this.movePaper()
 	}
 
 	/**
@@ -473,88 +459,43 @@ export class CanvasController {
 	public changeGrid(majorSizecm: number, majorSubdivisions: number) {
 		this.majorGridSubdivisions = majorSubdivisions
 		this.majorGridSizecm = majorSizecm
-		let minorGridDistance = majorSizecm / majorSubdivisions
-		const snapDistanceNum = new SVG.Number(minorGridDistance, "cm").toString()
-		const snapDistancePx = new SVG.Number(minorGridDistance, "cm").convertToUnit("px").value
-		const majorDistanceNum = new SVG.Number(majorSizecm, "cm").toString()
-		const majorDistancePx = new SVG.Number(majorSizecm, "cm").convertToUnit("px").value
-
-		// change small grid
-		const minorGrid = document.getElementById("smallGridPattern")
-		minorGrid.setAttribute("width", snapDistanceNum)
-		minorGrid.setAttribute("height", snapDistanceNum)
-		minorGrid.children[0]?.setAttribute("d", `M ${snapDistancePx} 0 L 0 0 0 ${snapDistancePx}`)
-
-		// change large grid
-		const majorGrid = document.getElementById("gridPattern")
-		majorGrid.setAttribute("width", majorDistanceNum)
-		majorGrid.setAttribute("height", majorDistanceNum)
-		majorGrid.children[0]?.setAttribute("width", majorDistanceNum)
-		majorGrid.children[0]?.setAttribute("height", majorDistanceNum)
-		majorGrid.children[1]?.setAttribute("d", `M ${majorDistancePx} 0 L 0 0 0 ${majorDistancePx}`)
+		// Draw both halves at tile boundaries. Nested, translated patterns clipped
+		// one half of each grid stroke and left a dark fringe on one side.
+		const size = majorSizecm * userUnitsPerCm
+		const grid = document.getElementById("gridPattern")
+		grid.setAttribute("width", String(size))
+		grid.setAttribute("height", String(size))
+		const minor = []
+		for (let i = 1; i < majorSubdivisions; i++) {
+			const offset = (i * size) / majorSubdivisions
+			minor.push(`M ${offset} 0 V ${size} M 0 ${offset} H ${size}`)
+		}
+		grid.children[0].setAttribute("d", minor.join(" "))
+		grid.children[1].setAttribute("d", `M 0 0 H ${size} V ${size} H 0 Z`)
+		if (gridZoom(this.requestedZoom, majorSubdivisions) !== this.zoomCurrent) {
+			this.zoomBy(1, new SVG.Point())
+		}
 	}
 
-	/**
-	 * Called if the window/page is resized.
-	 *
-	 * Corrects the canvas viewBox. Also calls `#movePaper` to fix the axis.
-	 */
 	private onResizeCanvas() {
-		const newCanvasBounds = this.canvas.node.getBoundingClientRect()
-		/** @type {SVG.Box} */
-		const oldViewbox: SVG.Box = this.canvas.viewbox() || new SVG.Box()
-		const zoom =
-			!this.canvasBounds ? 1 : (
-				Math.max(
-					0.25,
-					Math.min(
-						10,
-						this.canvasBounds.width / oldViewbox.width,
-						this.canvasBounds.height / oldViewbox.height
-					)
-				)
-			)
-
-		const newViewbox = new SVG.Box(
-			oldViewbox.x,
-			oldViewbox.y,
-			newCanvasBounds.width / zoom,
-			newCanvasBounds.height / zoom
-		)
-		this.canvas.viewbox(newViewbox)
-
-		let customEvent = new CustomEvent<PanningEventDetail>("", {
-			detail: {
-				box: newViewbox,
-				event: null,
-			},
-		})
-		this.movePaper(customEvent) // fixes axis
-
-		this.canvasBounds = newCanvasBounds
+		const { width, height } = this.canvas.node.getBoundingClientRect()
+		if (!width || !height) return
+		const { x, y } = this.canvas.viewbox()
+		this.canvas.viewbox(x, y, width / this.zoomCurrent, height / this.zoomCurrent)
+		this.movePaper()
 	}
 
-	/**
-	 * Move paper/grid and axis on zoom/pan.
-	 */
-	private movePaper(
-		evt: CustomEvent<PanningEventDetail> | CustomEvent<WheelZoomEventDetail> | CustomEvent<PinchZoomEventDetail>
-	) {
-		let level: number | null = null
-		if (evt.detail instanceof Object && "level" in evt.detail) {
-			this.zoomCurrent = evt.detail.level
-			// the wheel zoom event comes before the view box changes, so the level is the only current value
-			level = evt.detail.level
-		}
-		let box: SVG.Box = this.canvas.viewbox()
+	private movePaper() {
+		const box = this.canvas.viewbox()
+		const level = this.zoomCurrent
+		// The stroke is inset from the grid. Align the origin as well as the scale
+		// so opposite edges have mirrored coverage after a pan or focused zoom.
+		box.x = Math.round(box.x * level) / level
+		box.y = Math.round(box.y * level) / level
+		this.canvas.viewbox(box)
 		this.paper.move(box.x, box.y)
-		this.xAxis.attr({ x1: box.x, x2: box.x2 })
-		this.yAxis.attr({ y1: box.y, y2: box.y2 })
-
-		if (level === null) {
-			const bounds = this.canvas.node.getBoundingClientRect()
-			level = Math.min(bounds.width / box.width, bounds.height / box.height)
-		}
+		this.xAxis.attr({ x1: box.x, x2: box.x + box.w })
+		this.yAxis.attr({ y1: box.y, y2: box.y + box.h })
 		applySelectionOutlineZoom(this.canvas.node as SVGSVGElement, level)
 		if (this.lastClientX != null) SelectionController.instance.refreshMovePreview()
 	}

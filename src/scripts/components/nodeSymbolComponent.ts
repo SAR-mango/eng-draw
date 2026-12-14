@@ -41,6 +41,7 @@ import {
 	ieeeGateInputChoices,
 	ieeeGateLayout,
 	clampIeeeGateInputs,
+	WireComponent,
 	Undo,
 } from "../internal"
 import { drawingRuns } from "./wireJunctions"
@@ -731,6 +732,18 @@ export class NodeSymbolComponent extends NodeComponent {
 			additionalSnappingPoints:
 				this.snappingPoints.length > 0 ? [] : [new SnapPoint(this, "center", this.componentVariant.mid)],
 		}
+	}
+
+	public beginTextEdit(ev?: MouseEvent): boolean {
+		// A junction dot may be above the wire handle in the drawing order.
+		if (this.referenceSymbol.tikzName === "circ" && !this.parentGroup) {
+			for (const component of MainController.instance.circuitComponents.slice().reverse()) {
+				if (!(component instanceof WireComponent) || !component.isPlaced) continue
+				const index = component.nodeAt(this.position)
+				if (index >= 0) return component.editNode(index)
+			}
+		}
+		return super.beginTextEdit(ev)
 	}
 
 	public updateTheme() {

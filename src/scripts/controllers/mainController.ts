@@ -61,7 +61,8 @@ import { atLeastBreakpoint, uiScale } from "../utils/uiScale"
 
 type TabState = {
 	id: number
-	open: string
+	open: "true" | "false"
+	owner?: string
 	data: SaveFileFormat
 	settings: CanvasSettings
 	designName?: string
@@ -107,6 +108,8 @@ export class MainController {
 	symbols: ComponentSymbol[]
 
 	private tabID = -1
+	private tabOwner = navigator.locks ? "eng-draw-" + crypto.randomUUID() : undefined
+	private closing = false
 
 	/** The id of the stored tab this page shows; -1 until it is chosen. */
 	public get currentTabID() {
@@ -167,15 +170,6 @@ export class MainController {
 			document.title = this.designName.value + (this.designName.value ? " - " : "") + "eng-draw"
 			fileExportName.placeholder =
 				MainController.instance.designName.value.replace(/[^a-z0-9]/gi, "_") || "Drawing"
-
-			let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
-			tabsObjectStore.get(this.tabID).onsuccess = function (event) {
-				const data = (event.target as IDBRequest).result as TabState
-				if (!data) return
-				data.designName = MainController.instance.designName.value
-				tabsObjectStore.put(data)
-				MainController.instance.sendBroadcastMessage("update")
-			}
 		})
 
 		this.initModeButtons()
@@ -229,7 +223,6 @@ export class MainController {
 			ComponentPlacer.instance
 		})
 		this.initPromise = Promise.all([canvasPromise, symbolsDBPromise, mathJaxPromise, fontPromise]).then(() => {
-			document.getElementById("loadingSpinner")?.classList.add("d-none")
 			this.initShortcuts()
 
 			// Prevent "normal" browser menu
@@ -321,10 +314,15 @@ export class MainController {
 		localStorage.removeItem("circuitikz-designer-saveState")
 		sessionStorage.removeItem("circuitikz-designer-tabID")
 
-		const defaultSettings: CanvasSettings = {}
+		const ready = () => document.getElementById("loadingSpinner")?.classList.add("d-none")
+		const url = new URL(location.href)
+		const requested = url.searchParams.get("tabID")
+		const restored = history.state?.drawingTab
+		const newDrawing = url.searchParams.has("new")
 
 		const IDBrequest = indexedDB.open("circuitikz-designer-db", 1)
 		IDBrequest.onerror = function (event) {
+			ready()
 			console.error("IndexedDB error")
 			console.error(event)
 		}
@@ -335,27 +333,40 @@ export class MainController {
 				objectStore.createIndex("open", "open", { unique: false })
 			}
 		}
-		IDBrequest.onsuccess = function (event) {
-			MainController.instance.db = (event.target as IDBOpenDBRequest).result
-
-			window.addEventListener("visibilitychange", (ev) => {
-				if (document.visibilityState == "hidden") {
-					MainController.instance.saveCurrentState(false)
-				}
-			})
-
-			window.addEventListener("beforeunload", (ev) => {
-				MainController.instance.saveCurrentState()
-			})
-
-			// the URL of the current page
-			var url = new URL(window.location.href)
-			// check if a tabID is requested in the URL, otherwise use the first closed tab
-			var requestedID = parseInt(url.searchParams.get("tabID"))
-			let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
-
-			tabsObjectStore.getAll().onsuccess = function (event) {
-				let allTabs: TabState[] = (event.target as IDBRequest).result
+		IDBrequest.onsuccess = async () => {
+			this.db = IDBrequest.result
+			// The browser releases the lock even when the page disappears without pagehide.
+			if (this.tabOwner) {
+				const lifetime = new Promise<void>((release) =>
+					window.addEventListener("pagehide", () => release(), { once: true })
+				)
+				await new Promise<void>((acquired) => {
+					navigator.locks
+						.request(this.tabOwner, () => {
+							acquired()
+							return lifetime
+						})
+						.catch(() => {
+							this.tabOwner = undefined
+							acquired()
+						})
+				})
+			}
+			try {
+				await this.reconcileTabs()
+			} catch (error) {
+				// A failed check must not prevent the editor from starting.
+				console.warn("Could not check which drawings are open", error)
+			}
+			const tabsObjectStore = this.db.transaction("tabs", "readwrite").objectStore("tabs")
+			tabsObjectStore.transaction.onabort = ready
+			tabsObjectStore.transaction.oncomplete = () => {
+				this.sendBroadcastMessage("update")
+				ready()
+			}
+			const read = tabsObjectStore.getAll()
+			read.onsuccess = () => {
+				const allTabs: TabState[] = read.result
 				const legacyDark =
 					(localStorage.getItem("circuitikz-designer-theme") ??
 						(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark"
@@ -367,47 +378,50 @@ export class MainController {
 					}
 				}
 
-				if (Number.isNaN(requestedID)) {
-					// no tabID is requested in the URL, so we need to find the first closed tab
-					requestedID = allTabs.find((tab) => tab.open == "false")?.id ?? -1
+				// Choose and claim in one transaction. A duplicated browser tab can inherit
+				// history.state, but must never write to an already open drawing.
+				const id = requested == null ? restored : Number(requested)
+				const closed = allTabs.filter((tab) => tab.open === "false")
+				const existing =
+					newDrawing ? undefined
+					: id == null ? closed[0]
+					: closed.find((tab) => tab.id === id)
+				let next = 0
+				while (allTabs.some((tab) => tab.id === next)) next++
+				this.tabID = existing?.id ?? next
+				url.searchParams.delete("tabID")
+				url.searchParams.delete("new")
+				history.replaceState({ ...history.state, drawingTab: this.tabID }, "", url)
 
-					if (requestedID < 0) {
-						// no closed tab found, use the next available ID
-						requestedID = 0
-						while (allTabs.find((tab) => tab.id == requestedID)) {
-							requestedID++
-						}
-					}
-				}
-
-				let requestedTab = allTabs.find((tab) => tab.id == requestedID)
-				if (requestedTab) {
-					// if the requested tab is closed, open it
-					requestedTab.open = "true"
-					MainController.instance.tabID = requestedTab.id
-					MainController.instance.designName.updateValue(requestedTab.designName ?? "", true, true)
-					CanvasController.instance.setSettings(requestedTab.settings)
-					SaveController.instance.loadFromJSON(requestedTab.data)
-					tabsObjectStore.put(requestedTab).onsuccess = (event) => {
-						MainController.instance.sendBroadcastMessage("update")
-					}
+				if (existing) {
+					this.designName.updateValue(existing.designName ?? "", true, true)
+					CanvasController.instance.setSettings(existing.settings)
+					if (!SaveController.instance.loadFromJSON(existing.data)) return
 				} else {
-					// The first placement must be undoable back to an empty drawing.
 					Undo.addState()
-					// requested tab not found, so we create a new one
-					const newEntry: TabState = {
-						appearanceVersion: 1,
-						id: requestedID,
-						open: "true",
-						data: emtpySaveState,
-						settings: defaultSettings,
-					}
-					MainController.instance.tabID = requestedID
-					tabsObjectStore.add(newEntry).onsuccess = (event) => {
-						// as soon as the tab is created and saved in the db, we can notify the other tabs
-						MainController.instance.sendBroadcastMessage("update")
-					}
 				}
+				tabsObjectStore.put({
+					...(existing ?? { id: this.tabID, appearanceVersion: 1, data: emtpySaveState, settings: {} }),
+					open: "true",
+					owner: this.tabOwner,
+				})
+				Undo.addChangeListener(() => {
+					if (!this.closing) this.saveCurrentState()
+				})
+				document.addEventListener("visibilitychange", () => {
+					if (document.hidden && !this.closing) {
+						Undo.addState()
+						this.saveCurrentState()
+					}
+				})
+				window.addEventListener("pagehide", () => {
+					this.closing = true
+					Undo.addState()
+					this.saveCurrentState()
+				})
+				window.addEventListener("pageshow", (event) => {
+					if (event.persisted) location.reload()
+				})
 			}
 		}
 
@@ -415,11 +429,12 @@ export class MainController {
 		const settingsModalEl = document.getElementById("tabManagementModal") as HTMLDivElement
 		const settingsTableBody = document.getElementById("tabManagementTableBody") as HTMLTableSectionElement
 
-		settingsModalEl.addEventListener("show.bs.modal", (event) => {
-			this.saveCurrentState(false)
+		// Rendering a broadcast must never save and broadcast another update.
+		const renderTabs = () => {
+			if (!this.db || this.tabID < 0) return
 			let tabsObjectStoreRead = MainController.instance.db.transaction("tabs").objectStore("tabs")
 
-			tabsObjectStoreRead.getAll().onsuccess = function (event) {
+			tabsObjectStoreRead.getAll().onsuccess = (event) => {
 				const currentData = (event.target as IDBRequest).result as TabState[]
 				let totalSize = 0
 
@@ -470,31 +485,19 @@ export class MainController {
 						}
 						if (!open) {
 							button("Open", "btn-primary", "Open this drawing in a new browser tab", () => {
-								// set the data in the object store to open
-								let allOpen = true
-								for (let index = 0; index < tabData.id; index++) {
-									// current data will not be stale since the tab management gets updated immediately when something changes
-									let current = currentData.find((tab) => tab.id == index)
-									if (current) {
-										allOpen = allOpen && current.open == "true"
-									} else {
-										allOpen = false
-									}
-								}
-								if (allOpen) {
-									// if possible, don't use the tabID parameter
-									window.open(".", "_blank")
-								} else {
-									window.open(".?tabID=" + tabData.id, "_blank")
-								}
+								window.open(".?tabID=" + tabData.id, "_blank", "noopener")
 							})
 							button("Delete", "btn-outline-danger", "Delete this closed tab and its drawing", () => {
-								let tabsObjectStore = MainController.instance.db
-									.transaction("tabs", "readwrite")
-									.objectStore("tabs")
-								tabsObjectStore.delete(tabData.id).onsuccess = function () {
-									settingsModalEl.dispatchEvent(new Event("show.bs.modal"))
-									MainController.instance.sendBroadcastMessage("update")
+								const store = this.db.transaction("tabs", "readwrite").objectStore("tabs")
+								const current = store.get(tabData.id)
+								current.onsuccess = () => {
+									if (current.result?.open === "false" && current.result.owner === tabData.owner) {
+										store.delete(tabData.id)
+										store.transaction.oncomplete = () => {
+											renderTabs()
+											this.sendBroadcastMessage("update")
+										}
+									}
 								}
 							})
 						} else if (!here) {
@@ -512,75 +515,21 @@ export class MainController {
 					})
 				settingsTableBody.replaceChildren(...rows)
 
-				// a new browser tab opens the first closed tab, or a new one
-				const newTabButton = document.getElementById("tabManagementNewTab") as HTMLButtonElement
-				newTabButton.onclick = () => {
-					// set the data in the object store to open
-					let requestedID = 0
-					let allOpen = true
-					while (true) {
-						// continue until no tab is found
-						let tab = currentData.find((tab) => tab.id == requestedID)
-
-						if (tab) {
-							requestedID++
-							allOpen = allOpen && tab.open == "true"
-						} else {
-							break
-						}
-					}
-					if (allOpen) {
-						// if possible, don't use the tabID parameter
-						window.open(".", "_blank")
-					} else {
-						window.open(".?tabID=" + requestedID, "_blank")
-					}
-				}
-
-				document.getElementById("storageUsed").innerHTML = sizeString(totalSize)
+				document.getElementById("storageUsed").textContent = sizeString(totalSize)
 			}
-		})
-
-		document.getElementById("probeRefresh").addEventListener("click", () => {
-			// set all open states in indexedDB to false, then send a probe message to all tabs
-			let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
-			tabsObjectStore.getAll().onsuccess = function (event) {
-				let allTabs: TabState[] = (event.target as IDBRequest).result
-
-				let requests: IDBRequest[] = []
-				for (const tab of allTabs) {
-					if (tab.id == MainController.instance.tabID) {
-						// skip this tab
-						continue
-					}
-					if (tab.open == "true") {
-						// set the tab to closed in the db, but keep the data (even if the tab is empty)
-						tab.open = "false"
-						requests.push(tabsObjectStore.put(tab))
-					} else {
-						// if the tab is already closed and has no data, delete the entry (keeps the db clean)
-						if (tab.data.components.length == 0) {
-							requests.push(tabsObjectStore.delete(tab.id))
-						}
-					}
-				}
-				Promise.all(
-					requests.map(
-						(r) =>
-							new Promise((res, rej) => {
-								r.onsuccess = () => res(true)
-								r.onerror = () => rej()
-							})
-					)
-				).then(() => {
-					// after all tabs are closed (in the db, not the tab in the browser), send a probe message to all tabs
-					// this will cause all open tabs to set their state to open=true again
-					settingsModalEl.dispatchEvent(new Event("show.bs.modal"))
-					setTimeout(() => {
-						MainController.instance.sendBroadcastMessage("probe")
-					}, 10)
-				})
+		}
+		const refresh = async () => {
+			if (!this.db || this.tabID < 0) return
+			try {
+				await this.reconcileTabs()
+			} finally {
+				renderTabs()
 			}
+		}
+		settingsModalEl.addEventListener("show.bs.modal", refresh)
+		document.getElementById("probeRefresh").addEventListener("click", refresh)
+		document.getElementById("tabManagementNewTab").addEventListener("click", () => {
+			window.open(".?new", "_blank", "noopener")
 		})
 
 		const favicon = document.getElementById("favicon") as HTMLLinkElement
@@ -590,12 +539,14 @@ export class MainController {
 		faviconAlternate.href = " "
 		faviconAlternate.disabled = true
 
+		let stopHighlight: (() => void) | undefined
 		this.broadcastChannel.onmessage = (event) => {
 			const msg = event.data as MessageData
 
 			if (msg.type == "show") {
 				const tabID = parseInt(msg.payload) // get the tabID
 				if (tabID == MainController.instance.tabID) {
+					stopHighlight?.()
 					const oldTitle = document.title
 
 					let alternateFavicon = true
@@ -612,44 +563,23 @@ export class MainController {
 					const interval = setInterval(switchFavicon, 1100)
 					switchFavicon()
 
-					// Stop flashing if tab becomes visible
-					document.addEventListener("visibilitychange", () => {
-						if (!document.hidden) {
-							clearInterval(interval)
-							alternateFavicon = false
-							switchFavicon()
-						}
-					})
+					stopHighlight = () => {
+						clearInterval(interval)
+						alternateFavicon = false
+						switchFavicon()
+						document.removeEventListener("visibilitychange", stopHighlight)
+						stopHighlight = undefined
+					}
+					document.addEventListener("visibilitychange", stopHighlight)
 				}
 			} else if (msg.type == "update") {
 				if (settingsModalEl.classList.contains("show")) {
-					settingsModalEl.dispatchEvent(new Event("show.bs.modal"))
+					renderTabs()
 				}
+			} else if (msg.type === "probe" && !this.closing && this.tabID >= 0) {
+				this.sendBroadcastMessage("probe-response", msg.from)
 			} else if (msg.type == "clipboard") {
 				CopyPaste.setClipboard(msg.payload)
-			} else if (msg.type == "probe") {
-				// also respond with the orginal sender as the payload
-				this.sendBroadcastMessage("probe-response", msg.from)
-			} else if (msg.type == "probe-response") {
-				if (msg.payload != this.tabID) {
-					// only handle response if the orignal probe message came from this tab
-					return
-				}
-
-				// set the indexedDB entry with tabID msg.tabID to open=true
-				let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
-				tabsObjectStore.get(msg.from).onsuccess = function (event) {
-					const data = (event.target as IDBRequest).result as TabState
-					if (data) {
-						data.open = "true"
-						tabsObjectStore.put(data).onsuccess = function () {
-							MainController.instance.sendBroadcastMessage("update")
-						}
-					}
-				}
-				if (settingsModalEl.classList.contains("show")) {
-					settingsModalEl.dispatchEvent(new Event("show.bs.modal"))
-				}
 			}
 			return false
 		}
@@ -689,39 +619,79 @@ export class MainController {
 		this.broadcastChannel.postMessage(broadcastMessage)
 	}
 
-	public saveCurrentState(closeTab = true) {
-		Undo.addState()
-		let tabsObjectStore = MainController.instance.db.transaction("tabs", "readwrite").objectStore("tabs")
-		tabsObjectStore.get(this.tabID).onsuccess = function (event) {
-			const data = (event.target as IDBRequest).result as TabState
-			if (!data) {
-				// no tab yet: the database is still choosing the tab
-				return
+	/** Check only owners from the original snapshot. Never mark a live tab closed while waiting. */
+	private async reconcileTabs() {
+		const snapshot = await new Promise<TabState[]>((resolve, reject) => {
+			const request = this.db.transaction("tabs").objectStore("tabs").getAll()
+			request.onsuccess = () => resolve(request.result)
+			request.onerror = () => reject(request.error)
+		})
+		const open = snapshot.filter((tab) => tab.open === "true" && tab.id !== this.tabID)
+		if (!open.length) return
+		const live = new Set((await navigator.locks?.query())?.held.map((lock) => lock.name))
+		// Older builds and non-secure origins don't hold Web Locks. Collect their
+		// replies before changing any rows instead of temporarily closing every tab.
+		const responders = new Set<number>()
+		if (open.some((tab) => !tab.owner || !navigator.locks)) {
+			const receive = ({ data }: MessageEvent<MessageData>) => {
+				if (data.type === "probe-response" && data.payload === this.tabID) responders.add(data.from)
 			}
-			if (closeTab) {
-				data.open = "false"
-			}
-			data.data = Undo.getCurrentState()
-			data.appearanceVersion = 1
-			if (data.data.components.length > 0) {
-				data.settings.gridVisible = CanvasController.instance.gridVisible
-				data.settings.majorGridSizecm = CanvasController.instance.majorGridSizecm
-				data.settings.majorGridSubdivisions = CanvasController.instance.majorGridSubdivisions
-				data.settings.viewBox = CanvasController.instance.canvas.viewbox()
-				data.settings.viewZoom = CanvasController.instance.currentZoom
-				data.designName = MainController.instance.designName.value || undefined
-				tabsObjectStore.put(data).onsuccess = function () {
-					MainController.instance.sendBroadcastMessage("update")
-				}
-			} else {
-				if (closeTab) {
-					// if no data is present, delete the entry (keeps the db clean)
-					tabsObjectStore.delete(MainController.instance.tabID).onsuccess = function () {
-						MainController.instance.sendBroadcastMessage("update")
-					}
-				}
+			this.broadcastChannel.addEventListener("message", receive)
+			this.sendBroadcastMessage("probe")
+			await new Promise((resolve) => setTimeout(resolve, 350))
+			this.broadcastChannel.removeEventListener("message", receive)
+		}
+		const stale = open.filter((tab) => !live.has(tab.owner) && !responders.has(tab.id))
+		if (!stale.length) return
+		const store = this.db.transaction("tabs", "readwrite").objectStore("tabs")
+		for (const tab of stale) {
+			const request = store.get(tab.id)
+			request.onsuccess = () => {
+				const current: TabState = request.result
+				if (current?.open !== "true" || current.owner !== tab.owner) return
+				if (!current.data.components.length && !current.designName) store.delete(tab.id)
+				else store.put({ ...current, open: "false" })
 			}
 		}
+		await new Promise<void>((resolve, reject) => {
+			store.transaction.oncomplete = () => resolve()
+			store.transaction.onabort = () => reject(store.transaction.error)
+		})
+		this.sendBroadcastMessage("update")
+	}
+
+	/** Queue the write immediately. An asynchronous read callback can be lost on reload. */
+	private saveCurrentState() {
+		const data = Undo.getCurrentState()
+		if (!data || this.tabID < 0) return
+		const canvas = CanvasController.instance
+		const store = this.db.transaction("tabs", "readwrite").objectStore("tabs")
+		if (this.closing && !data.components.length && !this.designName.value) {
+			store.delete(this.tabID)
+		} else {
+			const state: TabState = {
+				id: this.tabID,
+				owner: this.tabOwner,
+				open: this.closing ? "false" : "true",
+				data,
+				appearanceVersion: 1,
+				designName: this.designName.value || undefined,
+				settings: {
+					gridVisible: canvas.gridVisible,
+					majorGridSizecm: canvas.majorGridSizecm,
+					majorGridSubdivisions: canvas.majorGridSubdivisions,
+					viewBox: canvas.canvas.viewbox(),
+					viewZoom: canvas.viewZoom,
+				},
+			}
+			store.put(state)
+		}
+		if (this.closing) {
+			// Start committing before pagehide returns. The browser can discard
+			// the normal automatic commit at the end of this event loop turn.
+			store.transaction.commit?.()
+			this.sendBroadcastMessage("update")
+		} else store.transaction.oncomplete = () => this.sendBroadcastMessage("update")
 	}
 
 	/**

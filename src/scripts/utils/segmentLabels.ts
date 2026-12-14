@@ -1,3 +1,4 @@
+import { defaultFontPt } from "./drawingFonts"
 import * as SVG from "@svgdotjs/svg.js"
 import { CanvasController, TextAlign, TextJustify, Undo } from "../internal"
 import { convertTextToNativeSVGText, getTextMetrics, MathjaxParser, textFontFamily } from "./textHelper"
@@ -20,6 +21,38 @@ type XY = { x: number; y: number }
 
 /** `vertical` marks a label on the vertical leg of its segment. Older saves only have horizontal labels. */
 export type SegmentLabelSave = { segment: number; text: string; vertical?: boolean }
+
+export type NodeLabelSave = { point: number; text: string }
+
+// A routing jog may insert or remove a corner before the last endpoint.
+function nodeKey(point: number, count: number) {
+	return point === count - 1 ? "node-end" : "node-" + point
+}
+
+const isNode = (key: string) => key.startsWith("node-")
+const nodeSep = (2 * 96) / 72
+
+/** Point away from the adjacent leg, or into the free quadrant at a bend. */
+function outward(points: XY[], index: number): XY {
+	const point = points[index]
+	let x = 0,
+		y = 0
+	for (const other of [points[index - 1], points[index + 1]]) {
+		if (!other) continue
+		const dx = point.x - other.x,
+			dy = point.y - other.y
+		const length = Math.hypot(dx, dy)
+		if (length > flatTolerance) {
+			x += dx / length
+			y += dy / length
+		}
+	}
+	if (Math.hypot(x, y) < 0.001) {
+		const leg = edgeDirection(points, Math.max(0, index - 1))
+		return Math.abs(leg.x) >= Math.abs(leg.y) ? { x: 0, y: -1 } : { x: 1, y: 0 }
+	}
+	return { x: Math.abs(x) < 0.001 ? 0 : Math.sign(x), y: Math.abs(y) < 0.001 ? 0 : Math.sign(y) }
+}
 
 /** The place of a label: a wire segment, and the axis of its leg there. */
 export type LabelSlot = { segment: number; vertical: boolean }
@@ -359,17 +392,17 @@ type LabelSpot = {
 	vertical: boolean
 }
 
-type MathLabel = { text: string; group: SVG.G; bounds: SVG.Box }
+type RenderedLabel = { text: string; sourceWidth: number; align: TextAlign; group: SVG.G; bounds: SVG.Box }
 
 type Placement = {
-	math?: MathLabel
+	rendered?: RenderedLabel
 	key: string
-	spot: LabelSpot
+	spot?: LabelSpot
 	/** the drawn edge that carries the label */
-	edge: number
+	edge?: number
 	center: XY
 	/** unit vector along the edge, from its first node to its second */
-	direction: XY
+	direction?: XY
 	lines: string[]
 	/** advance width of the widest line */
 	width: number
@@ -381,7 +414,7 @@ type Placement = {
 	/** turn of the text about the center in degrees, clockwise on the canvas; 0 for level text */
 	turn: number
 	/** the text runs along the edge (level text on a horizontal edge, or in-line text); false for upright text */
-	along: boolean
+	along?: boolean
 }
 
 /** Halfway between the two nodes of `edge`; on the line of its run for a horizontal or vertical edge. */
@@ -578,7 +611,8 @@ export class SegmentLabels {
 	private readonly texts = new Map<string, string>()
 	private readonly elements = new Map<string, SVG.Text>()
 	private placements: Placement[] = []
-	private readonly mathLabels = new Map<string, MathLabel>()
+	private readonly renderedLabels = new Map<string, RenderedLabel>()
+	private nodeCount = 0
 	/** the outline as laid out last */
 	private analysis: OutlineAnalysis = { runs: [], edgeSegments: [], bentSegments: new Set(), spots: [] }
 
@@ -617,7 +651,9 @@ export class SegmentLabels {
 	 * orientation applies to those labels.
 	 */
 	public hasTurnableLabel(): boolean {
-		return this.placements.some((item) => !(item.spot.run && !item.spot.run.vertical) && this.get(item.key) !== "")
+		return this.placements.some(
+			(item) => item.spot && !(item.spot.run && !item.spot.run.vertical) && this.get(item.key) !== ""
+		)
 	}
 
 	public isEditing(): boolean {
@@ -625,17 +661,40 @@ export class SegmentLabels {
 	}
 
 	public toJson(): SegmentLabelSave[] | undefined {
-		if (this.texts.size == 0) {
-			return undefined
-		}
-		return [...this.texts.entries()]
+		const labels = [...this.texts.entries()].filter(([key]) => !isNode(key))
+		if (!labels.length) return undefined
+		return labels
 			.map(([key, text]) => ({ ...parseLabelKey(key), text }))
 			.sort((first, second) => first.segment - second.segment || Number(first.vertical) - Number(second.vertical))
 			.map(({ segment, vertical, text }) => (vertical ? { segment, text, vertical: true } : { segment, text }))
 	}
 
-	public fromJson(saved: SegmentLabelSave[] | undefined): void {
+	public hasNodeLabel(point: number) {
+		return this.texts.has(nodeKey(point, this.nodeCount))
+	}
+
+	public nodeLabels(): NodeLabelSave[] {
+		const result: NodeLabelSave[] = []
+		for (let point = 0; point < this.nodeCount; point++) {
+			const text = this.get(nodeKey(point, this.nodeCount))
+			if (text) result.push({ point, text })
+		}
+		return result
+	}
+
+	public fromJson(saved: SegmentLabelSave[] | undefined, nodes: NodeLabelSave[] = [], count = 0): void {
 		this.texts.clear()
+		this.nodeCount = count
+		for (const entry of nodes ?? []) {
+			if (
+				Number.isInteger(entry?.point) &&
+				entry.point >= 0 &&
+				entry.point < count &&
+				typeof entry.text === "string"
+			) {
+				this.set(nodeKey(entry.point, count), entry.text)
+			}
+		}
 		for (const entry of saved ?? []) {
 			if (entry && Number.isInteger(entry.segment) && typeof entry.text == "string" && entry.text !== "") {
 				this.texts.set(labelKey(entry.segment, entry.vertical === true), normalizeLineBreaks(entry.text))
@@ -646,6 +705,7 @@ export class SegmentLabels {
 	/** After a quarter turn each leg changes axis. Keep every label on its leg. */
 	public swapAxes(): void {
 		this.rekey((key) => {
+			if (isNode(key)) return key
 			const { segment, vertical } = parseLabelKey(key)
 			return labelKey(segment, !vertical)
 		})
@@ -667,7 +727,7 @@ export class SegmentLabels {
 
 	/** True if a label is keyed to wire segment `segment`. */
 	public hasLabelOnSegment(segment: number): boolean {
-		return [...this.texts.keys()].some((key) => parseLabelKey(key).segment == segment)
+		return [...this.texts.keys()].some((key) => !isNode(key) && parseLabelKey(key).segment == segment)
 	}
 
 	/**
@@ -757,6 +817,7 @@ export class SegmentLabels {
 		if (key == null) {
 			return null
 		}
+		if (isNode(key)) return key === "node-end" || Number(key.slice(5)) < this.nodeCount - 1 ? key : null
 		const place = keyPlace(this.analysis, key)
 		if (!place) {
 			return null
@@ -786,25 +847,72 @@ export class SegmentLabels {
 		return owned
 	}
 
-	/** Measure actual glyphs once. While editing, use literal source so the caret tracks the text. */
-	private mathLabel(key: string, text: string): MathLabel | undefined {
-		if (key === this.editing || !(text.includes("$") || text.includes("\\("))) return
-		const cached = this.mathLabels.get(key)
-		if (cached?.text === text) return cached
-		if (!new MathjaxParser().parse(text).some((section) => section.type === "inline")) return
+	/** Measure the same SVG group during editing, after commit and on export. */
+	private renderLabel(key: string, text: string, align = TextAlign.CENTER): RenderedLabel | undefined {
+		if (!text) return
+		const cached = this.renderedLabels.get(key)
+		if (cached?.text === text && cached.align === align) return cached
+		if (!isNode(key)) {
+			if (!text.includes("$") && !text.includes("\\(")) return
+			if (!new MathjaxParser().parse(text).some((section) => section.type === "inline")) return
+		}
 		cached?.group.remove()
 		const group = convertTextToNativeSVGText({
 			text,
-			align: TextAlign.CENTER,
+			align,
 			justify: TextJustify.START,
-			fontSize: segmentLabelFontSize,
+			fontSize: isNode(key) ? defaultFontPt : segmentLabelFontSize,
 			color: "currentColor",
 		})
-		group.addClass("segment-label").attr("pointer-events", "none")
+		group.addClass(isNode(key) ? "node-label" : "segment-label").attr("pointer-events", "none")
 		this.group.add(group)
-		const label = { text, group, bounds: group.bbox() }
-		this.mathLabels.set(key, label)
+		const fontSize = isNode(key) ? defaultFontPt + "pt" : segmentLabelFontSize
+		const sourceWidth = Math.max(...splitLines(text).map((line) => getTextMetrics(line, fontSize).width))
+		const label = { text, align, group, bounds: group.bbox(), sourceWidth }
+		this.renderedLabels.set(key, label)
 		return label
+	}
+
+	/** Only explicit wire points have handles. Skip the implicit elbow of a two-leg segment. */
+	private layoutNodes(points: XY[]) {
+		const segments = this.analysis.edgeSegments
+		this.nodeCount = (segments.at(-1) ?? -1) + 2
+		if (points.length < 2 || (!this.editing && !this.hasText())) return
+		for (let i = 0; i < points.length; i++) {
+			if (i && segments[i] === segments[i - 1]) continue
+			const key = nodeKey(segments[i] ?? this.nodeCount - 1, this.nodeCount)
+			const text = this.get(key)
+			if (!text && key !== this.editing) continue
+			const side = outward(points, i)
+			const align =
+				side.x < 0 ? TextAlign.RIGHT
+				: side.x > 0 ? TextAlign.LEFT
+				: TextAlign.CENTER
+			const rendered = this.renderLabel(key, text, align)
+			const width = rendered?.bounds.w ?? 0
+			const height = rendered?.bounds.h ?? (defaultFontPt * 96) / 72
+			const center = {
+				x: points[i].x + side.x * (nodeSep + width / 2),
+				y: points[i].y + side.y * (nodeSep + height / 2),
+			}
+			this.placements.push({
+				key,
+				center,
+				rendered,
+				lines: splitLines(text),
+				width,
+				turn: 0,
+				baselines: [],
+				top: center.y - height / 2,
+				bottom: center.y + height / 2,
+			})
+		}
+	}
+
+	public editNode(point: number): boolean {
+		if (point < 0 || point >= this.nodeCount) return false
+		this.openEditor(nodeKey(point, this.nodeCount))
+		return true
 	}
 
 	/**
@@ -826,16 +934,16 @@ export class SegmentLabels {
 		for (const { spot, key } of this.owners(this.analysis, this.editing)) {
 			const text = this.get(key)
 			const lines = splitLines(text)
-			const math = this.mathLabel(key, text)
+			const rendered = this.renderLabel(key, text)
 			const width =
-				math ? math.bounds.w + 0.4 * fontPx
+				rendered ? rendered.bounds.w + 0.4 * fontPx
 				: text ? Math.max(0, ...this.measureLines(key, lines))
 				: 0
 			const center = edgeCenter(spot, centers)
 			const direction = edgeDirection(centers, spot.edge)
 			const block =
-				math ?
-					{ baselines: [], top: center.y - math.bounds.h / 2, bottom: center.y + math.bounds.h / 2 }
+				rendered ?
+					{ baselines: [], top: center.y - rendered.bounds.h / 2, bottom: center.y + rendered.bounds.h / 2 }
 				:	blockBaselines(lines, center.y)
 			const placed: Placement = {
 				key,
@@ -844,7 +952,7 @@ export class SegmentLabels {
 				center,
 				direction,
 				lines,
-				math,
+				rendered,
 				width,
 				baselines: block.baselines,
 				top: block.top,
@@ -857,6 +965,7 @@ export class SegmentLabels {
 				gaps.push(gap)
 			}
 		}
+		this.layoutNodes(centers)
 		this.drawTexts()
 		if (this.input) {
 			this.layoutEditor()
@@ -984,8 +1093,8 @@ export class SegmentLabels {
 			if (!this.get(placed.key)) {
 				continue
 			}
-			if (placed.math) {
-				const { group, bounds } = placed.math
+			if (placed.rendered) {
+				const { group, bounds } = placed.rendered
 				group.attr({
 					color: style.color,
 					opacity: style.opacity,
@@ -1012,10 +1121,10 @@ export class SegmentLabels {
 			element.show()
 			shown.add(placed.key)
 		}
-		for (const [key, label] of this.mathLabels) {
-			if (!this.placements.some((placed) => placed.math === label)) {
+		for (const [key, label] of this.renderedLabels) {
+			if (!this.placements.some((placed) => placed.rendered === label)) {
 				label.group.remove()
-				this.mathLabels.delete(key)
+				this.renderedLabels.delete(key)
 			}
 		}
 		for (const [key, element] of this.elements) {
@@ -1061,7 +1170,7 @@ export class SegmentLabels {
 		this.picked = key
 		this.editing = key
 		this.previousText = this.get(key)
-		const fontBox = getTextMetrics("Hg", segmentLabelFontSize)
+		const fontBox = getTextMetrics("Hg", isNode(key) ? defaultFontPt + "pt" : segmentLabelFontSize)
 		this.fontAscent = fontBox.fontBoundingBoxAscent || 0.8 * fontPx
 		this.fontDescent = fontBox.fontBoundingBoxDescent || 0.2 * fontPx
 
@@ -1115,25 +1224,31 @@ export class SegmentLabels {
 			return
 		}
 		const scale = Math.hypot(matrix.a, matrix.b) || 1
-		const lineHeight = lineHeightPx * scale
-		// one font size of room on each side so the field never scrolls the typed text
-		const width = (placed.width + 2 * fontPx) * scale
+		const size = isNode(placed.key) ? (defaultFontPt * 96) / 72 : fontPx
+		const lineHeight = size * 1.2 * scale
 		const height = placed.lines.length * lineHeight
 		const center = new DOMPoint(placed.center.x, placed.center.y).matrixTransform(matrix)
-		const firstBaseline = center.y + (placed.baselines[0] - placed.center.y) * scale
-		// a line box puts its baseline half the leading plus the font ascent below its top
+		// TeX source is often much wider than its glyphs. Fit the transparent caret
+		// and selection layer to the preview without stretching the SVG itself.
+		const sourceWidth = placed.rendered?.sourceWidth ?? 0
+		const stretch = sourceWidth && placed.rendered.bounds.w ? placed.rendered.bounds.w / sourceWidth : 1
+		const width = ((sourceWidth || placed.width) + 2 * size) * scale
 		const left = center.x - width / 2
 		const top =
-			firstBaseline - (lineHeight - (this.fontAscent + this.fontDescent) * scale) / 2 - this.fontAscent * scale
+			placed.baselines.length ?
+				center.y +
+				(placed.baselines[0] - placed.center.y) * scale -
+				(lineHeight + (this.fontAscent - this.fontDescent) * scale) / 2
+			:	center.y - height / 2
 		input.style.left = left + "px"
 		input.style.top = top + "px"
 		input.style.width = width + "px"
 		input.style.height = height + "px"
 		input.style.lineHeight = lineHeight + "px"
-		input.style.fontSize = fontPx * scale + "px"
+		input.style.fontSize = size * scale + "px"
 		input.style.caretColor = this.host.labelStyle().color
 		input.style.transformOrigin = `${center.x - left}px ${center.y - top}px`
-		input.style.transform = placed.turn != 0 ? `rotate(${placed.turn}deg)` : ""
+		input.style.transform = `rotate(${placed.turn}deg) scaleX(${stretch})`
 		input.scrollTop = 0
 		input.scrollLeft = 0
 	}

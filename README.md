@@ -44,7 +44,7 @@ MathJax and the drawing fonts are bundled locally. Google Material Symbols still
 - Resistors and inductors have short, dense bodies; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
 - Grid cell fixed at 1 cm; subdivisions 4, 8, or 10.
 - The canvas is white, with pure black default ink. Two-finger trackpad scrolling pans; pinch or Ctrl/⌘+scroll zooms. Double-click and drag empty canvas to pan, or use Shift+drag/right-drag. Browsers cannot reliably distinguish a physical trackpad click from a tap.
-- Wires, lines, and arrows use stealth arrowheads. Double-click a segment to add a label, including inline math such as `$V_{in}$`. Vertical and slanted labels can be upright or in line with the segment.
+- Wires, lines, and arrows use stealth arrowheads. Double-click a segment for an 8 pt label, or an endpoint or bend handle for a 10 pt label set 2 pt from the point. The label follows the wire. Inline math such as `$V_{in}$` renders as you type. Vertical and slanted labels can be upright or in line with the segment.
 - Save writes an `.svg` file. The picture is in the file, and the editable drawing is in its `<metadata>` element (`urn:eng-draw:drawing`). Load reads those files, and older `.json` component files.
 - PNG export is 1200 dpi (Ctrl/⌘+Shift+P), transparent unless Background is checked. Export PNG, Export SVG, and Save dialogs can Copy the picture to the clipboard instead of writing a file.
 - The property editor (sliders icon) lists properties of the drawing or of the selection and can change one value across the components that have it.

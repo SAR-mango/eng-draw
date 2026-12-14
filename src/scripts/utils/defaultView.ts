@@ -1,8 +1,14 @@
 /** One centimetre in SVG user units, at 96 CSS pixels per inch. */
 export const userUnitsPerCm = 96 / 2.54
 
-/** A bit closer than the old zoom of 2, so a centimetre of grid is easy to see on a 14" MacBook Pro. */
-export const defaultZoom = 2.15
+/** Keep snapped edges at the same pixel phase without rounding any drawing coordinates. */
+export function gridZoom(level: number, subdivisions = 4, fit = false) {
+	const step = userUnitsPerCm / subdivisions
+	const pixels = fit ? Math.floor(level * step + 1e-8) : Math.round(level * step)
+	return Math.min(Math.floor(10 * step), Math.max(Math.ceil(0.25 * step), pixels)) / step
+}
+
+export const defaultZoom = gridZoom(2.15)
 
 const defaultOriginLeftCm = 2
 /** One minor square. The major grid is 1 cm, divided into four. */

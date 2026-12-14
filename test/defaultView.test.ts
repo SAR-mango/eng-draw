@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { defaultView, defaultZoom, userUnitsPerCm } from "../src/scripts/utils/defaultView.ts"
+import { defaultView, defaultZoom, gridZoom, userUnitsPerCm } from "../src/scripts/utils/defaultView.ts"
 
 test("The default view puts the origin in the lower left at a readable zoom", () => {
 	const view = defaultView(1134, 792)
@@ -21,4 +21,18 @@ test("A small canvas keeps the axes on screen", () => {
 	assert.ok((view.y + view.height) * view.zoom <= 180 * 0.45 + 0.01)
 	assert.ok(-view.x > 0)
 	assert.ok(view.y + view.height > 0)
+})
+
+test("Zoom uses whole pixels per minor grid step, including fit and saved levels", () => {
+	assert.equal((defaultZoom * userUnitsPerCm) / 4, 20)
+	for (const count of [4, 8, 10]) {
+		const step = userUnitsPerCm / count
+		for (const requested of [0.25, 1.125, 2.15, 3.36, 10]) {
+			const zoom = gridZoom(requested, count)
+			assert.ok(zoom >= 0.25 && zoom <= 10)
+			assert.ok(Math.abs(zoom * step - Math.round(zoom * step)) < 1e-8)
+			assert.equal(gridZoom(zoom, count), zoom)
+			if (requested > 1) assert.ok(gridZoom(requested, count, true) <= requested)
+		}
+	}
 })

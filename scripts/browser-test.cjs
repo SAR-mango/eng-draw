@@ -31,6 +31,8 @@ async function main() {
 	const isBaseline = process.argv.includes("--symbols-before")
 	const output = path.resolve(
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
+		: process.argv.includes("--tabs") ? ".cache/tab-review"
+		: process.argv.includes("--strokes") ? ".cache/stroke-review"
 		: process.argv.includes("--paste") ? ".cache/paste-review"
 		: process.argv.includes("--spline") ? ".cache/spline-review"
 		: process.argv.includes("--panels") ? ".cache/panel-review"
@@ -201,10 +203,12 @@ async function main() {
 		await page.locator("#componentMenuList").waitFor({ state: "hidden" })
 	}
 	try {
+		if (process.argv.includes("--strokes")) return await require("./stroke-test.cjs")({ browser, testUrl, output })
 		const response = await page.goto(testUrl)
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (process.argv.includes("--tabs")) return await require("./tabs-test.cjs")({ page, context, errors })
 		if (process.argv.includes("--paste"))
 			return await require("./paste-test.cjs")({ page, save, load, errors, output, pick })
 		if (process.argv.includes("--spline"))
@@ -627,8 +631,10 @@ async function main() {
 			await edit(385, 300, "Data")
 			const formula = "Data $V_{in}$\n$\\frac{1}{2}$"
 			await editor.fill(formula)
-			await press("Enter")
 			const math = page.locator("#canvas g.segment-label")
+			assert.ok((await math.locator("use").count()) >= 4, "live math before Enter")
+			assert.ok(await editor.evaluate((input) => input === document.activeElement))
+			await press("Enter")
 			assert.ok((await math.locator("use").count()) >= 4)
 			await edit(385, 300, formula)
 			await editor.fill("discard")
@@ -640,6 +646,27 @@ async function main() {
 			assert.equal(await math.count(), 2)
 			assert.match(await math.last().getAttribute("transform"), /rotate\(-90\)/)
 			await page.screenshot({ path: path.join(output, "formulas.png") })
+			const nodes = page.locator("#canvas g.node-label")
+			await page.mouse.click(100, 850)
+			await edit(220, 300)
+			await page.keyboard.type("$x(t)$")
+			assert.equal(await nodes.locator("use").count(), 4)
+			assert.equal(await nodes.locator("text").getAttribute("font-size"), "10pt")
+			await press("Enter")
+			await edit(580, 300)
+			await editor.fill("Bend")
+			await press("Enter")
+			await edit(580, 600)
+			await editor.fill("$y(t)$")
+			await press("Enter")
+			await press("Control+z")
+			assert.equal(await nodes.count(), 2)
+			await press("Control+Shift+z")
+			assert.equal(await nodes.count(), 3)
+			await edit(580, 600, "$y(t)$")
+			await editor.fill("Discard")
+			await press("Escape")
+			assert.equal(await segmentField.inputValue(), "$y(t)$")
 			const focusField = async (x, y, placeholder) => {
 				await page.mouse.dblclick(x, y)
 				const field = page.locator('#properties textarea[placeholder="' + placeholder + '"]:focus')
@@ -650,7 +677,10 @@ async function main() {
 			await page.mouse.click(240, 510)
 			await page.mouse.click(460, 510)
 			await press("Escape")
-			await (await focusField(350, 510, "label")).fill("Rin")
+			const resistorLabel = await focusField(350, 510, "label")
+			await resistorLabel.fill("$R_{in}$")
+			assert.ok((await page.locator('#canvas [data-annotation="label"] use').count()) >= 3)
+			await resistorLabel.fill("Rin")
 			await pick("Signal ground")
 			await page.mouse.click(740, 350)
 			await press("Escape")
@@ -678,6 +708,11 @@ async function main() {
 				wire.segmentLabels.map((entry) => entry.text),
 				[formula, "\\(I_1\\)"]
 			)
+			assert.deepEqual(wire.nodeLabels, [
+				{ point: 0, text: "$x(t)$" },
+				{ point: 1, text: "Bend" },
+				{ point: 2, text: "$y(t)$" },
+			])
 			assert.equal(wire.verticalLabelOrientation, "inline")
 			assert.equal(resistor.annotation.label.text, "Rin")
 			assert.equal(groundPart.annotation.label.text, "GND")
@@ -688,8 +723,56 @@ async function main() {
 			await load(saved.destination)
 			assert.deepEqual((await save()).data, saved.data)
 			assert.equal(await math.count(), 2)
+			assert.equal(await nodes.count(), 3)
 			assert.match(saved.markup, /MJX-/)
 			assert.ok((await math.locator("use").count()) >= 6)
+			// Match the reference layout at both arrow tips, including a dot over a handle.
+			await press("Control+a")
+			await press("x")
+			const pointLabel = async (x, y, dx, dy, text) => {
+				await edit(x, y)
+				await editor.fill(text)
+				const label = nodes.last()
+				assert.ok(await label.locator("use").count())
+				const b = await label.boundingBox()
+				const gap = ((2 * 96) / 72) * (await page.locator("#canvas").evaluate((svg) => svg.getScreenCTM().a))
+				const offset = (lo, size, dir) => lo + ((1 - dir) * size) / 2 - dir * gap
+				assert.ok(
+					Math.abs(offset(b.x, b.width, dx) - x) < 0.5,
+					"horizontal label gap at " + x + ": " + JSON.stringify(b)
+				)
+				assert.ok(
+					Math.abs(offset(b.y, b.height, dy) - y) < 0.5,
+					"vertical label gap at " + y + ": " + JSON.stringify(b)
+				)
+				await press("Enter")
+			}
+			const line = async (tool, a, b) => {
+				await page.click("#" + tool)
+				await page.mouse.click(...a)
+				await page.mouse.click(...b)
+				await press("Enter")
+				await press("Escape")
+				await page.mouse.click(100, 850)
+			}
+			await line("modeStraightArrow", [300, 300], [540, 300])
+			await page.click("#modeConnectedTerminal")
+			await page.mouse.click(300, 300)
+			await press("Escape")
+			await page.mouse.click(100, 850)
+			await pointLabel(300, 300, -1, 0, "$x(t)$")
+			await pointLabel(540, 300, 1, 0, "$y(t)$")
+			await line("modeStraightArrow", [800, 300], [800, 500])
+			await pointLabel(800, 300, 0, -1, "$x(t)$")
+			await pointLabel(800, 500, 0, 1, "$y(t)$")
+			await line("modeStraightLine", [540, 500], [340, 700])
+			await pointLabel(340, 700, -1, 1, "$x(t)$")
+			await page.mouse.click(100, 850)
+			await page.screenshot({ path: path.join(output, "points.png") })
+			const points = await save("Drawing.svg")
+			await load(points.destination)
+			assert.equal(await nodes.count(), 5)
+			assert.deepEqual((await save()).data, points.data)
 			assert.deepEqual(errors, [])
 			console.log(
 				"PASS: Wire segment editing, multiline input, cancel, undo, redo, component and shape focus, and editable SVG."
@@ -1263,7 +1346,7 @@ async function main() {
 					await page.mouse.click(x, y)
 				} else {
 					// An even grid span puts all three potentiometer terminals on grid points.
-					const half = title === "Potentiometer" ? 3 * (96 / 2.54 / 4) * 2.15 : 65
+					const half = title === "Potentiometer" ? 3 * 20 : 65
 					await page.mouse.click(x - half, y)
 					await page.mouse.click(x + half, y)
 				}

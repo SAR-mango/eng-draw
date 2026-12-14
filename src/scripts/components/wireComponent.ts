@@ -26,6 +26,7 @@ import {
 } from "../internal"
 import {
 	LabelSlot,
+	NodeLabelSave,
 	nearestEdge,
 	outlinePieces,
 	piecesPathData,
@@ -106,6 +107,7 @@ export type WireSaveObject = PathSaveObject & {
 	arrowControls?: boolean
 	/** labels on horizontal and vertical segments, keyed by wire segment (reference point i to i + 1) and leg */
 	segmentLabels?: SegmentLabelSave[]
+	nodeLabels?: NodeLabelSave[]
 	/**
 	 * text on vertical and sloped segments. Written when the wire has a label. Absent on a wire with labels means
 	 * in line: saves from before 2026-10-28 wrote only "normal", and in line was the default then. New labels
@@ -305,7 +307,7 @@ export class WireComponent extends Strokable(PathComponent) {
 
 	/** Whether any segment has a label (the property editor lists the label settings only then). */
 	public get hasLabels(): boolean {
-		return this.segmentLabels.toJson() != null
+		return this.segmentLabels.hasText()
 	}
 
 	/** Wire-tool wires are Wire; straight lines are Line, or Arrow while they have an arrowhead. */
@@ -503,7 +505,7 @@ export class WireComponent extends Strokable(PathComponent) {
 	 * the drag nor has anything else attached. Null otherwise.
 	 */
 	private middleJogAxis(touched: WireNodeDragPlan, kinds: WireBendKind[], axis: LegAxis): LegAxis | null {
-		if (this.referencePoints.length != 3 || this.onlyStraight) {
+		if (this.referencePoints.length != 3 || this.onlyStraight || this.segmentLabels.hasNodeLabel(1)) {
 			return null
 		}
 		if (touched.full.includes(1) || touched.partial.some((shift) => shift.index == 1)) {
@@ -1038,7 +1040,11 @@ export class WireComponent extends Strokable(PathComponent) {
 			}
 		}
 		halfWidth = Math.max(minHalfWidth, selected ? halfWidth : halfWidth - 0.5)
-		this.draggableWire.plot(hitPathFromPolyline(points, halfWidth))
+		// A leg's hit path stops exactly at its end (earlier under an arrow).
+		// Include both sides of the node so a click just outside the tip reaches the wire.
+		const r = Math.min(halfWidth, 3)
+		const handles = this.referencePoints.map(({ x, y }) => `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}Z`)
+		this.draggableWire.plot(hitPathFromPolyline(points, halfWidth) + handles.join(""))
 		this.draggableWire.attr({
 			fill: "transparent",
 			stroke: "none",
@@ -1117,9 +1123,11 @@ export class WireComponent extends Strokable(PathComponent) {
 			data.arrowControls = false
 		}
 
-		const labels = this.segmentLabels.toJson()
-		if (labels) {
-			data.segmentLabels = labels
+		if (this.hasLabels) {
+			const labels = this.segmentLabels.toJson()
+			if (labels) data.segmentLabels = labels
+			const nodes = this.segmentLabels.nodeLabels()
+			if (nodes.length) data.nodeLabels = nodes
 			data.segmentLabelStyle = { color: this.labelColorString() }
 			data.verticalLabelOrientation = this.verticalLabelProperty.value?.key == "inline" ? "inline" : "normal"
 		}
@@ -1162,11 +1170,36 @@ export class WireComponent extends Strokable(PathComponent) {
 		}
 	}
 
+	public nodeAt(point: XY, radius = 0.003) {
+		let best = -1
+		this.referencePoints.forEach((node, index) => {
+			const distance = Math.hypot(node.x - point.x, node.y - point.y)
+			if (distance <= radius) {
+				radius = distance
+				best = index
+			}
+		})
+		return best
+	}
+
+	public editNode(index: number) {
+		SnapController.instance.showSnapPoints(false)
+		this.selectAlone()
+		this.update()
+		return this.segmentLabels.editNode(index)
+	}
+
 	/** Edit the clicked leg, including when the pointer is in an existing label's gap. */
 	public beginTextEdit(ev?: MouseEvent): boolean {
 		if (!this.finishedPlacing) return false
 		// Transistors are assembled from wires, but their label belongs to the whole symbol.
 		if (this.parentGroup?.templateName) return this.parentGroup.beginTextEdit(ev)
+		if (ev) {
+			const hit = this.adjustmentPoints.findIndex((handle) => handle.node.contains(ev.target as Node))
+			const point = CanvasController.eventToPoint(ev, false)
+			const index = hit >= 0 ? hit : this.nodeAt(point, 6 / CanvasController.instance.currentZoom)
+			if (index >= 0) return this.editNode(index)
+		}
 		const edge =
 			ev ?
 				nearestEdge(this.pointsFromCornerPoints(), false, ev.clientX, ev.clientY)?.edge
@@ -1315,11 +1348,12 @@ export class WireComponent extends Strokable(PathComponent) {
 
 		this.onlyStraight = !!saveObject.onlyStraight
 
-		this.segmentLabels.fromJson(saveObject.segmentLabels)
-		if (!saveObject.segmentLabels && saveObject.lineLabel) {
-			// an older save labels a wire that is horizontal end to end, so every segment is in one run
-			this.segmentLabels.fromJson([{ segment: 0, text: saveObject.lineLabel }])
-		}
+		const legacyLabel = saveObject.lineLabel ? [{ segment: 0, text: saveObject.lineLabel }] : undefined
+		this.segmentLabels.fromJson(
+			saveObject.segmentLabels ?? legacyLabel,
+			saveObject.nodeLabels,
+			this.referencePoints.length
+		)
 		const savedOrientation = saveObject.verticalLabelOrientation
 		const orientation =
 			savedOrientation == "normal" || savedOrientation == "inline" ? savedOrientation
