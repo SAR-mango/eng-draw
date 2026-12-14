@@ -717,16 +717,25 @@
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 					</div>
 					<div class="modal-body">
+						<div class="alert alert-light border" role="note">
+							For step-by-step examples, symbol notes, and the full shortcut reference, read the
+							<a
+								href="https://sar-mango.github.io/eng-draw/docs/manual.html"
+								target="_blank"
+								rel="noopener"
+								>illustrated eng-draw manual</a
+							>.
+						</div>
 						<h2 class="fs-4">General</h2>
 						<ul>
 							<li>Saving your drawing regularly as an <code>.svg</code> file is recommended.</li>
 							<li>
-								Every new browser tab is a new canvas ready for drawing. Tabs can be managed by clicking
-								the icon on the right of the top bar.
+								Each browser tab has its own drawing and view. Open and manage tabs with the tab icon on
+								the right of the top bar; drawings and views are restored when you reload.
 							</li>
 							<li>
-								Closing/reloading the tab will not erase the drawing, but will erase the undo/redo
-								history.
+								Closing or reloading a tab keeps its drawing, but clears its undo/redo history. Save an
+								SVG copy for long-term storage or sharing.
 							</li>
 						</ul>
 
@@ -773,7 +782,7 @@
 									<td>Delete the selection</td>
 									<td>
 										Press Delete, Backspace or X. With nothing selected, X deletes the object under
-										the pointer
+										the pointer; Delete opens the eraser. Backspace needs a selection.
 									</td>
 								</tr>
 								<tr>
@@ -793,7 +802,14 @@
 								</tr>
 								<tr>
 									<td>Draw a wire, line, or arrow</td>
-									<td>Choose the tool, then click to place each point</td>
+									<td>Choose the tool, click to place each point, then press Enter to finish</td>
+								</tr>
+								<tr>
+									<td>Draw a rectangle, ellipse, or text box</td>
+									<td>
+										Choose its toolbar tool, click two opposite corners, then double-click inside to
+										edit text
+									</td>
 								</tr>
 								<tr>
 									<td>Draw an arc or a freehand curve</td>
@@ -831,7 +847,7 @@
 								</tr>
 								<tr>
 									<td>Add a component</td>
-									<td>Click the transistor icon in the toolbar, then a category</td>
+									<td>Click the transistor icon in the toolbar, then choose a category and symbol</td>
 								</tr>
 								<tr>
 									<td>Annotate components</td>
@@ -840,7 +856,16 @@
 										to number by column. None hides references and remembers their positions. Use
 										Auto number on a component to override the drawing setting. You can keep those
 										choices or apply the drawing setting to all components. Drag labels and values
-										to position them. Values such as 10k and 4.7uF are formatted automatically.
+										to position them. Values such as 10k and 4.7uF are formatted automatically;
+										manual labels can be edited whether or not automatic numbering is enabled.
+									</td>
+								</tr>
+								<tr>
+									<td>Edit shape text or a wire point label</td>
+									<td>
+										Double-click inside a rectangle or ellipse to edit its text. Double-click a wire
+										endpoint or bend to label that point; the label stays upright and 2 pt from the
+										point.
 									</td>
 								</tr>
 								<tr>
@@ -868,6 +893,14 @@
 										limit the list to them. Change a value to change it on every listed component
 										that has it; with several values, the last row sets them all. Click the icon
 										again or Close to go back
+									</td>
+								</tr>
+								<tr>
+									<td>Change grid, view, or junction settings</td>
+									<td>
+										Open the sliders pane with no selection. Choose 4, 8, or 10 grid subdivisions,
+										Reset view or Fit view, set circuit annotation, or turn on Auto junction dots.
+										Turning dots on also scans existing branches in one undo step.
 									</td>
 								</tr>
 							</tbody>
@@ -920,7 +953,7 @@
 									<td>Delete, Backspace or X</td>
 									<td>
 										Delete the selection. With nothing selected, X deletes the hovered object and
-										Delete opens the eraser
+										Delete opens the eraser; Backspace requires a selection
 									</td>
 								</tr>
 							</tbody>

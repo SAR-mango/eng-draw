@@ -25,6 +25,18 @@ After a source change, stop the server and run `./eng-draw` again.
 | `./eng-draw build`       | Build into `dist/`                          |
 | `./eng-draw test`        | Run the tests in `test/`                    |
 
+## Publish on GitHub Pages
+
+The repository’s Pages source is the root of `main`. Prepare that root for publishing with:
+
+```sh
+npm run pages
+```
+
+This builds the app, copies the production files to the repository root, and keeps the root free of stale hashed assets. Commit and push the generated files on `main`; GitHub Pages will publish the app at <https://sar-mango.github.io/eng-draw/> and render [the illustrated manual](docs/manual.md) at `/docs/manual.html`.
+
+The local app uses the bundled Satoshi interface font. The Pages build omits that webfont because its license prohibits hosting it on websites; the deployed interface uses the system sans-serif fallback. The build copies the drawing-font license notices into `licenses/`.
+
 ## Drawing
 
 The editor always uses light mode. Drawing files can be shared as ordinary editable SVG files.

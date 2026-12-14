@@ -61,6 +61,7 @@
 	},
 	"scripts": {
 		"build": "python3 eng-draw build",
+		"pages": "python3 scripts/publish-pages.py",
 		"start": "python3 eng-draw",
 		"test": "python3 eng-draw test",
 		"test:browser": "node scripts/browser-test.cjs",

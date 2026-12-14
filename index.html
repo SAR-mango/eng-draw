@@ -1,0 +1,782 @@
+<!DOCTYPE html><html lang="en-US" data-bs-theme="light"><head>
+		<!-- Google tag (gtag.js) -->
+		<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-SN05E6G25Q"></script>
+		<script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-SN05E6G25Q",{cookie_flags:"max-age=7200;secure;samesite=strict"});</script>
+		<title>eng-draw</title>
+		<meta name="title" property="og:title" content="eng-draw">
+		<meta property="og:type" content="website">
+		<meta name="image" property="og:image" content="up_/icons/page_preview.png">
+		<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no, minimum-scale=1, maximum-scale=1">
+
+		<link rel="icon" id="favicon" type="image/svg+xml" href="favicon.d82b209f.svg">
+		<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.af582b72.png">
+		<link rel="icon" href="favicon.1f082798.ico" sizes="any">
+		<link rel="icon" id="faviconAlternate" type="image/svg+xml" href="favicon_alternate.b555c543.svg">
+		<link rel="apple-touch-icon" sizes="180x180" href="apple-icon-180x180.7d7c6071.png">
+		<link rel="manifest" href="manifest.webmanifest">
+
+		<meta name="theme-color" content="#000">
+		<meta name="description" property="og:description" content="Create engineering drawings and save them as editable SVGs.">
+		<meta charset="UTF-8">
+
+		<link rel="stylesheet" href="pages.2cb2faf9.css">
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+		<link rel="preload" href="symbols.6b2e3ed1.svg" type="image/svg+xml" as="fetch" id="symbolDBlink" crossorigin="anonymous">
+	</head>
+
+	<body class="d-flex flex-column w-100 h-100">
+		<dialog id="annotationDialog" aria-labelledby="annotationDialogTitle">
+			<form method="dialog">
+				<h5 id="annotationDialogTitle">Circuit annotation</h5>
+				<p id="annotationAction"></p>
+				<label class="form-check mb-2">
+					<input type="checkbox" class="form-check-input" id="annotationOverride">
+					Override individual on/off choices
+				</label>
+				<fieldset id="annotationLayout" class="mb-3">
+					<legend class="fs-6 mb-1">Existing annotations</legend>
+					<label class="form-check">
+						<input type="radio" class="form-check-input" name="layout" value="keep" checked="">
+						Keep custom labels and positions
+					</label>
+					<label class="form-check">
+						<input type="radio" class="form-check-input" name="layout" value="reset">
+						Reset labels and positions. Keep values.
+					</label>
+				</fieldset>
+				<div class="d-flex justify-content-end gap-2 mt-3">
+					<button type="button" id="annotationCancel" class="btn btn-outline-secondary">Cancel</button>
+					<button type="submit" class="btn btn-primary" value="apply" autofocus="">Apply</button>
+				</div>
+			</form>
+		</dialog>
+		<header class="navbar navbar-expand-md bg-body-secondary">
+			<nav class="container-xxl flex-wrap flex-lg-nowrap">
+				<div class="brand-wrap">
+					<div class="navbar-brand unselectable d-inline-flex align-items-center gap-2" id="brand" aria-label="eng-draw" tabindex="0" aria-describedby="about-card">
+						<svg class="d-inline-block" viewBox="0 0 32 32" style="width:1.6em;height:1.6em" aria-hidden="true">
+							<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M4 15V4H15"></path>
+								<path d="m8 27 3-9L24 5l5 5-13 13Z"></path>
+								<path d="m11 18 5 5"></path>
+							</g>
+						</svg>
+						<span>eng-draw</span>
+					</div>
+					<div class="about-card" id="about-card" hidden="">
+						<p class="about-title">About</p>
+						<p>
+							<a href="https://github.com/SAR-mango/eng-draw" target="_blank" rel="noopener">eng-draw</a>
+							is a drawing tool for engineers, built by
+							<a href="https://sar-mango.github.io/" target="_blank" rel="noopener">Erk Sampat</a>.
+						</p>
+						<p>
+							This tool originated from
+							<a href="https://github.com/Circuit2TikZ/CircuiTikZ-Designer" target="_blank" rel="noopener">CircuiTikZ Designer</a>.
+						</p>
+					</div>
+				</div>
+				<div id="controlsContainer">
+					<div class="dropdown" id="componentMenu" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Component menu (A)">
+						<a id="addComponentButton" class="toolbarButton toolbarIcon dropdown-toggle" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true" aria-controls="componentMenuList" aria-label="Component menu (A)"><svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M5 12H9.75 M9.75 9.375L17.625 5.93V1.5 M9.75 14.625L17.625 18.07V22.5"></path>
+								<path d="M9.75 5.93V18.07" stroke-width="2"></path>
+								<path class="solid" d="M17.625 18.07L12.045 18.01 14.065 13.43Z"></path></svg></a>
+						<ul class="dropdown-menu" id="componentMenuList"></ul>
+					</div>
+					<!--
+						Wire, arrow, line, and rectangle icons are drawn the way the canvas draws them: 24-unit box shown
+						at 32px. Their 1-unit strokes represent the default 0.4pt drawing strokes.
+					-->
+					<a id="modeDrawLine" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Draw wires (W)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19H12V5H22"></path></svg></a>
+					<!--
+						Arrow: the straight line icon (4,20 to 20,4) with the arrowhead tip on its end point.
+						Arrowhead: the canvas stealth symbol, sized as the arrow tool sizes it for a 1pt line:
+						length 1pt * 4.5 + 2.8 = 7.3px = 5.475 units, turned -45° along the line. The line ends half a
+						head length (2.7375 units) before the tip, at 20 - 2.7375/√2 and 4 + 2.7375/√2.
+					-->
+					<a id="modeStraightArrow" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Draw a straight arrow (Shift+A)"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 20 18.0643 5.9357"></path>
+							<use href="#stealth" transform="translate(20 4) rotate(-45) scale(5.475) translate(-1 -0.5)"></use></svg></a>
+					<a id="modeStraightLine" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Draw a straight line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4"></path></svg></a>
+					<div class="dropdown" id="curveTool">
+						<button type="button" id="modeSpline" class="toolbarButton toolbarIcon" aria-label="Draw an arc" title="Draw an arc">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18A9 9 0 0 1 21 18"></path></svg>
+						</button>
+						<button type="button" id="curveMenuButton" aria-label="Curve mode" aria-expanded="false" data-bs-toggle="dropdown" aria-controls="curveModes">
+							<svg viewBox="0 0 12 8" aria-hidden="true">
+								<path d="M1 1L6 6 11 1" fill="none" stroke="currentColor" stroke-width="1.6"></path>
+							</svg>
+						</button>
+						<div class="dropdown-menu" id="curveModes" role="group" aria-label="Curve mode">
+							<button type="button" class="dropdown-item active" data-mode="arc" aria-pressed="true">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18A9 9 0 0 1 21 18"></path></svg>Arc
+							</button>
+							<button type="button" class="dropdown-item" data-mode="freehand" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M3 19C4 11 6 6 9 6S12 16 15 16 20 11 21 4"></path></svg>Freehand
+							</button>
+						</div>
+					</div>
+					<a id="modeText" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Place a rectangle/text"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<rect x="3" y="5" width="18" height="14" stroke-width="1"></rect></svg></a>
+					<!-- Ellipse: the rectangle icon's box (x 3 to 21, y 5 to 19) and matching 1-unit stroke. -->
+					<a id="modeEllipse" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Place an ellipse"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<ellipse cx="12" cy="12" rx="9" ry="7" stroke-width="1"></ellipse></svg></a>
+					<!-- Junction: summing-junction circle with a plus, matching the 1-unit toolbar stroke. -->
+					<a id="modeJunction" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Place a junction"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="7" stroke-width="1"></circle>
+							<path d="M12 8.5v7M8.5 12h7"></path></svg></a>
+					<!--
+						Connected terminal: the terminal dot, centered. On the canvas the dot radius is 0.0399 cm
+						(~1.51 SVG units), a third larger than 0.03 cm. A default wire is 0.4 pt (0.53 SVG units).
+					-->
+					<a id="modeConnectedTerminal" class="toolbarButton toolbarIcon" role="button" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Place a connected terminal (.)"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle class="solid" cx="12" cy="12" r="2.66"></circle></svg></a>
+					<a role="button" class="toolbarButton toolbarGlyph" id="undoButton" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Undo (Ctrl/⌘+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M8.5 4.75 4 9.25l4.5 4.5M4 9.25h10.75a5 5 0 0 1 0 10H11"></path></svg></a>
+					<a role="button" class="toolbarButton toolbarGlyph" id="redoButton" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Redo (Ctrl+Y or Ctrl/⌘+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path transform="translate(24 0) scale(-1 1)" d="M8.5 4.75 4 9.25l4.5 4.5M4 9.25h10.75a5 5 0 0 1 0 10H11"></path></svg></a>
+					<a role="button" class="toolbarButton toolbarGlyph" id="propertyEditorButton" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Property editor: list and change the properties of the drawing, or of the selection" aria-label="Property editor" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M3.5 5.5H7m4 0h9.5M3.5 12H13m4 0h3.5M3.5 18.5H7m4 0h9.5"></path>
+							<circle cx="9" cy="5.5" r="2"></circle>
+							<circle cx="15" cy="12" r="2"></circle>
+							<circle cx="9" cy="18.5" r="2"></circle></svg></a>
+				</div>
+				<div class="d-flex gap-2 align-items-center d-md-none">
+					<button class="navbar-toggler d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#ctNavbar" aria-controls="ctNavbar" aria-label="Toggle navigation">
+						<span class="toolbarGlyph" id="rightDropdownMenuToggle" aria-hidden="true"><svg viewBox="0 0 24 24">
+								<path d="M5 7.5h14M5 12h14M5 16.5h14"></path></svg></span>
+					</button>
+				</div>
+				<div class="offcanvas-md offcanvas-end" id="ctNavbar">
+					<div class="offcanvas-header px-4 pb-0">
+						<h5 class="offcanvas-title fs-3">eng-draw</h5>
+						<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close" data-bs-target="#ctNavbar"></button>
+					</div>
+					<div class="offcanvas-body">
+						<ul class="navbar-nav gap-2">
+							<!-- md and wider: the line at the pane edge is the menu's left border (styles.scss, $pane-columns) -->
+							<li class="nav-item py-2 col-12 d-md-none">
+								<hr class="my-2">
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button type="button" class="dropdown-item" id="loadButton" aria-label="Load drawing" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Load a drawing from an .svg file that eng-draw saved, or an older .json file (Ctrl/⌘ + O)">
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"><svg viewBox="0 0 24 24">
+											<path d="M8 9V5a2 2 0 0 1 2-2h6l5 5v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-2M16 3v5h5"></path>
+											<path d="M2 13h13m-4-4 4 4-4 4"></path></svg></span>
+									<span class="d-md-none fs-4"> Load </span>
+								</button>
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button type="button" class="dropdown-item" id="saveButton" aria-label="Save drawing" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Save the drawing as an .svg file that eng-draw loads again (Ctrl/⌘ + S)">
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"><svg viewBox="0 0 24 24">
+											<path d="M5.5 3.5H16L20.5 8v10.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"></path>
+											<path d="M8 3.5v5h7v-5M7.5 20.5V13h9v7.5"></path></svg></span>
+									<span class="d-md-none fs-4"> Save </span>
+								</button>
+							</li>
+							<!-- Load, Save (an .svg file), and the image export are one group; Export SVG code is Ctrl/⌘+Shift+E. -->
+							<li class="nav-item col-12 col-md-auto">
+								<button type="button" class="dropdown-item" id="exportPNGButton" aria-label="Export PNG" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Export the drawing as a 1200 dpi PNG (Ctrl/⌘ + Shift + P)">
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"><svg viewBox="0 0 24 24">
+											<rect x="3.5" y="5" width="17" height="14" rx="2"></rect>
+											<circle cx="8.5" cy="9.5" r="1.5"></circle>
+											<path d="m4 18 5-5 3 3 5-5 3.5 3.5"></path></svg></span>
+									<span class="d-md-none fs-4"> Export PNG </span>
+								</button>
+							</li>
+							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
+								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
+								<hr class="d-md-none my-2">
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#tabManagementModal" aria-label="Tab management">
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"><svg viewBox="0 0 24 24">
+											<rect x="3.5" y="7.5" width="13" height="13" rx="2"></rect>
+											<path d="M7.5 3.5h11a2 2 0 0 1 2 2v11M3.5 11.5h13"></path></svg></span>
+									<span class="d-md-none fs-4"> Tab management </span>
+								</button>
+							</li>
+							<li class="nav-item py-2 py-md-1 col-12 col-md-auto">
+								<div class="vr d-none d-md-flex h-100 mx-md-2"></div>
+								<hr class="d-md-none my-2">
+							</li>
+							<li class="nav-item col-12 col-md-auto">
+								<button type="button" class="dropdown-item" id="helpButton" aria-label="Help" data-bs-toggle="modal" data-bs-target="#helpModal">
+									<span class="toolbarButton toolbarGlyph" aria-hidden="true"><svg viewBox="0 0 24 24">
+											<circle cx="12" cy="12" r="8.5"></circle>
+											<path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7"></path>
+											<circle class="solid" cx="12" cy="16.5" r=".9"></circle></svg></span>
+									<span class="d-md-none fs-4"> Help </span>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</nav>
+		</header>
+		<!-- Site content -->
+		<div class="container-fluid flex-grow-1 w-100 position-relative overflow-hidden p-0">
+			<div class="row w-100 h-100 p-0 m-0" id="siteContent">
+				<div class="col-12 col-md position-relative" id="canvasContainer">
+					<!-- The actual canvas -->
+					<svg id="canvas" class="mainCanvas" version="1.2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="font-size:10pt">
+	<defs id="backgroundDefs">
+		<pattern id="gridPattern" width="1cm" height="1cm" patternUnits="userSpaceOnUse">
+			<path fill="none" stroke="var(--grid-minor)" stroke-width="0.05pt"></path>
+			<path fill="none" stroke="var(--grid-major)" stroke-width="0.1pt"></path>
+		</pattern>
+		<symbol id="snapCursor" viewBox="0 0 10 10">
+			<circle cx="5" cy="5" r="4" fill="none" stroke="#087ac1" stroke-width="1" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"></circle>
+		</symbol>
+		<symbol id="latex">
+			<path stroke="none" d="M 0 0.125 C 0.375 0.375 1 0.5 1 0.5 C 1 0.5 0.375 0.625 0 0.875 z"></path>
+		</symbol>
+		<symbol id="latexR">
+			<path stroke="none" d="M 1 0.125 C 0.625 0.375 0 0.5 0 0.5 C 0 0.5 0.625 0.625 1 0.875 z"></path>
+		</symbol>
+		<symbol id="to">
+			<path fill="none" d="M.5.1C.5.3.9.6 1 .6M.5 1.1C.5.9.9.6 1 .6" stroke-linecap="round"></path>
+		</symbol>
+		<symbol id="toR">
+			<path fill="none" d="M1 .1C1 .3.6.6.5.6M1 1.1C1 .9.6.6.5.6" stroke-linecap="round"></path>
+		</symbol>
+		<symbol id="stealth">
+			<path stroke="none" d="M0 0 1 .5 0 1 .3.5" stroke-linecap="round"></path>
+		</symbol>
+		<symbol id="stealthR">
+			<path stroke="none" d="M1 0 0 .5 1 1 .7.5" stroke-linecap="round"></path>
+		</symbol>
+		<symbol id="line">
+			<path fill="none" d="M .5 0 L .5 1"></path>
+		</symbol>
+		<symbol id="currarrow">
+			<path stroke="none" d="M0 0 1.7.8 0 1.6Z"></path>
+		</symbol>
+	</defs>
+	<rect id="grid" x="0" y="0" width="100%" height="100%" fill="url(#gridPattern)"></rect>
+	<line id="yAxis" x1="0" x2="0" y1="0" y2="100%" stroke="var(--grid-axis)" stroke-width="0.3pt"></line>
+	<line id="xAxis" x1="0" x2="100%" y1="0" y2="0" stroke="var(--grid-axis)" stroke-width="0.3pt"></line>
+</svg>
+
+					<div class="d-block position-absolute top-50 start-50" id="loadingSpinner">
+						<div class="spinner-border" role="status">
+							<span class="visually-hidden">Loading...</span>
+						</div>
+					</div>
+				</div>
+				<!-- width from md up: $pane-columns in styles.scss, shared with the right part of the top bar -->
+				<div class="col-12 m-0 p-0 overflow-y-auto" id="propertiesContainer">
+					<div class="w-100 h-100 bg-body d-flex flex-column" id="properties">
+						<h2 class="align-self-center text-center mb-0 p-2 unselectable" id="propertiesTitle">
+							Properties
+						</h2>
+						<hr class="m-0">
+						<div class="d-flex flex-column w-100 px-3" id="properties-content">
+							<div class="d-none pt-2" id="view-properties">
+								<div class="d-flex flex-column gap-2">
+									<div class="d-flex gap-1">
+										<button type="button" class="btn btn-primary w-50" id="resetViewButton">
+											Reset view
+										</button>
+										<button type="button" class="btn btn-primary w-50" id="fitViewButton">
+											Fit view
+										</button>
+									</div>
+									<div id="minorSlider" class="setting-row">
+										<div class="form-label">Grid cell subdivisions</div>
+										<div class="subdivision-toggle" role="group" aria-label="Grid cell subdivisions">
+											<button type="button" data-subdivisions="4" aria-pressed="true">4</button>
+											<button type="button" data-subdivisions="8" aria-pressed="false">8</button>
+											<button type="button" data-subdivisions="10" aria-pressed="false">
+												10
+											</button>
+										</div>
+									</div>
+									<div id="annotationSettings" class="setting-row d-none">
+										<div class="form-label">Circuit annotation</div>
+										<div class="annotation-toggle" role="group" aria-label="Circuit annotation">
+											<button type="button" id="annotateOff" class="active" aria-pressed="true" title="None">
+												None
+											</button>
+											<button type="button" id="annotateRows" aria-pressed="false" title="Left to right, then down">
+												<svg viewBox="0 0 24 24" aria-hidden="true">
+													<path d="M3.08 6.6C13.65 6.1 22.8 7.6 11.81 11.87C1.2 15.15 4.33 17.49 15.33 17.43"></path>
+													<path class="annotate-arrow" d="M5 3.1L11.6 6.6 5 10.1ZM13.5 13.9L20.5 17.4 13.5 20.9Z"></path>
+												</svg>
+												<span class="visually-hidden">Left to right, then down</span>
+											</button>
+											<button type="button" id="annotateColumns" aria-pressed="false" title="Top to bottom, then right">
+												<svg viewBox="0 0 24 24" aria-hidden="true">
+													<path d="M6.6 3.08C6.1 13.65 7.6 22.8 11.87 11.81C15.15 1.2 17.49 4.33 17.43 15.33"></path>
+													<path class="annotate-arrow" d="M3.1 5L6.6 11.6 10.1 5ZM13.9 13.5L17.4 20.5 20.9 13.5Z"></path>
+												</svg>
+												<span class="visually-hidden">Top to bottom, then right</span>
+											</button>
+										</div>
+									</div>
+									<label class="property-switch-row form-switch">Auto junction dots<input class="form-check-input" id="autoJunctions" role="switch" type="checkbox"></label>
+								</div>
+							</div>
+							<div class="container-fluid w-100 gap-3 m-0 px-0" id="propertiesEntries"></div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="fixed-action-btn" id="floatingActionButtonContainer" style="display:none">
+			<a class="btn btn-floating" id="mainFAB">
+				<span class="material-symbols-outlined">done</span>
+			</a>
+
+			<ul class="list-unstyled" id="subFloatingActionButtonContainer"></ul>
+		</div>
+
+		<!-- Modal (load json) -->
+		<div class="modal fade" id="loadModal" aria-labelledby="loadModalLabel" aria-hidden="true" tabindex="-1" role="dialog">
+			<div class="modal-dialog">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3">Load</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body d-flex flex-column gap-3">
+						<div class="position-relative p-0 border-dashed border-primary border-1">
+							<div id="dragdroparea" class="d-flex gap-3 flex-column justify-content-center align-items-center w-100 h-auto py-5 px-4">
+								<div id="dragdropbackground" class="position-absolute top-0 start-0 w-100 h-100 bg-secondary" style="opacity:0"></div>
+								<span class="material-symbols-outlined" style="font-size:3.125rem">place_item</span>
+								<span class="fs-4">Drag&amp;Drop here</span>
+								<span class="fs-6">or</span>
+								<button class="btn btn-primary">Browse file</button>
+								<input id="file-input" type="file" accept=".svg,.json,.txt">
+							</div>
+						</div>
+						<span id="load-message">No file selected</span>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-primary icon-button" id="loadJSONButton">
+							<span class="material-symbols-outlined">input</span>Load
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal (export dialog) -->
+		<div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true" role="dialog">
+			<div class="modal-dialog modal-lg">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="exportModalLabel">Export</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<div id="copyExportedContent" class="copyContentIcon material-symbols-outlined" aria-label="Copy to clipboard" role="button">
+							content_copy
+						</div>
+						<textarea id="exportedContent" spellcheck="false"></textarea>
+					</div>
+					<div class="modal-body" id="exportModalSaveInfo" hidden="">
+						<div class="form-text">
+							Save the drawing as a <code>.svg</code> file which can be imported back into eng-draw, or
+							opened in other programs.
+						</div>
+					</div>
+					<div class="modal-body" id="exportModalPngOptions" hidden="">
+						<div class="form-check">
+							<input class="form-check-input" type="checkbox" id="exportModalPngBackground">
+							<label class="form-check-label" for="exportModalPngBackground">Background</label>
+						</div>
+						<div class="form-text">Off: a transparent image. On: white background.</div>
+					</div>
+					<div class="modal-footer">
+						<div class="input-group w-px-200 flex-grow-1">
+							<input type="text" class="form-control" aria-label="Filename" id="exportModalFileBasename" placeholder="Drawing">
+							<input type="text" disabled="" id="exportModalFileExtension" class="form-control" aria-label="Filename extension">
+							<button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+								<span class="visually-hidden">Select filename extension</span>
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end" id="exportModalFileExtensionDropdown"></ul>
+						</div>
+						<button type="button" class="btn btn-outline-secondary icon-button" id="exportModalCopy">
+							<span class="material-symbols-outlined">content_copy</span><span class="export-copy-label">Copy</span>
+						</button>
+						<button type="button" class="btn btn-primary icon-button" id="exportModalSave">
+							<span class="material-symbols-outlined">save</span>Save
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal (settings) -->
+		<div class="modal fade" id="tabManagementModal" tabindex="-1" aria-labelledby="tabManagementModalLabel" aria-hidden="true" role="dialog">
+			<div class="modal-dialog modal-lg modal-dialog-scrollable">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="tabManagementModalLabel">Tab management</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<p>
+							eng-draw can keep a different canvas for each tab, so more than one drawing can be open at
+							the same time.
+						</p>
+						<!-- rows filled by mainController.ts (addSaveStateManagement) each time the dialog opens -->
+						<div class="tab-tools">
+							<span>Total storage used by eng-draw: <span id="storageUsed"></span></span>
+							<span class="tab-tools-buttons">
+								<button type="button" class="btn btn-sm btn-primary" id="tabManagementNewTab">
+									New tab
+								</button>
+								<button type="button" class="btn btn-sm btn-outline-secondary" id="probeRefresh" title="Check which tabs are still open" aria-label="Check which tabs are still open">
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M20 5v6h-6M20 11a8 8 0 1 0-1.7 6"></path>
+									</svg>
+								</button>
+							</span>
+						</div>
+						<table class="table align-middle tab-list">
+							<tbody id="tabManagementTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Modal help -->
+		<div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true" role="dialog">
+			<div class="modal-dialog modal-dialog-scrollable modal-xl" style="--bs-modal-width:1200px">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-3" id="helpModalLabel">Help</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<div class="alert alert-light border" role="note">
+							For step-by-step examples, symbol notes, and the full shortcut reference, read the
+							<a href="https://sar-mango.github.io/eng-draw/docs/manual.html" target="_blank" rel="noopener">illustrated eng-draw manual</a>.
+						</div>
+						<h2 class="fs-4">General</h2>
+						<ul>
+							<li>Saving your drawing regularly as an <code>.svg</code> file is recommended.</li>
+							<li>
+								Each browser tab has its own drawing and view. Open and manage tabs with the tab icon on
+								the right of the top bar; drawings and views are restored when you reload.
+							</li>
+							<li>
+								Closing or reloading a tab keeps its drawing, but clears its undo/redo history. Save an
+								SVG copy for long-term storage or sharing.
+							</li>
+						</ul>
+
+						<h2 class="fs-4 mt-4">Actions</h2>
+						<table class="table">
+							<thead>
+								<tr>
+									<th scope="col">Action</th>
+									<th scope="col">Mouse and keyboard</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Pan the canvas</td>
+									<td>
+										Right-drag, Shift-drag, or double-click and drag empty canvas; two-finger scroll
+										on a trackpad
+									</td>
+								</tr>
+								<tr>
+									<td>Zoom the canvas</td>
+									<td>Ctrl/⌘ + scroll the mouse wheel; pinch on a trackpad</td>
+								</tr>
+								<tr>
+									<td>Turn off snapping</td>
+									<td>Hold Shift while drawing or dragging; a Shift click keeps the selection</td>
+								</tr>
+								<tr>
+									<td>Select components</td>
+									<td>Click a component, or drag a box on empty canvas</td>
+								</tr>
+								<tr>
+									<td>Add to or remove from the selection</td>
+									<td>Hold Ctrl/⌘ and click a component</td>
+								</tr>
+								<tr>
+									<td>Toggle the components in a box</td>
+									<td>
+										Hold Ctrl/⌘ and drag a box on empty canvas; selected components it touches are
+										removed, the others are added
+									</td>
+								</tr>
+								<tr>
+									<td>Delete the selection</td>
+									<td>
+										Press Delete, Backspace or X. With nothing selected, X deletes the object under
+										the pointer; Delete opens the eraser. Backspace needs a selection.
+									</td>
+								</tr>
+								<tr>
+									<td>Move components</td>
+									<td>Drag a component</td>
+								</tr>
+								<tr>
+									<td>Move with connected nodes</td>
+									<td>
+										Hold Ctrl/⌘ while dragging a component; nodes of other components that touch it
+										move with it
+									</td>
+								</tr>
+								<tr>
+									<td>Resize or reshape a component</td>
+									<td>Select one component, then drag its handles</td>
+								</tr>
+								<tr>
+									<td>Draw a wire, line, or arrow</td>
+									<td>Choose the tool, click to place each point, then press Enter to finish</td>
+								</tr>
+								<tr>
+									<td>Draw a rectangle, ellipse, or text box</td>
+									<td>
+										Choose its toolbar tool, click two opposite corners, then double-click inside to
+										edit text
+									</td>
+								</tr>
+								<tr>
+									<td>Draw an arc or a freehand curve</td>
+									<td>
+										Choose a mode beside Line. Drag between the ends of an arc, or click each end.
+										Press Esc and drag the middle handle to change the bend. In Freehand, trace the
+										curve and release to snap its ends. Select either curve to add arrowheads.
+									</td>
+								</tr>
+								<tr>
+									<td>Connect wires</td>
+									<td>
+										Turn on Auto junction dots in General settings to mark branches in the drawing
+										and on new wires. A simple crossing stays unconnected.
+									</td>
+								</tr>
+								<tr>
+									<td>Finish a wire</td>
+									<td>Click the last point again, or press Enter</td>
+								</tr>
+								<tr>
+									<td>Label a wire, line, or arrow</td>
+									<td>
+										Double-click a segment and type. Use <code>$V_{in}$</code> for inline LaTeX.
+										Enter saves, Shift+Enter adds a line, and Esc cancels.
+									</td>
+								</tr>
+								<tr>
+									<td>Draw straight wire segments</td>
+									<td>Hold Ctrl/⌘ while drawing</td>
+								</tr>
+								<tr>
+									<td>Cancel drawing</td>
+									<td>Right-click or Esc. The same object stays ready to place until then</td>
+								</tr>
+								<tr>
+									<td>Add a component</td>
+									<td>Click the transistor icon in the toolbar, then choose a category and symbol</td>
+								</tr>
+								<tr>
+									<td>Annotate components</td>
+									<td>
+										In General settings, choose the right arrows to number by row or the down arrows
+										to number by column. None hides references and remembers their positions. Use
+										Auto number on a component to override the drawing setting. You can keep those
+										choices or apply the drawing setting to all components. Drag labels and values
+										to position them. Values such as 10k and 4.7uF are formatted automatically;
+										manual labels can be edited whether or not automatic numbering is enabled.
+									</td>
+								</tr>
+								<tr>
+									<td>Edit shape text or a wire point label</td>
+									<td>
+										Double-click inside a rectangle or ellipse to edit its text. Double-click a wire
+										endpoint or bend to label that point; the label stays upright and 2 pt from the
+										point.
+									</td>
+								</tr>
+								<tr>
+									<td>Edit a component's text or label</td>
+									<td>Double-click the component, then type in the right pane</td>
+								</tr>
+								<tr>
+									<td>Align or distribute components</td>
+									<td>
+										Select several components, then use the align/distribute buttons in the right
+										pane
+									</td>
+								</tr>
+								<tr>
+									<td>Set the align/distribute reference</td>
+									<td>With several components selected, click one of them</td>
+								</tr>
+								<tr>
+									<td>List and change properties</td>
+									<td>
+										Click the sliders icon right of Redo. The right pane lists the properties of the
+										drawing, or of the selected components (also those in groups), such as stroke
+										width or text color. Choose a property to see every value it has; Color,
+										Opacity, and Arrowheads cover all their parts at once. Check component types to
+										limit the list to them. Change a value to change it on every listed component
+										that has it; with several values, the last row sets them all. Click the icon
+										again or Close to go back
+									</td>
+								</tr>
+								<tr>
+									<td>Change grid, view, or junction settings</td>
+									<td>
+										Open the sliders pane with no selection. Choose 4, 8, or 10 grid subdivisions,
+										Reset view or Fit view, set circuit annotation, or turn on Auto junction dots.
+										Turning dots on also scans existing branches in one undo step.
+									</td>
+								</tr>
+							</tbody>
+						</table>
+
+						<h2 class="fs-4 mt-4">Keyboard shortcuts</h2>
+						<table class="table">
+							<thead>
+								<tr>
+									<th scope="col">Shortcut</th>
+									<th scope="col">Action</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">Tools</th>
+								</tr>
+								<tr>
+									<td>A (also Q)</td>
+									<td>Open the component menu</td>
+								</tr>
+								<tr>
+									<td>W</td>
+									<td>Draw a wire; press again to place a point at the pointer</td>
+								</tr>
+								<tr>
+									<td>Shift+A</td>
+									<td>Draw an arrow; press again to place a point at the pointer</td>
+								</tr>
+								<tr>
+									<td>T</td>
+									<td>Draw a text box; press again to place a corner at the pointer</td>
+								</tr>
+								<tr>
+									<td>.</td>
+									<td>Place a connected terminal; press again to place one at the pointer</td>
+								</tr>
+								<tr>
+									<td>M</td>
+									<td>
+										Move the selection or hovered object. Click to place it, or press Esc to restore
+										it
+									</td>
+								</tr>
+								<tr>
+									<td>Esc or right-click</td>
+									<td>Cancel placement, a move, or a paste and return to selecting</td>
+								</tr>
+								<tr>
+									<td>Delete, Backspace or X</td>
+									<td>
+										Delete the selection. With nothing selected, X deletes the hovered object and
+										Delete opens the eraser; Backspace requires a selection
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">File</th>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+S</td>
+									<td>
+										Save as an <code>.svg</code> file (a picture with the drawing in it). Copy puts
+										it on the clipboard
+									</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+O</td>
+									<td>
+										Load an <code>.svg</code> file that eng-draw saved, or an older
+										<code>.json</code> file, in place of the drawing
+									</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Shift+E</td>
+									<td>
+										Export SVG code (it carries the drawing too). Copy puts it on the clipboard;
+										Save writes a file
+									</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Shift+P</td>
+									<td>
+										Export a 1200 dpi PNG in the colors on screen; transparent unless Background is
+										checked. Copy puts the image on the clipboard; Save writes a file
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th colspan="2" scope="rowgroup">Edit</th>
+								</tr>
+								<tr>
+									<td>C</td>
+									<td>Copy the selection or hovered object and start pasting</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+C</td>
+									<td>Copy</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+X</td>
+									<td>Cut</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+V</td>
+									<td>Paste; each click places another copy until Esc or a right-click</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+Z</td>
+									<td>Undo</td>
+								</tr>
+								<tr>
+									<td>Ctrl+Y or Ctrl/⌘+Shift+Z</td>
+									<td>Redo</td>
+								</tr>
+								<tr>
+									<td>Ctrl/⌘+A</td>
+									<td>Select all</td>
+								</tr>
+								<tr>
+									<td>R</td>
+									<td>Rotate the selection or hovered object 90° counterclockwise</td>
+								</tr>
+								<tr>
+									<td>Shift+R</td>
+									<td>Rotate clockwise</td>
+								</tr>
+								<tr>
+									<td>Shift+X</td>
+									<td>Flip top to bottom</td>
+								</tr>
+								<tr>
+									<td>Shift+Y</td>
+									<td>Flip left to right</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script type="module" src="pages.ce5b37a2.js"></script>
+	
+
+</body></html>

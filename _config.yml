@@ -1,0 +1,17 @@
+exclude:
+  - AGENTS.md
+  - README.md
+  - project-plan.md
+  - src
+  - scripts
+  - server
+  - test
+  - node_modules
+  - dist
+  - .cache
+  - .parcel-cache
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - eng-draw
+  - .pages-manifest.json
