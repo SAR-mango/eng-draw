@@ -89,7 +89,7 @@ export class ColorProperty extends EditableProperty<SVG.Color | null> {
 				const button = document.createElement("button") as HTMLButtonElement
 				button.type = "button"
 				button.classList.add("color-preset")
-				button.style.backgroundColor = preset.hex
+				button.style.setProperty("--swatch", preset.hex)
 				button.title = preset.name
 				button.setAttribute("aria-label", preset.name)
 				button.addEventListener("click", () => {
@@ -166,6 +166,7 @@ export class ColorProperty extends EditableProperty<SVG.Color | null> {
 		for (let index = 0; index < this.presetButtons.length; index++) {
 			const selected = colorPresets[index].hex === current
 			this.presetButtons[index].classList.toggle("active", selected)
+			this.presetButtons[index].setAttribute("aria-pressed", String(selected))
 			if (selected) {
 				matched = true
 			}

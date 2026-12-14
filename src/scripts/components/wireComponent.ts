@@ -167,8 +167,8 @@ function pullBackFromTip(points: SVG.Point[], atStart: boolean, reference: SVG.P
 
 // left to right in the pane; the first is the default for new labels
 const verticalLabelOptions: RadioButtonOption[] = [
-	{ key: "normal", name: "Normal", isMaterialSymbol: false },
-	{ key: "inline", name: "In line", isMaterialSymbol: false },
+	{ key: "normal", name: "Normal" },
+	{ key: "inline", name: "In line" },
 ]
 /**
  * The component responsible for multi segmented wires (polylines)/wires

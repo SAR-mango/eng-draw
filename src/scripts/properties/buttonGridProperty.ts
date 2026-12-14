@@ -1,19 +1,18 @@
+import { PropertyIcon, propertyIcon } from "./propertyIcon"
 import { EditableProperty } from "../internal"
 
 export class ButtonGridProperty extends EditableProperty<never> {
 	private buttonsPerRow: 1 | 2 | 3 | 4 | 6 | 12
-	private labels: [string, string | [string, string]][]
+	private labels: [string, PropertyIcon | ""][]
 	private callbacks: ((ev: Event) => void)[]
-	private materialSymbols: boolean
 	private tooltips: string[]
 	private buttons: HTMLButtonElement[]
 	private compactIcons = false
 
 	public constructor(
 		buttonsPerRow: 1 | 2 | 3 | 4 | 6 | 12,
-		labels: [string, string | [string, string]][],
+		labels: [string, PropertyIcon | ""][],
 		callbacks: ((ev: Event) => void)[],
-		materialSymbols = false,
 		tooltips: string[] = [],
 		id: string = ""
 	) {
@@ -24,7 +23,6 @@ export class ButtonGridProperty extends EditableProperty<never> {
 		this.buttonsPerRow = buttonsPerRow
 		this.labels = labels
 		this.callbacks = callbacks
-		this.materialSymbols = materialSymbols
 		this.tooltips = tooltips
 		this.buttons = []
 	}
@@ -39,15 +37,14 @@ export class ButtonGridProperty extends EditableProperty<never> {
 		return new ButtonGridProperty(
 			include45 ? 6 : 4,
 			[
-				...angles.map((angle): [string, string] => [
+				...angles.map((angle): [string, PropertyIcon] => [
 					Math.abs(angle) + "°",
 					angle < 0 ? "rotate_right" : "rotate_left",
 				]),
-				["", ["flip", "rotateText"]],
-				["", "flip"],
+				["", "flip_vertical"],
+				["", "flip_horizontal"],
 			],
 			[...angles.map((angle) => () => rotate(angle)), () => flip(true), () => flip(false)],
-			false,
 			[
 				...angles.map(
 					(angle) => "Rotate " + Math.abs(angle) + "° " + (angle < 0 ? "clockwise" : "counterclockwise")
@@ -68,7 +65,6 @@ export class ButtonGridProperty extends EditableProperty<never> {
 				["Back", ""],
 			],
 			actions,
-			false,
 			["Bring to front", "Move forward one step", "Move backward one step", "Send to back"]
 		).compact()
 	}
@@ -102,33 +98,8 @@ export class ButtonGridProperty extends EditableProperty<never> {
 				button.setAttribute("data-bs-title", this.tooltips[index])
 				button.setAttribute("data-bs-toggle", "tooltip")
 			}
-			if (this.materialSymbols) {
-				button.classList.add("material-symbols-outlined")
-			}
-			let labelSymbol = typeof label[1] == "string" ? label[1] : label[1][0]
-			let labelSymbolClasses: string[]
-			if (typeof label[1] == "string") {
-				labelSymbol = label[1]
-				labelSymbolClasses = []
-			} else {
-				labelSymbol = label[1][0]
-				labelSymbolClasses = label[1][1].split(",")
-			}
-			if (labelSymbol) {
-				let spanMat = document.createElement("span") as HTMLSpanElement
-				if (labelSymbolClasses.length > 0) {
-					spanMat.classList.add("material-symbols-outlined", ...labelSymbolClasses)
-				} else {
-					spanMat.classList.add("material-symbols-outlined")
-				}
-				spanMat.innerHTML = labelSymbol
-				button.appendChild(spanMat)
-			}
-			if (label[0]) {
-				let spanMat = document.createElement("span") as HTMLSpanElement
-				spanMat.innerHTML = label[0]
-				button.appendChild(spanMat)
-			}
+			if (label[1]) button.append(propertyIcon(label[1]))
+			if (label[0]) button.append(label[0])
 			button.addEventListener("click", callback)
 			this.buttons.push(button)
 			col.appendChild(button)
@@ -143,14 +114,7 @@ export class ButtonGridProperty extends EditableProperty<never> {
 	public updateHTML(): void {}
 
 	public getMultiEditVersion(properties: ButtonGridProperty[]): ButtonGridProperty {
-		const result = new ButtonGridProperty(
-			this.buttonsPerRow,
-			this.labels,
-			this.callbacks,
-			this.materialSymbols,
-			this.tooltips,
-			this.id
-		)
+		const result = new ButtonGridProperty(this.buttonsPerRow, this.labels, this.callbacks, this.tooltips, this.id)
 		result.addChangeListener((ev) => {
 			for (const property of properties) {
 				property.updateValue(ev.value, true, true)

@@ -163,7 +163,7 @@ export class PropertyController {
 		const rows: HTMLElement[] = []
 
 		const groups = components.filter((component) => component instanceof GroupComponent) as GroupComponent[]
-		const groupingLabels: [string, string][] = [["Group", ""]]
+		const groupingLabels: [string, ""][] = [["Group", ""]]
 		const groupingCallbacks: ((ev: Event) => void)[] = [
 			(ev) => GroupComponent.group(SelectionController.instance.currentlySelectedComponents),
 		]
@@ -196,7 +196,6 @@ export class PropertyController {
 					align(false, AlignmentMode.CENTER),
 					align(false, AlignmentMode.END),
 				],
-				false,
 				[
 					"Align left",
 					"Align centers horizontally",
@@ -226,7 +225,6 @@ export class PropertyController {
 						() => selection.distributeSelection(DistributionMode.SPACE, true),
 						() => selection.distributeSelection(DistributionMode.SPACE, false),
 					],
-					false,
 					[
 						"Distribute centers horizontally",
 						"Distribute centers vertically",
@@ -339,6 +337,8 @@ export class PropertyController {
 			if (!line || !line.classList.contains(lineClass)) {
 				line = document.createElement("div")
 				line.classList.add(lineClass)
+				const heading = this.propertiesEntries.lastElementChild
+				if (arrow && heading?.classList.contains("property-heading")) line.append(heading)
 				this.propertiesEntries.append(line)
 			}
 			line.append(element)

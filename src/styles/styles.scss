@@ -89,8 +89,8 @@ $font-family-sans-serif: "Satoshi", system-ui, sans-serif;
 .btn.icon-button {
 	@extend .d-inline-flex;
 	@extend .align-items-center;
-	padding-left: 1rem;
-	padding-right: 1.5rem;
+	justify-content: center;
+	padding-inline: 1rem;
 	gap: 0.5rem;
 
 	// The icon is a fixed square. The word next to it, such as Copied, keeps its own width.
@@ -143,10 +143,6 @@ svg text {
 // 	background-color: var(--bs-secondary-color); /* Line color */
 // 	align-self: stretch;
 // }
-
-.rotateText {
-	transform: rotate(90deg);
-}
 
 #loadingSpinner > div {
 	margin-top: -50%;
@@ -603,11 +599,14 @@ header.navbar {
 
 .tab-tools-buttons {
 	display: flex;
-	align-items: center;
+	align-items: stretch;
 	gap: 0.25rem;
 }
 
 .tab-tools .material-symbols-outlined {
+	display: grid;
+	place-items: center;
+	min-width: 2rem;
 	padding: 0.1rem 0.3rem;
 	font-size: 1.25rem;
 	line-height: 1;

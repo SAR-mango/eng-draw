@@ -22,6 +22,7 @@ import {
 	ColorProperty,
 	convertTextToNativeSVGText,
 	PropertyCategories,
+	RadioButtonOption,
 	RadioButtonProperty,
 	SectionHeaderProperty,
 	SliderProperty,
@@ -76,7 +77,7 @@ export enum TextJustify {
 	END = 1,
 }
 
-type TextAlignOption = { key: string; name: string; isMaterialSymbol: boolean; numberID: any }
+type TextAlignOption<T> = RadioButtonOption & { numberID: T }
 
 /**
  * Box the text of a shape is laid out in, in local coordinates: half its size around the shape's center, and how far
@@ -122,8 +123,8 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 	public onTextCommit(listener: (value: string) => void) {
 		this.textAreaProperty.onCommit = listener
 	}
-	private textAreaAlign: RadioButtonProperty<TextAlignOption>
-	private textAreaJustify: RadioButtonProperty<TextAlignOption>
+	private textAreaAlign: RadioButtonProperty<TextAlignOption<TextAlign>>
+	private textAreaJustify: RadioButtonProperty<TextAlignOption<TextJustify>>
 	private textFontFamily: ChoiceProperty<DrawingFont>
 	private textFontSize: SliderProperty
 	protected textInnerSep: SliderProperty
@@ -159,15 +160,15 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 		})
 		this.properties.add(PropertyCategories.text, this.textAreaProperty)
 
-		this.textAreaAlign = new RadioButtonProperty<TextAlignOption>(
+		this.textAreaAlign = new RadioButtonProperty<TextAlignOption<TextAlign>>(
 			"Align",
 			[
-				{ key: "LEFT", name: "format_align_left", isMaterialSymbol: true, numberID: TextAlign.LEFT },
-				{ key: "CENTER", name: "format_align_center", isMaterialSymbol: true, numberID: TextAlign.CENTER },
-				{ key: "RIGHT", name: "format_align_right", isMaterialSymbol: true, numberID: TextAlign.RIGHT },
-				{ key: "JUSTIFY", name: "format_align_justify", isMaterialSymbol: true, numberID: TextAlign.JUSTIFY },
+				{ key: "LEFT", name: "Left", icon: "format_align_left", numberID: TextAlign.LEFT },
+				{ key: "CENTER", name: "Center", icon: "format_align_center", numberID: TextAlign.CENTER },
+				{ key: "RIGHT", name: "Right", icon: "format_align_right", numberID: TextAlign.RIGHT },
+				{ key: "JUSTIFY", name: "Justify", icon: "format_align_justify", numberID: TextAlign.JUSTIFY },
 			],
-			{ key: "CENTER", name: "format_align_center", isMaterialSymbol: true, numberID: TextAlign.CENTER },
+			{ key: "CENTER", name: "Center", icon: "format_align_center", numberID: TextAlign.CENTER },
 			undefined,
 			"text:align"
 		)
@@ -176,14 +177,14 @@ export abstract class ShapeComponent extends Strokable(Fillable(NodeComponent)) 
 		})
 		this.properties.add(PropertyCategories.text, this.textAreaAlign)
 
-		this.textAreaJustify = new RadioButtonProperty<TextAlignOption>(
+		this.textAreaJustify = new RadioButtonProperty<TextAlignOption<TextJustify>>(
 			"Justify",
 			[
-				{ key: "START", name: "vertical_align_top", isMaterialSymbol: true, numberID: TextJustify.START },
-				{ key: "CENTER", name: "vertical_align_center", isMaterialSymbol: true, numberID: TextJustify.CENTER },
-				{ key: "END", name: "vertical_align_bottom", isMaterialSymbol: true, numberID: TextJustify.END },
+				{ key: "START", name: "Top", icon: "vertical_align_top", numberID: TextJustify.START },
+				{ key: "CENTER", name: "Center", icon: "vertical_align_center", numberID: TextJustify.CENTER },
+				{ key: "END", name: "Bottom", icon: "vertical_align_bottom", numberID: TextJustify.END },
 			],
-			{ key: "CENTER", name: "vertical_align_center", isMaterialSymbol: true, numberID: TextJustify.CENTER },
+			{ key: "CENTER", name: "Center", icon: "vertical_align_center", numberID: TextJustify.CENTER },
 			undefined,
 			"text:justify"
 		)

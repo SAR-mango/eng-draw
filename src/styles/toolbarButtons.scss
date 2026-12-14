@@ -11,7 +11,6 @@
 	text-align: center;
 	text-decoration: none;
 	color: var(--bs-emphasis-color);
-	font-family: "Material Symbols Outlined";
 	font-size: 2rem !important;
 	line-height: 1;
 	text-shadow: none;
@@ -37,26 +36,7 @@
 	background: currentColor;
 }
 
-// Drawing tools use 1-unit strokes in a 24-unit box.
-.toolbarIcon svg {
-	display: block;
-	width: 1em;
-	height: 1em;
-	overflow: visible;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1;
-	stroke-linecap: butt;
-	stroke-linejoin: miter;
-}
-
-.toolbarIcon use,
-.toolbarIcon .solid {
-	fill: currentColor;
-	stroke: none;
-}
-
-// Undo, redo, property editor, import, and tabs: one stroke weight, a little finer than the old filled glyphs.
+.toolbarIcon svg,
 .toolbarGlyph svg {
 	display: block;
 	width: 1em;
@@ -64,13 +44,20 @@
 	overflow: visible;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.35;
+	// Drawing tools match the wire weight in a 24-unit box.
+	stroke-width: 1;
+}
+
+.toolbarGlyph svg {
+	stroke-width: 1.2;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
-.toolbarGlyph circle {
-	fill: none;
+.toolbarIcon use,
+.toolbarButton .solid {
+	fill: currentColor;
+	stroke: none;
 }
 
 #rightDropdownMenuToggle {
@@ -78,20 +65,6 @@
 	font-size: 1.5rem;
 	line-height: 1;
 	color: var(--bs-emphasis-color);
-}
-
-// Right-menu icons drawn in the page (SVG badge): filled outlines in a 24-unit-high box, like the glyphs.
-.menuIcon svg {
-	display: block;
-	width: 1em;
-	height: 1em;
-	fill: currentColor;
-	stroke: none;
-}
-
-// the SVG badge box is 28 units wide so the three letters have room
-.menuIconWide svg {
-	width: calc(1em * 28 / 24);
 }
 
 header.navbar {
@@ -155,6 +128,8 @@ header.navbar {
 		display: flex;
 		align-items: center;
 		gap: 0.7rem;
+		height: 2.25rem;
+		font-size: 0.95rem;
 		padding: 0.4rem 0.9rem;
 		svg {
 			width: 1.55rem;

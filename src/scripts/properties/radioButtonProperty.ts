@@ -1,6 +1,7 @@
+import { PropertyIcon, propertyIcon } from "./propertyIcon"
 import { ChoiceEntry, EditableProperty, Undo } from "../internal"
 
-export type RadioButtonOption = ChoiceEntry & { isMaterialSymbol: boolean }
+export type RadioButtonOption = ChoiceEntry & { icon?: PropertyIcon }
 
 export class RadioButtonProperty<T extends RadioButtonOption> extends EditableProperty<T> {
 	private buttons: HTMLInputElement[] = []
@@ -41,7 +42,7 @@ export class RadioButtonProperty<T extends RadioButtonOption> extends EditablePr
 		{
 			// Icon groups (Align, Justify) keep a one-third caption so their stacked rows line up. Word options
 			// size like the other rows: the caption takes its natural width and the words use the button text size.
-			const icons = this.options.some((option) => option.isMaterialSymbol)
+			const icons = this.options.some((option) => option.icon)
 			let labelElement = document.createElement("span") as HTMLSpanElement
 			labelElement.classList.add("input-group-text")
 			if (icons) {
@@ -60,9 +61,6 @@ export class RadioButtonProperty<T extends RadioButtonOption> extends EditablePr
 				"px-1",
 				"flex-grow-1",
 			]
-			if (icons) {
-				btnLabelClasses.push("fs-5")
-			}
 
 			for (const option of this.options) {
 				const id = this.id + "-" + option.key
@@ -83,10 +81,10 @@ export class RadioButtonProperty<T extends RadioButtonOption> extends EditablePr
 
 				let labelElement = document.createElement("label") as HTMLLabelElement
 				labelElement.classList.add(...btnLabelClasses)
-				labelElement.innerText = option.name
-				if (option.isMaterialSymbol) {
-					labelElement.classList.add("material-symbols-outlined")
-				}
+				if (option.icon) {
+					labelElement.append(propertyIcon(option.icon))
+					labelElement.setAttribute("aria-label", option.name)
+				} else labelElement.textContent = option.name
 				labelElement.setAttribute("for", id)
 				col.appendChild(labelElement)
 			}

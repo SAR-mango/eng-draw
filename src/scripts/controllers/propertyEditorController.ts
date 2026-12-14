@@ -1,3 +1,4 @@
+import { propertyIcon } from "../properties/propertyIcon"
 import {
 	BooleanProperty,
 	ChoiceProperty,
@@ -355,7 +356,7 @@ export class PropertyEditorController {
 							},
 						}),
 						element("label", { class: "btn btn-outline-secondary btn-sm", for: id }, [
-							type + " ",
+							element("span", {}, [type + " "]),
 							element("span", { class: "pe-type-count" }, [String(count)]),
 						]),
 					]
@@ -508,16 +509,8 @@ export class PropertyEditorController {
 			return [element("span", { class: "pe-value-name" }, [formatNumber(value.value) + (value.unit ?? "")])]
 		}
 		if (property instanceof RadioButtonProperty) {
-			const name =
-				definition.valueNames?.[value?.key] ?? (value?.isMaterialSymbol ? value.key.toLowerCase() : value?.name)
-			const icon =
-				value?.isMaterialSymbol ?
-					[
-						element("span", { "class": "material-symbols-outlined pe-icon", "aria-hidden": "true" }, [
-							value.name,
-						]),
-					]
-				:	[]
+			const name = definition.valueNames?.[value?.key] ?? value?.name
+			const icon = value?.icon ? [propertyIcon(value.icon)] : []
 			return [...icon, element("span", { class: "pe-value-name" }, [name ?? "—"])]
 		}
 		if (property instanceof ChoiceProperty) {

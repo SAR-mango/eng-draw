@@ -132,10 +132,9 @@
 							aria-controls="componentMenuList"
 							aria-label="Component menu (A)"
 							><svg viewBox="0 0 24 24" aria-hidden="true">
-								<path
-									d="M5.4 12H9.375 M9.375 9.375L17.25 5.9296875V1.5 M9.375 14.625L17.25 18.0703125V22.5" />
-								<path d="M9.375 5.9296875V18.0703125" stroke-width="2" />
-								<path class="solid" d="M17.25 18.0703125L11.67 18.01 13.69 13.43Z" /></svg
+								<path d="M5 12H9.75 M9.75 9.375L17.625 5.93V1.5 M9.75 14.625L17.625 18.07V22.5" />
+								<path d="M9.75 5.93V18.07" stroke-width="2" />
+								<path class="solid" d="M17.625 18.07L12.045 18.01 14.065 13.43Z" /></svg
 						></a>
 						<ul class="dropdown-menu" id="componentMenuList"></ul>
 					</div>
@@ -267,8 +266,7 @@
 						data-bs-title="Undo (Ctrl/⌘+Z)"
 						aria-label="Undo"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M9.2 6 5.2 9 9.2 12" />
-							<path d="M6.6 9H14A4.5 4.5 0 0 1 14 18H11" /></svg
+							<path d="M8.5 4.75 4 9.25l4.5 4.5M4 9.25h10.75a5 5 0 0 1 0 10H11" /></svg
 					></a>
 					<a
 						role="button"
@@ -279,8 +277,9 @@
 						data-bs-title="Redo (Ctrl+Y or Ctrl/⌘+Shift+Z)"
 						aria-label="Redo"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M14.8 6 18.8 9 14.8 12" />
-							<path d="M17.4 9H10A4.5 4.5 0 0 0 10 18H13" /></svg
+							<path
+								transform="translate(24 0) scale(-1 1)"
+								d="M8.5 4.75 4 9.25l4.5 4.5M4 9.25h10.75a5 5 0 0 1 0 10H11" /></svg
 					></a>
 					<a
 						role="button"
@@ -292,12 +291,10 @@
 						aria-label="Property editor"
 						aria-pressed="false"
 						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M4 7.5H8.2M12.2 7.5H20" />
-							<circle cx="10.2" cy="7.5" r="1.85" />
-							<path d="M4 12H12.2M16.2 12H20" />
-							<circle cx="14.2" cy="12" r="1.85" />
-							<path d="M4 16.5H6.2M10.2 16.5H20" />
-							<circle cx="8.2" cy="16.5" r="1.85" /></svg
+							<path d="M3.5 5.5H7m4 0h9.5M3.5 12H13m4 0h3.5M3.5 18.5H7m4 0h9.5" />
+							<circle cx="9" cy="5.5" r="2" />
+							<circle cx="15" cy="12" r="2" />
+							<circle cx="9" cy="18.5" r="2" /></svg
 					></a>
 				</div>
 				<div class="d-flex gap-2 align-items-center d-md-none">
@@ -319,7 +316,7 @@
 						<h5 class="offcanvas-title fs-3">eng-draw</h5>
 						<button
 							type="button"
-							class="btn-close btn-close-white"
+							class="btn-close"
 							data-bs-dismiss="offcanvas"
 							aria-label="Close"
 							data-bs-target="#ctNavbar"></button>
@@ -335,14 +332,14 @@
 									type="button"
 									class="dropdown-item"
 									id="loadButton"
+									aria-label="Load drawing"
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
 									data-bs-title="Load a drawing from an .svg file that eng-draw saved, or an older .json file (Ctrl/⌘ + O)">
 									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
 										><svg viewBox="0 0 24 24">
-											<path d="M12 3.8V13.2" />
-											<path d="M8.3 9.6 12 13.3 15.7 9.6" />
-											<path d="M4.5 12.2H8.2M15.8 12.2H19.5V19.2H4.5V12.2" /></svg
+											<path d="M12 3.5V15m-4.5-4.5L12 15l4.5-4.5" />
+											<path d="M3.5 14.5V18a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-3.5" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Load </span>
 								</button>
@@ -352,14 +349,15 @@
 									type="button"
 									class="dropdown-item"
 									id="saveButton"
+									aria-label="Save drawing"
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
 									data-bs-title="Save the drawing as an .svg file that eng-draw loads again (Ctrl/⌘ + S)">
 									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
 										><svg viewBox="0 0 24 24">
-											<path d="M6 4.5h9.2L19.5 8.8V19.5H6Z" />
-											<path d="M8.2 4.5V9h7.2" />
-											<path d="M8.5 19.5v-5.2h7v5.2" /></svg
+											<path
+												d="M5.5 3.5H16L20.5 8v10.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" />
+											<path d="M8 3.5v5h7v-5M7.5 20.5V13h9v7.5" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Save </span>
 								</button>
@@ -370,14 +368,15 @@
 									type="button"
 									class="dropdown-item"
 									id="exportPNGButton"
+									aria-label="Export PNG"
 									data-bs-toggle="tooltip"
 									data-bs-placement="bottom"
 									data-bs-title="Export the drawing as a 1200 dpi PNG (Ctrl/⌘ + Shift + P)">
 									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
 										><svg viewBox="0 0 24 24">
-											<path d="M4.5 6.5h15v11h-15Z" />
-											<circle cx="9" cy="10.2" r="1.25" />
-											<path d="m4.5 15.5 4.3-3.3 3.4 2.6 3-2.4 4.3 3.6" /></svg
+											<rect x="3.5" y="5" width="17" height="14" rx="2" />
+											<circle cx="8.5" cy="9.5" r="1.5" />
+											<path d="m4 18 5-5 3 3 5-5 3.5 3.5" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Export PNG </span>
 								</button>
@@ -391,12 +390,12 @@
 									type="button"
 									class="dropdown-item"
 									data-bs-toggle="modal"
-									data-bs-target="#tabManagementModal">
+									data-bs-target="#tabManagementModal"
+									aria-label="Tab management">
 									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
 										><svg viewBox="0 0 24 24">
-											<path d="M8 6.5H17.5V16" />
-											<path d="M6 8.5H15.5V18" />
-											<path d="M4 10.5H13.5V20H4Z" /></svg
+											<rect x="3.5" y="7.5" width="13" height="13" rx="2" />
+											<path d="M7.5 3.5h11a2 2 0 0 1 2 2v11M3.5 11.5h13" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Tab management </span>
 								</button>
@@ -410,13 +409,14 @@
 									type="button"
 									class="dropdown-item"
 									id="helpButton"
+									aria-label="Help"
 									data-bs-toggle="modal"
 									data-bs-target="#helpModal">
 									<span class="toolbarButton toolbarGlyph" aria-hidden="true"
 										><svg viewBox="0 0 24 24">
-											<circle cx="12" cy="12" r="7.5" />
-											<path d="M9.7 9.5a2.35 2.35 0 1 1 3.15 2.22c-.75.35-1.25.95-1.25 1.78" />
-											<path d="M12 16.6v.35" /></svg
+											<circle cx="12" cy="12" r="8.5" />
+											<path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7" />
+											<circle class="solid" cx="12" cy="16.5" r=".9" /></svg
 									></span>
 									<span class="d-md-none fs-4"> Help </span>
 								</button>
