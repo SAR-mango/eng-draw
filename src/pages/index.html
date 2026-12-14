@@ -133,9 +133,9 @@
 							aria-label="Component menu (A)"
 							><svg viewBox="0 0 24 24" aria-hidden="true">
 								<path
-									d="M6.75 12H9.375 M9.375 9.375L17.25 5.4375V1.5 M9.375 14.625L17.25 18.5625V22.5" />
-								<path d="M9.375 5.4375V18.5625" stroke-width="2" />
-								<path class="solid" d="M17.25 18.5625L11.66 18.5625 13.9 14.09Z" /></svg
+									d="M6.75 12H9.375 M9.375 9.375L17.25 5.9296875V1.5 M9.375 14.625L17.25 18.0703125V22.5" />
+								<path d="M9.375 5.9296875V18.0703125" stroke-width="2" />
+								<path class="solid" d="M17.25 18.0703125L11.67 18.01 13.69 13.43Z" /></svg
 						></a>
 						<ul class="dropdown-menu" id="componentMenuList"></ul>
 					</div>
@@ -180,17 +180,37 @@
 						data-bs-title="Draw a straight line"
 						><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg
 					></a>
-					<a
-						id="modeSpline"
-						class="toolbarButton toolbarIcon"
-						role="button"
-						aria-label="Draw a freehand curve"
-						data-bs-toggle="tooltip"
-						data-bs-placement="bottom"
-						data-bs-title="Drag to draw a freehand curve"
-						><svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M3 19C4 11 6 6 9 6S12 16 15 16 20 11 21 4" /></svg
-					></a>
+					<div class="dropdown" id="curveTool">
+						<button
+							type="button"
+							id="modeSpline"
+							class="toolbarButton toolbarIcon"
+							aria-label="Draw an arc"
+							title="Draw an arc">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18A9 9 0 0 1 21 18" /></svg>
+						</button>
+						<button
+							type="button"
+							id="curveMenuButton"
+							aria-label="Curve mode"
+							aria-expanded="false"
+							data-bs-toggle="dropdown"
+							aria-controls="curveModes">
+							<svg viewBox="0 0 12 8" aria-hidden="true">
+								<path d="M1 1L6 6 11 1" fill="none" stroke="currentColor" stroke-width="1.6" />
+							</svg>
+						</button>
+						<div class="dropdown-menu" id="curveModes" role="group" aria-label="Curve mode">
+							<button type="button" class="dropdown-item active" data-mode="arc" aria-pressed="true">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18A9 9 0 0 1 21 18" /></svg>Arc
+							</button>
+							<button type="button" class="dropdown-item" data-mode="freehand" aria-pressed="false">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M3 19C4 11 6 6 9 6S12 16 15 16 20 11 21 4" /></svg
+								>Freehand
+							</button>
+						</div>
+					</div>
 					<a
 						id="modeText"
 						class="toolbarButton toolbarIcon"
@@ -415,10 +435,6 @@
 											</button>
 										</div>
 									</div>
-									<label class="form-check d-flex gap-2 align-items-center mb-0">
-										<input class="form-check-input mt-0" id="autoJunctions" type="checkbox" />
-										Auto junction dots
-									</label>
 									<div id="annotationSettings" class="setting-row d-none">
 										<div class="form-label">Circuit annotation</div>
 										<div class="annotation-toggle" role="group" aria-label="Circuit annotation">
@@ -460,6 +476,13 @@
 											</button>
 										</div>
 									</div>
+									<label class="property-switch-row form-switch"
+										>Auto junction dots<input
+											class="form-check-input"
+											id="autoJunctions"
+											role="switch"
+											type="checkbox"
+									/></label>
 								</div>
 							</div>
 							<div class="container-fluid w-100 gap-3 m-0 px-0" id="propertiesEntries"></div>
@@ -727,10 +750,11 @@
 									<td>Choose the tool, then click to place each point</td>
 								</tr>
 								<tr>
-									<td>Draw a freehand curve</td>
+									<td>Draw an arc or a freehand curve</td>
 									<td>
-										Drag to draw and release to finish. Both ends snap to the grid. Select the curve
-										and drag a handle to reshape it.
+										Choose a mode beside Line. Drag between the ends of an arc, or click each end.
+										Press Esc and drag the middle handle to change the bend. In Freehand, trace the
+										curve and release to snap its ends. Select either curve to add arrowheads.
 									</td>
 								</tr>
 								<tr>

@@ -652,12 +652,12 @@ header.navbar {
 	}
 }
 
-@media (max-width: 385px) {
+@media (max-width: 410px) {
 	#controlsContainer.tools-tightest {
 		gap: 0.08rem;
 	}
 
 	#controlsContainer.tools-tightest .toolbarButton {
-		font-size: 5vw !important;
+		font-size: 4.8vw !important;
 	}
 }

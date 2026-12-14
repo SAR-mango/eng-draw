@@ -34,7 +34,20 @@ module.exports = async ({ page, pick, errors, output }) => {
 	await pick("PNP")
 	await page.mouse.click(470, 320)
 	await page.keyboard.press("Escape")
-	await page.screenshot({ path: path.join(output, "transistors.png") })
+
+	await page.mouse.click(100, 100)
+	await check("settings")
+	for (const width of [1440, 768, 375, 1280]) {
+		await page.setViewportSize({ width, height: 800 })
+		const sizes = await panel
+			.locator(".setting-row button")
+			.evaluateAll((buttons) => buttons.map((b) => [b.offsetWidth, b.offsetHeight]))
+		assert.equal(sizes.length, 6)
+		for (const [w, h] of sizes) {
+			assert.ok(h >= 32 && h === sizes[0][1] && Math.abs(w - sizes[0][0]) <= 1)
+		}
+	}
+	await page.mouse.click(470, 320)
 	const order = () => page.evaluate(() => window.mainController.circuitComponents.map((c) => c.templateName))
 	assert.deepEqual(await order(), ["npn", "pnp"])
 	await panel.getByRole("button", { name: "Send to back" }).click()
@@ -49,6 +62,40 @@ module.exports = async ({ page, pick, errors, output }) => {
 	for (const xy of pins)
 		for (const n of xy) assert.ok(Math.abs(n / (96 / 2.54 / 4) - Math.round(n / (96 / 2.54 / 4))) < 0.001)
 	await panel.getByRole("button", { name: "Rotate 90° counterclockwise" }).click()
+	for (const [title, x] of [
+		["NMOS", 620],
+		["PMOS", 770],
+	]) {
+		await pick(title)
+		await page.mouse.click(x, 320)
+		await page.keyboard.press("Escape")
+		const geometry = await page.evaluate(() => {
+			const part = window.mainController.circuitComponents.at(-1)
+			const group = part.toJson()
+			const edge = group.components.find((w) => w.startArrow || w.endArrow)
+			const tip = edge.startArrow ? edge.points[0] : edge.points.at(-1)
+			const triangle = part.visualization.node.querySelector("path[stroke=none]:not([fill=transparent])")
+			const matrix = triangle.getCTM()
+			const actual = new DOMPoint(1, 0.5)
+				.matrixTransform(matrix)
+				.matrixTransform(document.querySelector("#canvas").getCTM().inverse())
+			const box = triangle.getBoundingClientRect()
+			return {
+				widths: group.components.map((w) => String(w.stroke.width)),
+				arrow: edge.startArrow ?? edge.endArrow,
+				error: Math.hypot(actual.x - tip.x, actual.y - tip.y),
+				ratio: box.width / box.height,
+			}
+		})
+		assert.deepEqual(geometry.widths, ["0.4pt", "0.8pt", "0.8pt", "0.4pt", "0.4pt", "0.4pt", "0.4pt"])
+		assert.equal(geometry.arrow, "current")
+		assert.ok(geometry.error < 0.002 && Math.abs(geometry.ratio - 1.5) < 0.001, JSON.stringify(geometry))
+	}
+	await page.mouse.click(120, 120)
+	await page.screenshot({
+		path: path.join(output, "transistors.png"),
+		clip: { x: 260, y: 240, width: 600, height: 160 },
+	})
 	await page.locator("#modeText").click()
 	await page.mouse.click(235, 455)
 	await page.mouse.click(605, 580)

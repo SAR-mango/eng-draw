@@ -1122,7 +1122,7 @@ async function main() {
 				)
 				for (const { name, widths, glyphs, previewScale } of artwork) {
 					assert.ok(widths.length || name === "Current arrow", name)
-					const body = name === "NPN" || name === "PNP" ? 0.8 : 0.72
+					const body = ["NPN", "PNP", "NMOS", "PMOS"].includes(name) ? 0.8 : 0.72
 					// Menu icons are displayed at 90% UI scale.
 					if (
 						!["Unconnected terminal", "Jump-over junction", "Current arrow", "Inversion bubble"].includes(
@@ -1301,10 +1301,7 @@ async function main() {
 			)
 			if (!isBaseline) {
 				for (const group of original.data.drawing.components.filter((c) => c.type === "group")) {
-					assert.deepEqual(
-						new Set(group.components.map((w) => w.stroke.width)),
-						new Set(["0.4pt", group.symbolVersion === 5 ? "0.8pt" : "0.72pt"])
-					)
+					assert.deepEqual(new Set(group.components.map((w) => w.stroke.width)), new Set(["0.4pt", "0.8pt"]))
 				}
 				const leads = await page
 					.locator("#canvas use, #canvas [data-symbol-id]")

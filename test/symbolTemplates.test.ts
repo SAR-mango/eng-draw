@@ -36,7 +36,7 @@ test("MOSFETs use a 3 × 4 terminal envelope with heavy bars and thin leads", ()
 		])
 		for (const [index, wire] of wires.entries()) {
 			const heavy = index === 1 || index === 2
-			assert.deepEqual(wire.stroke.width, { value: heavy ? 0.72 : 0.4, unit: "pt" })
+			assert.deepEqual(wire.stroke.width, { value: heavy ? 0.8 : 0.4, unit: "pt" })
 		}
 		assert.equal(wires[2].points[0].x, 0.35 * g)
 	}
@@ -47,13 +47,11 @@ test("MOSFETs use a 3 × 4 terminal envelope with heavy bars and thin leads", ()
 			[2, 1],
 		]) {
 			const start = wires[branch].points[0]
-			const mid = wires[branch].points[1]
-			const [joint, bend, end] = wires[branch + 1].points
-			assert.deepEqual(joint, mid)
+			const [bend, end] = wires[branch + 1].points
+			assert.deepEqual(start, { x: 0.35 * g, y: sign * g })
+			assert.deepEqual(wires[branch].points[1], bend)
+			assert.deepEqual(bend, { x: 2 * g, y: sign * g })
 			assert.deepEqual(end, { x: 2 * g, y: sign * 2 * g })
-			assert.equal(bend.x, end.x)
-			assert.ok(Math.abs((mid.x - start.x) * (bend.y - start.y) - (mid.y - start.y) * (bend.x - start.x)) < 1e-6)
-			assert.ok(mid.x > start.x + 0.5 * g && mid.x < bend.x - 0.5 * g)
 		}
 	}
 })
@@ -67,30 +65,30 @@ test("bipolar symbols have symmetric leads and a half-step base pin", () => {
 			[0.4, 0.8, 0.4, 0.4, 0.4, 0.4]
 		)
 		assert.deepEqual(
-			wires.map((w) => w.points.map((p) => [p.x / g, p.y / g].map((v) => +v.toFixed(3)))),
+			wires.map((w) => w.points.map((p) => [p.x / g, p.y / g].map((v) => +v.toFixed(5)))),
 			[
 				[
 					[-1, 0],
 					[-0.5, 0],
 				],
 				[
-					[-0.5, -1.25],
-					[-0.5, 1.25],
+					[-0.5, -1.15625],
+					[-0.5, 1.15625],
 				],
 				[
 					[-0.5, -0.5],
-					[1, -1.25],
+					[1, -1.15625],
 				],
 				[
-					[1, -1.25],
+					[1, -1.15625],
 					[1, -2],
 				],
 				[
 					[-0.5, 0.5],
-					[1, 1.25],
+					[1, 1.15625],
 				],
 				[
-					[1, 1.25],
+					[1, 1.15625],
 					[1, 2],
 				],
 			]
@@ -105,13 +103,13 @@ test("only the emitter or source has an arrow, with polarity set by the type", (
 	for (const name of ["npn", "nmos"]) {
 		const arrows = symbolTemplate(name)!.components.filter((wire) => wire.endArrow)
 		assert.equal(arrows.length, 1)
-		assert.equal(arrows[0].endArrow, "stealth")
+		assert.equal(arrows[0].endArrow, name === "npn" ? "stealth" : "current")
 		assert.ok(arrows[0].points.every((point) => point.y > 0))
 	}
 	for (const name of ["pnp", "pmos"]) {
 		const arrows = symbolTemplate(name)!.components.filter((wire) => wire.startArrow)
 		assert.equal(arrows.length, 1)
-		assert.equal(arrows[0].startArrow, "stealth")
+		assert.equal(arrows[0].startArrow, name === "pnp" ? "stealth" : "current")
 		assert.ok(arrows[0].points.every((point) => point.y < 0))
 	}
 })

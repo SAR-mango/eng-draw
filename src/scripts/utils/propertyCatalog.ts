@@ -74,6 +74,8 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	},
 	{ ids: ["text:innersep"], definition: { key: "text:innersep", name: "Text inner sep" } },
 	{ ids: ["wire:vertical_label"], definition: { key: "wire:vertical_label", name: "Label orientation" } },
+	{ ids: ["curve:start"], definition: { key: "curve:start", name: "Arrowhead, curve start", ...arrowhead } },
+	{ ids: ["curve:end"], definition: { key: "curve:end", name: "Arrowhead, curve end", ...arrowhead } },
 	{ ids: ["arrows:first"], definition: { key: "arrows:first", name: "Arrowhead, left or lower end", ...arrowhead } },
 	{
 		ids: ["arrows:second"],

@@ -42,6 +42,7 @@ import {
 	type AnnotationMode,
 	setAnnotationMode,
 } from "../internal"
+import { arrowGeometry } from "../utils/arrowGeometry"
 import { symbolTemplate } from "../utils/symbolTemplates"
 import { libraryGlyphPt, libraryStrokePx } from "../utils/libraryScale"
 import { placeMathJax } from "../utils/textHelper"
@@ -822,6 +823,7 @@ export class MainController {
 		})
 		hotkeys("esc", () => {
 			Dropdown.getInstance(document.getElementById("addComponentButton"))?.hide()
+			Dropdown.getInstance(document.getElementById("curveMenuButton"))?.hide()
 			if (SelectionController.instance.isInMoveMode()) {
 				SelectionController.instance.escapeMoveMode()
 				return false
@@ -986,11 +988,24 @@ export class MainController {
 				),
 			{ passive: false }
 		)
-		this.modeSwitchButtons.modeSpline.addEventListener(
-			"click",
-			() => this.startToolbarPlacement(this.modeSwitchButtons.modeSpline, "spline", () => new SplineComponent()),
-			{ passive: false }
-		)
+		const curveButton = this.modeSwitchButtons.modeSpline
+		let curveMode: "arc" | "freehand" = "arc"
+		const drawCurve = () => this.startToolbarPlacement(curveButton, curveMode, () => new SplineComponent(curveMode))
+		curveButton.addEventListener("click", drawCurve)
+		const choices = document.querySelectorAll<HTMLButtonElement>("#curveModes button")
+		for (const choice of choices) {
+			choice.addEventListener("click", () => {
+				curveMode = choice.dataset.mode === "freehand" ? "freehand" : "arc"
+				for (const option of choices) {
+					option.classList.toggle("active", option === choice)
+					option.setAttribute("aria-pressed", String(option === choice))
+				}
+				curveButton.replaceChildren(choice.querySelector("svg").cloneNode(true))
+				curveButton.title = curveMode === "arc" ? "Draw an arc" : "Draw a freehand curve"
+				curveButton.setAttribute("aria-label", curveButton.title)
+				drawCurve()
+			})
+		}
 		this.modeSwitchButtons.modeDrawLine.addEventListener(
 			"click",
 			() => this.startToolbarPlacement(this.modeSwitchButtons.modeDrawLine, "wire", () => new WireComponent()),
@@ -1070,13 +1085,13 @@ export class MainController {
 			type: "group",
 			components,
 			templateName: symbol.tikzName,
-			symbolVersion: symbol.tikzName === "npn" || symbol.tikzName === "pnp" ? 5 : 4,
+			symbolVersion: symbol.tikzName === "npn" || symbol.tikzName === "pnp" ? 5 : 6,
 		})
 		component.displayName = symbol.displayName
 		return component
 	}
 
-	/** Render the same wire geometry and stealth arrows used by placed symbols. */
+	/** Render the same wire geometry and arrows used by placed symbols. */
 	private renderTemplateIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol): boolean {
 		const template = symbolTemplate(symbol.tikzName)
 		if (!template) return false
@@ -1089,7 +1104,8 @@ export class MainController {
 				.fill("none")
 				.stroke({ color: defaultStroke, width: widthPx, linecap: "round", linejoin: "round" })
 			for (const start of [true, false]) {
-				if (!(start ? wire.startArrow : wire.endArrow)) continue
+				const style = start ? wire.startArrow : wire.endArrow
+				if (!style) continue
 				const tip =
 					start ?
 						{ x: wire.points[0].x, y: wire.points[0].y }
@@ -1099,9 +1115,9 @@ export class MainController {
 						{ x: wire.points[1].x, y: wire.points[1].y }
 					:	{ x: wire.points.at(-2).x, y: wire.points.at(-2).y }
 				const angle = (Math.atan2(tip.y - from.y, tip.x - from.x) * 180) / Math.PI
-				const arrowScale = widthPt * 4.5 + 2.8
+				const { size: arrowScale, path } = arrowGeometry(style === "current" ? style : "stealth", widthPt)
 				svgIcon
-					.path("M0 0 1 .5 0 1 .3 .5Z")
+					.path(path)
 					.fill(defaultStroke)
 					.stroke("none")
 					.attr(

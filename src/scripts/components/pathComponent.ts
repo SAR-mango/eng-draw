@@ -114,17 +114,18 @@ export abstract class PathComponent extends CircuitComponent {
 		this.update()
 	}
 
+	protected resizeIndices(): number[] {
+		return this.referencePoints.map((_, i) => i)
+	}
+
 	protected recalculateResizePoints() {
-		if (this.resizableSVGs.length == this.referencePoints.length) {
-			// const transformMatrix = this.getTransformMatrix()
-
-			for (let index = 0; index < this.referencePoints.length; index++) {
-				const point = this.referencePoints[index]
-				const viz = this.resizableSVGs[index]
-
-				viz.center(point.x, point.y)
-			}
-		}
+		if (!this.resizableSVGs.length) return
+		const indices = this.resizeIndices()
+		if (this.resizableSVGs.length !== indices.length) return
+		this.resizableSVGs.forEach((handle, i) => {
+			const point = this.referencePoints[indices[i]]
+			handle.center(point.x, point.y)
+		})
 	}
 
 	public resizable(enable: boolean): void {
@@ -133,22 +134,21 @@ export abstract class PathComponent extends CircuitComponent {
 		}
 		this.isResizing = enable
 		if (enable) {
-			let startPositions: SVG.Point[] = []
-			for (let index = 0; index < this.referencePoints.length; index++) {
+			for (const index of this.resizeIndices()) {
 				let elementSVG = resizeSVG()
 				elementSVG.node.style.cursor = "move"
 				this.resizableSVGs.push(elementSVG)
-				startPositions.push(new SVG.Point())
+				let startPosition: SVG.Point
 
 				AdjustDragHandler.snapDrag(this, elementSVG, true, {
 					dragStart: (pos) => {
-						startPositions[index] = new SVG.Point(this.referencePoints[index])
+						startPosition = new SVG.Point(this.referencePoints[index])
 					},
 					dragMove: (pos) => {
 						this.movePointTo(index, pos)
 					},
 					dragEnd: () => {
-						return !startPositions[index].eq(this.referencePoints[index])
+						return !startPosition.eq(this.referencePoints[index])
 					},
 				})
 			}

@@ -1,3 +1,4 @@
+import { arrowGeometry, ArrowStyle } from "../utils/arrowGeometry"
 import * as SVG from "@svgdotjs/svg.js"
 import {
 	bboxFromPoints,
@@ -121,8 +122,6 @@ export type WireSaveObject = PathSaveObject & {
 	lineLabel?: string
 }
 
-const stealthArrow = { tikz: "stealth", setBack: 0.5 }
-
 /**
  * The drawn point the arrowhead at the start (or end) node points from: the nearest one farther than `hidden` from
  * the node. A leg shorter than that lies under the arrowhead (a node a fraction of a pixel off the other end's
@@ -196,6 +195,7 @@ export class WireComponent extends Strokable(PathComponent) {
 	// the svg elements where adjusting the wire is possible
 	private adjustmentPoints: SVG.Element[] = []
 
+	private arrowStyle: ArrowStyle = "stealth"
 	private arrowHeader: SectionHeaderProperty
 	private arrowEndOn: BooleanProperty
 	private arrowStartOn: BooleanProperty
@@ -317,55 +317,28 @@ export class WireComponent extends Strokable(PathComponent) {
 	}
 
 	private lineWidthToArrowScale(): number {
-		let scale = this.strokeInfo.width.convertToUnit("pt").value * 4.5 + 2.8 // magic numbers for converting the line width to the scale value
-		return scale
+		return arrowGeometry(this.arrowStyle, this.strokeInfo.width.convertToUnit("pt").value).size
 	}
 
 	private updateArrowTypesAndColors() {
-		let arrowColor = this.strokeInfo.color
-		if (arrowColor == "default") {
-			arrowColor = defaultStroke
-		}
-
-		if (this.startArrowElement) {
-			SnapDragHandler.snapDrag(this, false, this.startArrowElement)
-			this.startArrowElement.remove()
-			this.startArrowElement = null
-		}
-		if (this.arrowStartOn.value) {
-			this.startArrowElement = CanvasController.instance.canvas.group()
-			this.startArrowElement.addTo(this.visualization)
-			this.startArrowElement.node.style.pointerEvents = "visiblePainted"
-			this.startArrowElement.stroke({ color: arrowColor, opacity: this.strokeInfo.opacity })
-			this.startArrowElement.fill({ color: arrowColor, opacity: this.strokeInfo.opacity })
-			const arrowPath = document.getElementById("stealth")
-			for (const element of arrowPath.children) {
-				this.startArrowElement.node.append(element.cloneNode(true))
+		const color = this.strokeInfo.color === "default" ? defaultStroke : this.strokeInfo.color
+		const refresh = (previous: SVG.Element, enabled: boolean) => {
+			if (previous) {
+				SnapDragHandler.snapDrag(this, false, previous)
+				previous.remove()
 			}
-			if (this.finishedPlacing) {
-				SnapDragHandler.snapDrag(this, true, this.startArrowElement)
-			}
+			if (!enabled) return null
+			const arrow = CanvasController.instance.canvas.group().addTo(this.visualization)
+			arrow.node.style.pointerEvents = "visiblePainted"
+			arrow.fill({ color, opacity: this.strokeInfo.opacity })
+			arrow
+				.path(arrowGeometry(this.arrowStyle, this.strokeInfo.width.convertToUnit("pt").value).path)
+				.stroke("none")
+			if (this.finishedPlacing) SnapDragHandler.snapDrag(this, true, arrow)
+			return arrow
 		}
-
-		if (this.endArrowElement) {
-			SnapDragHandler.snapDrag(this, false, this.endArrowElement)
-			this.endArrowElement.remove()
-			this.endArrowElement = null
-		}
-		if (this.arrowEndOn.value) {
-			this.endArrowElement = CanvasController.instance.canvas.group()
-			this.endArrowElement.addTo(this.visualization)
-			this.endArrowElement.node.style.pointerEvents = "visiblePainted"
-			this.endArrowElement.stroke({ color: arrowColor, opacity: this.strokeInfo.opacity })
-			this.endArrowElement.fill({ color: arrowColor, opacity: this.strokeInfo.opacity })
-			const arrowPath = document.getElementById("stealth")
-			for (const element of arrowPath.children) {
-				this.endArrowElement.node.append(element.cloneNode(true))
-			}
-			if (this.finishedPlacing) {
-				SnapDragHandler.snapDrag(this, true, this.endArrowElement)
-			}
-		}
+		this.startArrowElement = refresh(this.startArrowElement, this.arrowStartOn.value)
+		this.endArrowElement = refresh(this.endArrowElement, this.arrowEndOn.value)
 	}
 
 	/** A null reference (a wire with no length) leaves that arrowhead turned as it was. */
@@ -859,7 +832,7 @@ export class WireComponent extends Strokable(PathComponent) {
 
 		// each arrowhead points along the drawn line before its node, past any leg short enough to lie under it
 		const arrowSize = this.lineWidthToArrowScale()
-		const setBack = arrowSize * stealthArrow.setBack
+		const setBack = arrowSize * 0.5
 		const startArrowRef = drawnNeighbor(pointArray, true, setBack)
 		const endArrowRef = drawnNeighbor(pointArray, false, setBack)
 
@@ -1129,11 +1102,11 @@ export class WireComponent extends Strokable(PathComponent) {
 		data.directions = this.wireDirections
 
 		if (this.arrowStartOn.value) {
-			data.startArrow = stealthArrow.tikz
+			data.startArrow = this.arrowStyle
 		}
 
 		if (this.arrowEndOn.value) {
-			data.endArrow = stealthArrow.tikz
+			data.endArrow = this.arrowStyle
 		}
 
 		if (this.onlyStraight) {
@@ -1324,6 +1297,7 @@ export class WireComponent extends Strokable(PathComponent) {
 			this.wireDirections.push(WireDirection.Straight)
 		}
 
+		if (saveObject.startArrow === "current" || saveObject.endArrow === "current") this.arrowStyle = "current"
 		if (saveObject.startArrow && saveObject.startArrow !== "none") {
 			this.arrowStartOn.value = true
 		}

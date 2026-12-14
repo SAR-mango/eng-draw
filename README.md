@@ -32,18 +32,19 @@ Text defaults to the bundled LaTeX Computer Modern font. The Font property also 
 Helvetica, and Courier equivalents (TeX Gyre). Every font supports 4–72 pt sizing in 0.5 pt steps,
 alignment, wrapping, and export as vector paths. Font choice and size are saved with the drawing.
 Older SVG drawings saved in dark mode are normalized for the light canvas when loaded.
-Math rendering (MathJax) and toolbar icons (Google Material Symbols) currently need an internet connection;
-the drawing fonts are bundled locally.
+MathJax and the drawing fonts are bundled locally. Google Material Symbols still needs an internet connection.
 
-- Drawing tools in the top bar: transistor component menu, line, wire, rectangle, text box, arrow, ellipse, connected terminal, and junction.
-- NPN, PNP, NMOS and PMOS use editable wire groups; ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors.
+- The top bar contains the transistor component menu, wire, arrow, line, curve, rectangle, text box, ellipse, connected terminal, and junction tools.
+- The curve dropdown beside Line starts in **Arc** mode. Drag between two endpoints or click each end. Press Esc to finish placing arcs, then drag the middle handle to bend the arc in either direction.
+- Choose **Freehand** to trace a curve. The stroke follows your pointer and the endpoints snap to the grid when you release. Select either kind of curve to reshape it or enable **Start** and **End** arrowheads.
+- NPN, PNP, NMOS and PMOS use editable wire groups with 0.8 pt bars and 0.4 pt leads. Ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors.
 - The transistor menu keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit under Sources, wiring, and switches with a State property; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, transmission line, and stub.
 - The menu sections are Passive, Active, Sources, wiring, and switches, Digital, then RF. Junction is a toolbar tool, not a menu icon. New rectangles and ellipses default to 0.4 pt strokes.
 - Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol highlights every terminal that is currently snapping to the grid, so junctions, transistors, amplifiers and SPDT show a mark on each lead.
 - Resistors and inductors have short, dense bodies; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
 - Grid cell fixed at 1 cm; subdivisions 4, 8, or 10.
 - The canvas is white, with pure black default ink. Two-finger trackpad scrolling pans; pinch or Ctrl/⌘+scroll zooms. Double-click and drag empty canvas to pan, or use Shift+drag/right-drag. Browsers cannot reliably distinguish a physical trackpad click from a tap.
-- Wires, lines, and arrows use stealth arrowheads. Labels sit on segments (double-click a segment). Vertical and slanted labels can be upright or in line with the segment.
+- Wires, lines, and arrows use stealth arrowheads. Double-click a segment to add a label, including inline math such as `$V_{in}$`. Vertical and slanted labels can be upright or in line with the segment.
 - Save writes an `.svg` file. The picture is in the file, and the editable drawing is in its `<metadata>` element (`urn:eng-draw:drawing`). Load reads those files, and older `.json` component files.
 - PNG export is 1200 dpi (Ctrl/⌘+Shift+P), transparent unless Background is checked. Export PNG, Export SVG, and Save dialogs can Copy the picture to the clipboard instead of writing a file.
 - The property editor (sliders icon) lists properties of the drawing or of the selection and can change one value across the components that have it.

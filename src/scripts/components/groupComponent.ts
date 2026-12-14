@@ -192,6 +192,7 @@ export class GroupComponent extends CircuitComponent {
 		if (
 			this.symbolVersion === 2 ||
 			this.symbolVersion === 4 ||
+			this.symbolVersion === 6 ||
 			(!this.symbolVersion && (this.templateName === "nmos" || this.templateName === "pmos"))
 		) {
 			const gate = this.groupedComponents[0].snappingPoints[0]

@@ -1,4 +1,4 @@
-import { bodyStrokePt, gridStep } from "./rfGeometry"
+import { gridStep } from "./rfGeometry"
 
 /** Transistors are editable groups. Each segment keeps its width when saved or ungrouped. */
 export type TemplateWire = {
@@ -16,19 +16,20 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 	const bipolar = name === "npn" || name === "pnp"
 	if (!bipolar && name !== "nmos" && name !== "pmos") return null
 
+	const arrowStyle = bipolar ? "stealth" : "current"
 	const wire = (points: Point[], width = 0.4, arrow?: "start" | "end"): TemplateWire => ({
 		type: "wire",
 		points: points.map(([x, y]) => ({ x: x * gridStep, y: y * gridStep })),
 		directions: points.slice(1).map(() => "--"),
 		stroke: { width: { value: width, unit: "pt" } },
 		arrowControls: false,
-		...(arrow === "start" ? { startArrow: "stealth" }
-		: arrow === "end" ? { endArrow: "stealth" }
+		...(arrow === "start" ? { startArrow: arrowStyle }
+		: arrow === "end" ? { endArrow: arrowStyle }
 		: {}),
 	})
 	if (bipolar) {
 		// Both elbows are level with the ends of the bar. Only the emitter carries an arrow.
-		const barEnd = 1.25
+		const barEnd = 1.25 * 0.925
 		const components = [
 			wire([
 				[-1, 0],
@@ -63,14 +64,14 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 				[0, -1],
 				[0, 1],
 			],
-			bodyStrokePt
+			0.8
 		),
 		wire(
 			[
 				[0.35, -1],
 				[0.35, 1],
 			],
-			bodyStrokePt
+			0.8
 		),
 	]
 
@@ -79,11 +80,11 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		const bend: Point = [2, sign]
 		const outward = sign === 1 && name === "nmos"
 		const inward = sign === -1 && name === "pmos"
-		// The tip sits just past the midpoint so the arrow fits between bar and elbow.
-		const fraction = inward ? 0.35 : 0.65
-		const middle: Point = [start[0] + fraction * (bend[0] - start[0]), start[1] + fraction * (bend[1] - start[1])]
-		wires.push(wire([start, middle], 0.4, outward ? "end" : undefined))
-		wires.push(wire([middle, bend, [2, sign * 2]], 0.4, inward ? "start" : undefined))
+		const arrow =
+			outward ? "end"
+			: inward ? "start"
+			: undefined
+		wires.push(wire([start, bend], 0.4, arrow), wire([bend, [2, sign * 2]]))
 	}
 	return { type: "group", components: wires }
 }
