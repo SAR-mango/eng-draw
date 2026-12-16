@@ -61,7 +61,7 @@ Draw a loop with a voltage source, a 1 kΩ resistor, and a ground connection. Pl
 ![A voltage source, resistor, ground, and return wire drawn in eng-draw.](images/simple-circuit.png)
 
 1. **Place the source.** Open the component menu and choose **Sources, wiring, and switches** → **Voltage source**. Click near the left side of the canvas. The positive terminal points up. Press <kbd>Esc</kbd> to stop placing sources.
-2. **Place the resistor.** Choose **Passive** → **Resistor**. Click above and to the right of the source, then press <kbd>Esc</kbd>. Leave room for the wires on both sides.
+2. **Place the resistor.** Choose **Passive** → **Resistor**. Press <kbd>R</kbd> to turn it horizontal. Click above and to the right of the source, then press <kbd>Esc</kbd>. Leave room for the wires on both sides.
 3. **Add ground.** Choose **Sources, wiring, and switches** → **Signal ground** and click the lower source terminal. Press <kbd>Esc</kbd>. A ground’s anchor is at its open connection end.
 4. **Connect the positive side.** Press <kbd>W</kbd> and click the source’s upper pin. Click directly above it at the height of the resistor, then click the resistor’s left pin. Press <kbd>Enter</kbd> to finish the wire.
 5. **Draw the return path.** Start at the resistor’s right pin. Click farther right on the same row, then directly below that point at the height of the ground connection. Click the grounded source pin and press <kbd>Enter</kbd>, then <kbd>Esc</kbd>.
@@ -116,7 +116,9 @@ The transistor-shaped toolbar icon opens the component picker. It contains these
 | Digital                       | AND, OR, NAND, NOR, XOR, XNOR, buffer, NOT, flip-flop, latch, and inversion bubble. Gates have 2–8 input pins and can show a Schmitt mark. Choose **Inversion bubble** and click a gate pin to add or remove a manual bubble; on empty canvas, the tool places a standalone bubble. Hover a manual bubble to reveal its delete mark. Built-in gate bubbles are part of the symbol. Flip-flops and latches can be SR, JK, or D; latches can show PRE and RST edges. |
 | RF                            | Antenna, impedance, transmission line, and stub. Antennas can show transmit or receive waves.                                                                                                                                                                                                                                                                                                                                                                      |
 
-Passives, diodes, voltage and current sources, batteries, meters, SPST switches, and impedances have fixed pins. Each inline pin extends one standard grid step (2.5 mm) from the body. Use **Wire** to extend a connection. If a pin falls between grid lines, point directly at its tip to snap the wire to it. Parts saved with adjustable leads in older drawings keep their original endpoints.
+Passives, diodes, voltage and current sources, batteries, meters, SPST switches, and impedances have fixed pins. Each inline pin extends at least 2.5 mm from the body, reaching the first grid line at or beyond that distance on the standard four-subdivision grid. Use **Wire** to extend a connection. Existing drawings keep their saved endpoints.
+
+All four parts in **Passive** start vertically. The potentiometer wiper points left. Press <kbd>R</kbd> to rotate the preview counterclockwise or <kbd>Shift</kbd>+<kbd>R</kbd> to rotate clockwise. The next copy keeps the orientation you chose.
 
 Transistor symbols are grouped so they move and select together. Ungroup a transistor when you need to edit its individual wires.
 

@@ -160,10 +160,10 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 			})
 	)
 	assert.deepEqual(sides, [
-		[0, 19],
-		[0, 19],
 		[-19, 0],
-		[19, 0],
+		[-19, 0],
+		[0, -19],
+		[0, 19],
 	])
 	await page.screenshot({ path: path.join(output, "fields.png") })
 	await click(300, 770)

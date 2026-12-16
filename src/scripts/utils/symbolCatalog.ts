@@ -59,12 +59,8 @@ const sourceNames = new Set([
 /** New two-terminal library parts have fixed leads. Transmission lines still span two clicks. */
 export function fixedPinPlacement(tikzName: string): "horizontal" | "vertical" | undefined {
 	const name = familyForTikz(tikzName)?.pickerTikz ?? tikzName
-	if (sourceNames.has(name)) return "vertical"
-	if (
-		passiveNames.has(name) ||
-		diodeNames.has(name) ||
-		["generic", "normal open switch", "voltmeter", "ammeter"].includes(name)
-	)
+	if (passiveNames.has(name) || sourceNames.has(name)) return "vertical"
+	if (diodeNames.has(name) || ["generic", "normal open switch", "voltmeter", "ammeter"].includes(name))
 		return "horizontal"
 }
 

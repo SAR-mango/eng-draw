@@ -1,5 +1,12 @@
 /** Fixed paper unit for library artwork, independent of the active snap setting. */
 export const gridStep = 96 / 2.54 / 4
+
+/** The center and both tips share the standard grid, also after a quarter turn. */
+export function fixedPinHalfSpan(bodyRadius: number) {
+	// Ignore rounding noise at grid boundaries when scaling SVG coordinates.
+	return (Math.ceil(bodyRadius / gridStep - 1e-9) + 1) * gridStep
+}
+
 export const bodyStrokePt = 0.72
 export const bodyStrokePx = (bodyStrokePt * 96) / 72
 export const strokePx = (0.4 * 96) / 72

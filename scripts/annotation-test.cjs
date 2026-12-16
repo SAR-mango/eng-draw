@@ -39,7 +39,6 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 	await key("Meta+a")
 	await key("Delete")
 	await pick("Resistor")
-	await page.keyboard.press("r")
 	await page.mouse.click(340, 345)
 	await key("Escape")
 	await auto.check()

@@ -1228,7 +1228,7 @@ export class MainController {
 			}
 			svgIcon.attr("data-source-preview", "vertical")
 		}
-		if (symbol.tikzName === "american potentiometer") {
+		if (pickerGroupName(symbol) === "Passive") {
 			art.rotate(-90, 0, 0)
 			box = new SVG.Box(box.y, -box.x2, box.h, box.w)
 		}

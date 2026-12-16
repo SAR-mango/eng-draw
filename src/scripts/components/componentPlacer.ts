@@ -112,6 +112,7 @@ export class ComponentPlacer {
 	public placeRotate(angleDeg: number) {
 		if (this.component) {
 			this.component.placeRotate(angleDeg)
+			this.refreshPlacementSnap()
 		}
 	}
 
@@ -122,7 +123,16 @@ export class ComponentPlacer {
 	public placeFlip(horizontal: boolean) {
 		if (this.component) {
 			this.component.placeFlip(horizontal)
+			this.refreshPlacementSnap()
 		}
+	}
+
+	/** A stationary pointer produces no move event after a keyboard transform. */
+	private refreshPlacementSnap() {
+		const snap = SnapController.instance
+		if (!snap.snapPointsShown || SnapCursorController.instance.visible || this.stopStroke) return
+		const target = snap.snapPoint(CanvasController.instance.pointerPosition(), this.component)
+		if (!this.component.position.eq(target, 1e-6)) this.component.placeMove(target)
 	}
 
 	/**

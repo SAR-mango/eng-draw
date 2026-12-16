@@ -508,7 +508,6 @@ async function main() {
 			)
 			await clear()
 			await pick("Capacitor")
-			await press("r")
 			await page.mouse.click(800, 565)
 			await press("Escape")
 			const field = (role) => page.locator('#properties textarea[placeholder="' + role + '"]')
@@ -793,6 +792,7 @@ async function main() {
 				await press(key)
 			}
 			await pick("Resistor")
+			await press("r")
 			await page.mouse.click(415, 380)
 			await press("Escape")
 			if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
@@ -1384,14 +1384,23 @@ async function main() {
 						.filter((c) => c.fixedPins)
 						.map((c) => ({
 							id: c.referenceSymbol.tikzName,
+							points: c.toJson().points,
 							lengths: c.junctionLeads().map(([a, b]) => Math.hypot(a.x - b.x, a.y - b.y)),
 						}))
 				)
 				assert.equal(lengths.length, samples.filter((title) => !threeTerminal.has(title)).length)
-				for (const { id, lengths: pins } of lengths) {
-					// SPST leads end at the rim of the contact, 0.175 steps before its center.
-					const expected = (96 / 2.54 / 4) * (id === "normal open switch" ? 0.825 : 1)
-					for (const length of pins) assert.ok(Math.abs(length - expected) < 0.001, id + " lead " + length)
+				const step = 96 / 2.54 / 4
+				for (const { id, points, lengths: pins } of lengths) {
+					for (const length of pins) {
+						assert.ok(length >= step - 0.001 && length < 2 * step, id + " lead " + length)
+					}
+					for (const { x, y } of points) {
+						for (const value of [x, y]) {
+							assert.ok(Math.abs(value - Math.round(value / step) * step) < 0.001, id + " tip " + value)
+						}
+					}
+					if (["american resistor", "american inductor", "capacitor", "american potentiometer"].includes(id))
+						assert.equal(points[0].x, points[1].x, id + " starts vertical")
 				}
 				const leads = await page
 					.locator("#canvas use, #canvas [data-symbol-id]")
@@ -1452,13 +1461,7 @@ async function main() {
 				await page.mouse.move(start.x, start.y)
 				await page.mouse.down()
 				await page.mouse.move(start.x + 24, start.y + 14, { steps: 5 })
-				// Only terminals aligned with a grid intersection light up. Some bodies span a fractional step.
-				let expectedSnaps = threeTerminal.has(name) || name === "Potentiometer" ? 3 : 2
-				if (component.fixedPins) {
-					const [a, b] = component.points
-					const steps = Math.hypot(a.x - b.x, a.y - b.y) / (96 / 2.54 / 4)
-					if (Math.abs(steps - Math.round(steps)) > 0.001) expectedSnaps = 1
-				}
+				const expectedSnaps = threeTerminal.has(name) || name === "Potentiometer" ? 3 : 2
 				assert.equal(await page.locator("#canvas [data-snap-indicator]").count(), expectedSnaps, name)
 				assert.equal(await page.locator('#canvas rect[stroke="var(--bs-blue)"]').count(), 0, name)
 				if (index === 0 || name === "Resistor")
@@ -1834,13 +1837,16 @@ async function main() {
 		await page.keyboard.press("r")
 		const rotated = await save()
 		const resistorEnds = rotated.data.drawing.components[0].points
-		assert.ok(Math.abs(resistorEnds[0].x - resistorEnds[1].x) < 5, "R rotates the resistor onto a vertical lead")
+		assert.ok(
+			Math.abs(resistorEnds[0].y - resistorEnds[1].y) < 0.001,
+			"R rotates the resistor onto a horizontal lead"
+		)
 		await page.keyboard.press("Shift+r")
 		const unrotated = await save()
 		const unrotatedEnds = unrotated.data.drawing.components[0].points
 		assert.ok(
-			Math.abs(unrotatedEnds[0].y - unrotatedEnds[1].y) < 5,
-			"Shift+R rotates the resistor back onto a horizontal lead"
+			Math.abs(unrotatedEnds[0].x - unrotatedEnds[1].x) < 0.001,
+			"Shift+R rotates the resistor back onto a vertical lead"
 		)
 		await page.screenshot({ path: path.join(output, "rotate-r.png") })
 		console.log("PASS: R/Shift+R rotate, Command+Shift+Z redoes, component keys no longer place symbols.")

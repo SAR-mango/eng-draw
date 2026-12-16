@@ -43,6 +43,7 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 	assert.deepEqual(await drawing(), wire)
 
 	await pick("Resistor")
+	await press("r")
 	await page.mouse.click(300, 430)
 	await press("Escape")
 	const original = await drawing()

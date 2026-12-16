@@ -1,5 +1,5 @@
 import { barrelRim } from "../utils/symbolDesign"
-import { gridStep } from "../utils/rfGeometry"
+import { fixedPinHalfSpan, gridStep } from "../utils/rfGeometry"
 import * as SVG from "@svgdotjs/svg.js"
 import { reverseInitialArtwork } from "../utils/placementOrientation"
 import { libraryStrokePx } from "../utils/libraryScale"
@@ -154,6 +154,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 				Math.sign(this.scaleState.x) * ev.value.value,
 				Math.sign(this.scaleState.y) * ev.value.value
 			)
+			this.fitFixedPins()
 			this.update()
 			this.updatePoles()
 		})
@@ -282,6 +283,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		if (fixedPins) {
 			const axis = fixedPinPlacement(symbol.tikzName) === "vertical" ? new SVG.Point(0, 1) : new SVG.Point(1, 0)
 			this.referencePoints = [axis.mul(-1), axis]
+			this.fitFixedPins()
 			this.setInitialOrientation()
 			this.visualization.show()
 			this.update()
@@ -410,6 +412,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.dragStartLine.front()
 		this.dragEndLine.front()
 		this.syncSymbolGeometry()
+		this.fitFixedPins()
 		this.update()
 		this.updateTheme()
 	}
@@ -658,17 +661,21 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.scaleState.y = Math.abs(this.scaleState.y) * (this.mirror.value ? -1 : 1)
 	}
 
+	/** Size leads only on creation or a body change. Loaded drawings keep their wired endpoints. */
+	private fitFixedPins() {
+		if (!this.fixedPins) return
+		const [start, end] = this.referencePoints
+		const center = start.add(end).div(2)
+		const axis = end.sub(start)
+		// A switch lead meets the outer rim of the contact.
+		const radius = this.relSymbolEnd.sub(this.relSymbolStart).abs() / 2 + this.contactDotRadius()
+		const span = fixedPinHalfSpan(radius * Math.abs(this.scaleState.x))
+		const offset = axis.abs() ? axis.mul(span / axis.abs()) : new SVG.Point(span, 0)
+		this.referencePoints = [center.sub(offset), center.add(offset)]
+	}
+
 	public update(): void {
 		this.position = this.referencePoints[0].add(this.referencePoints[1]).div(2)
-
-		if (this.fixedPins) {
-			// Keep the body and the two terminals rigid, including after a scale or family change.
-			const halfSpan =
-				(this.relSymbolEnd.sub(this.relSymbolStart).abs() * Math.abs(this.scaleState.x)) / 2 + gridStep
-			const axis = this.referencePoints[1].sub(this.position)
-			const offset = axis.abs() ? axis.mul(halfSpan / axis.abs()) : new SVG.Point(halfSpan, 0)
-			this.referencePoints = [this.position.sub(offset), this.position.add(offset)]
-		}
 
 		const angle = Math.atan2(
 			this.referencePoints[0].y - this.referencePoints[1].y,
@@ -734,6 +741,12 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			endLineStartPoint.x,
 			endLineStartPoint.y
 		)
+		// The placement preview needs the visible leads and snap anchors only. Finish the
+		// hit targets, selection outline and SVG measurements once the part is placed.
+		if (this.fixedPins && !this.finishedPlacing) {
+			this.recalculateSnappingPoints()
+			return
+		}
 		this.startLineSelection.plot(
 			this.referencePoints[0].x,
 			this.referencePoints[0].y,
@@ -946,8 +959,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	}
 
 	public placeMove(pos: SVG.Point, ev?: Event): void {
-		if (this.fixedPins) this.moveTo(pos)
-		else super.placeMove(pos, ev)
+		if (!this.fixedPins) return super.placeMove(pos, ev)
+		if (!this.position.eq(pos, 1e-6)) this.moveTo(pos)
 	}
 
 	public placeRotate(angleDeg: number) {
