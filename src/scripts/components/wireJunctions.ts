@@ -28,7 +28,10 @@ export function drawingRuns() {
  * Keep the exact grid point whenever it already lies on the segment.
  */
 export function snapBranch(component: CircuitComponent, pointer: SVG.Point, snapped: SVG.Point, radius: number) {
-	if (component?.isPlaced || !(component instanceof WireComponent || component instanceof PathSymbolComponent))
+	if (
+		component?.isPlaced ||
+		!(component instanceof WireComponent || (component instanceof PathSymbolComponent && !component.fixedPins))
+	)
 		return snapped
 	const lines = drawingRuns().map((run) => run.points)
 	if (wireArrowTarget(snapped, lines, 0.003)) return snapped

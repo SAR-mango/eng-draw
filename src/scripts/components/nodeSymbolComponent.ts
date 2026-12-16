@@ -48,8 +48,6 @@ import { drawingRuns } from "./wireJunctions"
 import { installAnnotations } from "./annotationHooks"
 import { libraryGlyphPt, libraryStrokePx } from "../utils/libraryScale"
 import { sequentialHalfHeight } from "../utils/symbolDesign"
-import { symbolLeads } from "./pinCentering"
-import type { PinLead } from "../utils/pinCentering"
 import { placeMathJax } from "../utils/textHelper"
 import { XY } from "../snapDrag/connectedNodeMath"
 
@@ -805,8 +803,6 @@ export class NodeSymbolComponent extends NodeComponent {
 		return copiedSVG
 	}
 
-	public pinLeads: PinLead[] = []
-
 	public update() {
 		let m = this.getTransformMatrix()
 		const width = libraryStrokePx(this.scaleState.x, this.componentVariant.artworkScale)
@@ -820,16 +816,6 @@ export class NodeSymbolComponent extends NodeComponent {
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
-		const art =
-			this.componentVisualization instanceof SVG.Use ? this.componentVariant.symbol : this.componentVisualization
-		// A sequential input bubble sits directly on the terminal, covering the lead.
-		const pins =
-			this.sequentialBubbles ?
-				this.snappingPoints.filter(
-					(_, index) => !this.toggledPins.includes(this.componentVariant.pins[index]?.name)
-				)
-			:	this.snappingPoints
-		this.pinLeads = symbolLeads(this, art.node, pins)
 		this.annotations?.follow()
 		this.updateTheme()
 	}

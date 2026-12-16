@@ -290,7 +290,7 @@ export class AnnotationText extends RectangleComponent {
 
 	public showLeader() {
 		const from = this.position
-		const to = this.annotationHost.bodyCenter
+		const to = this.annotationHost.position
 		this.leader?.plot(from.x, from.y, to.x, to.y).show()
 	}
 
@@ -361,7 +361,7 @@ function isVertical(host: CircuitComponent) {
 function layoutBody(host: CircuitComponent): AnnotationBody {
 	const body = bodyBox(host) ?? host.bbox
 	// The inductor arches and switch lever sit to one side of the terminal axis.
-	const center = host instanceof PathSymbolComponent ? host.bodyCenter : undefined
+	const center = host instanceof PathSymbolComponent ? host.position : undefined
 	return { x: body.x, y: body.y, x2: body.x2, y2: body.y2, cx: center?.x ?? body.cx, cy: center?.y ?? body.cy }
 }
 
@@ -487,7 +487,7 @@ class AnnotationPair {
 	public override: boolean | undefined
 
 	constructor(private host: CircuitComponent) {
-		this.previous = host.bodyCenter.clone()
+		this.previous = host.position.clone()
 		const name = symbolName(host)
 		const mode = symbolTextMode(name)
 		const eligible = mode === "numbered"
@@ -576,8 +576,8 @@ class AnnotationPair {
 		const place = box.textPlacement()
 		return {
 			text: box.textContent,
-			dx: offset(box.position.x - this.host.bodyCenter.x),
-			dy: offset(box.position.y - this.host.bodyCenter.y),
+			dx: offset(box.position.x - this.host.position.x),
+			dy: offset(box.position.y - this.host.position.y),
 			auto: box.automatic || undefined,
 			rotation: box.rotationDeg || undefined,
 			align: place.align === TextAlign.CENTER ? undefined : place.align,
@@ -612,7 +612,7 @@ class AnnotationPair {
 		if (!box) {
 			box = new AnnotationText(this.host, role)
 			this.boxes[role] = box
-			this.previous = this.host.bodyCenter.clone()
+			this.previous = this.host.position.clone()
 			this.vertical = isVertical(this.host)
 			box.onTextCommit((raw) => {
 				this.fields[role].value = raw
@@ -640,7 +640,7 @@ class AnnotationPair {
 		box.fitText()
 		this.fit(!restoring, created ? box : undefined)
 		if (saved?.dx != null && saved.dy != null) {
-			box.followTo(this.host.bodyCenter.add(new SVG.Point(saved.dx, saved.dy)))
+			box.followTo(this.host.position.add(new SVG.Point(saved.dx, saved.dy)))
 		} else if (created && !restoring) {
 			this.place(role)
 		}
@@ -735,13 +735,7 @@ class AnnotationPair {
 			const box = this.boxes[role]
 			if (!box || box === hold || !at[role]) continue
 			box.pinToSymbolSide(at.side)
-			const point = snapAnnotation(new SVG.Point(at[role].x, at[role].y))
-			// A fractional pin length can put the body between annotation grid lines.
-			if (this.host instanceof PathSymbolComponent && !this.host.bodyCenter.eq(this.host.position)) {
-				if (!at.side) point.x = body.cx
-				else point.y += body.cy - Math.round(body.cy / step) * step
-			}
-			box.followTo(point)
+			box.followTo(snapAnnotation(new SVG.Point(at[role].x, at[role].y)))
 			box.update()
 		}
 	}
@@ -758,8 +752,8 @@ class AnnotationPair {
 	}
 
 	follow() {
-		const delta = this.host.bodyCenter.sub(this.previous)
-		this.previous = this.host.bodyCenter.clone()
+		const delta = this.host.position.sub(this.previous)
+		this.previous = this.host.position.clone()
 		if (!this.boxes.label && !this.boxes.value) return
 		for (const box of Object.values(this.boxes)) box.followTo(box.position.add(delta))
 		const vertical = isVertical(this.host)
@@ -875,8 +869,9 @@ export function drawingHasAnnotationTargets(components: CircuitComponent[]) {
 
 export type AnnotationMode = "rows" | "columns"
 
-export function refreshAnnotations() {
-	const { circuitComponents, annotationMode } = MainController.instance
+export function refreshAnnotations(explicit = false) {
+	const { circuitComponents, annotationMode, continuousAnnotation } = MainController.instance
+	if (!explicit && !continuousAnnotation) return
 	const targets = annotatable(circuitComponents).filter((host) => host.annotations.override ?? !!annotationMode)
 	if (!targets.length) return
 	const ordered = readingOrder(
@@ -912,7 +907,7 @@ export function setAnnotationMode(mode?: AnnotationMode) {
 	const apply = (clearOverride = false, reset = false) => {
 		main.annotationMode = mode
 		for (const host of hosts) host.annotations.configure(clearOverride, reset)
-		refreshAnnotations()
+		refreshAnnotations(true)
 		Undo.addState()
 	}
 	if (!hasOverrides && !hasLayout) return apply()

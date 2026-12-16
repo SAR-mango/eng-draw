@@ -17,6 +17,7 @@ export type DrawingTheme = "dark" | "light"
 /** The save data of a drawing (the components; structural, so this module needs no app imports). */
 export type DrawingData = {
 	annotationMode?: "rows" | "columns"
+	continuousAnnotation?: boolean
 	version: string
 	tikzSettings: unknown
 	components: Record<string, unknown>[]
@@ -113,6 +114,7 @@ export function parseDrawingFile(data: unknown): DrawingFile {
 		drawing: {
 			version: typeof drawing.version === "string" ? drawing.version : "",
 			tikzSettings: isRecord(drawing.tikzSettings) ? drawing.tikzSettings : {},
+			...(drawing.continuousAnnotation === false ? { continuousAnnotation: false } : {}),
 			...(drawing.annotationMode === "rows" || drawing.annotationMode === "columns" ?
 				{ annotationMode: drawing.annotationMode }
 			:	{}),

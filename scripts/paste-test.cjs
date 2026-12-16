@@ -43,8 +43,7 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 	assert.deepEqual(await drawing(), wire)
 
 	await pick("Resistor")
-	await page.mouse.click(220, 430)
-	await page.mouse.click(380, 430)
+	await page.mouse.click(300, 430)
 	await press("Escape")
 	const original = await drawing()
 	await page.mouse.click(...(await center()))
@@ -58,10 +57,10 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 
 	// Hover one lead rather than the center of a part.
 	await press("Escape")
-	await page.mouse.move(250, 430)
+	await page.mouse.move(270, 420)
 	await press("c")
 	await page.mouse.move(635, 465)
-	await near(690, 465)
+	await near(665, 465)
 	await press("Escape")
 	assert.deepEqual(await drawing(), original)
 	// The long wire runs several hundred pixels beyond the right side of the box.
@@ -117,8 +116,7 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 	// Nested components should retain their attached text across paste, cancel and undo.
 	for (const y of [320, 510]) {
 		await pick("Resistor")
-		await page.mouse.click(310, y)
-		await page.mouse.click(500, y)
+		await page.mouse.click(405, y)
 		await press("Escape")
 	}
 	await page.mouse.click(100, 800)

@@ -34,6 +34,7 @@ import {
 	Voltageable,
 	Currentable,
 	EnvironmentVariableController,
+	fixedPinPlacement,
 	familyChoiceForTikz,
 	familyForTikz,
 	pickerDisplayName,
@@ -44,8 +45,6 @@ import {
 	strokePx,
 } from "../internal"
 import { installAnnotations } from "./annotationHooks"
-import { drawingPinRuns, symbolLeads } from "./pinCentering"
-import { pinCenterOffset, PinLead, PinRuns } from "../utils/pinCentering"
 import { lineRectIntersection, pointInsideRect, selectionSize } from "../utils/selectionHelper"
 
 export type PoleEntry = { key: string; name: string }
@@ -65,6 +64,7 @@ export type Pole = {
 }
 
 export type PathSymbolSaveObject = PathSaveObject & {
+	fixedPins?: boolean
 	id: string
 	symbolVersion?: number
 	scale?: SVG.Point
@@ -135,8 +135,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	private isBattery: boolean = false
 
-	constructor(symbol: ComponentSymbol) {
-		super()
+	constructor(symbol: ComponentSymbol, fixedPins = !!fixedPinPlacement(symbol.tikzName)) {
+		super(fixedPins)
 		const bodyScale = symbol.placementScale
 		this.scaleState = new SVG.Point(bodyScale, bodyScale)
 		this.scaleProperty = new SliderProperty(
@@ -279,6 +279,13 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			this.update()
 		})
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value ? -1 : 1) * this.voltageConventionInvert()
+		if (fixedPins) {
+			const axis = fixedPinPlacement(symbol.tikzName) === "vertical" ? new SVG.Point(0, 1) : new SVG.Point(1, 0)
+			this.referencePoints = [axis.mul(-1), axis]
+			this.setInitialOrientation()
+			this.visualization.show()
+			this.update()
+		}
 		// The symbol is not assigned until after CircuitComponent's constructor, so annotation is installed here.
 		installAnnotations(this)
 	}
@@ -619,7 +626,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 	}
 
 	public getSnappingInfo(): SnappingInfo {
-		if (this.finishedPlacing) {
+		if (this.fixedPins || this.finishedPlacing) {
 			return {
 				trackedSnappingPoints:
 					this.referenceSymbol.tikzName === "american potentiometer" ?
@@ -636,28 +643,32 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}
 	}
 
-	public pinLeads: PinLead[] = []
-	private offset = new SVG.Point()
-
-	public get bodyCenter() {
-		return this.position.add(this.offset)
+	private setInitialOrientation() {
+		const delta = this.referencePoints[1].sub(this.referencePoints[0])
+		const reversed = reverseInitialArtwork(
+			delta.x,
+			delta.y,
+			this.referenceSymbol.source === "isVoltage" || this.isBattery
+		)
+		this.invert.value = reversed !== this.voltageConventionInvert() < 0
+		// Keep the vertical wiper on the left and the horizontal one below the track.
+		const bottomWiper =
+			this.referenceSymbol.tikzName === "american potentiometer" && Math.abs(delta.x) >= Math.abs(delta.y)
+		this.mirror.value = reversed !== bottomWiper
+		this.scaleState.y = Math.abs(this.scaleState.y) * (this.mirror.value ? -1 : 1)
 	}
 
-	private centerOffset(runs: PinRuns) {
-		const length = Math.abs((this.relSymbolEnd.x - this.relSymbolStart.x) * this.scaleState.x)
-		const [a, b] = this.referencePoints
-		const { x, y } = pinCenterOffset(a, b, length, runs)
-		return new SVG.Point(x, y)
-	}
-
-	public refreshCenter(runs: PinRuns) {
-		if (this.offset.eq(this.centerOffset(runs))) return
-		this.update(runs)
-		for (let group = this.parentGroup; group; group = group.parentGroup) group.update()
-	}
-
-	public update(runs = drawingPinRuns()): void {
+	public update(): void {
 		this.position = this.referencePoints[0].add(this.referencePoints[1]).div(2)
+
+		if (this.fixedPins) {
+			// Keep the body and the two terminals rigid, including after a scale or family change.
+			const halfSpan =
+				(this.relSymbolEnd.sub(this.relSymbolStart).abs() * Math.abs(this.scaleState.x)) / 2 + gridStep
+			const axis = this.referencePoints[1].sub(this.position)
+			const offset = axis.abs() ? axis.mul(halfSpan / axis.abs()) : new SVG.Point(halfSpan, 0)
+			this.referencePoints = [this.position.sub(offset), this.position.add(offset)]
+		}
 
 		const angle = Math.atan2(
 			this.referencePoints[0].y - this.referencePoints[1].y,
@@ -665,26 +676,12 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		)
 		this.rotationDeg = (angle * 180) / Math.PI
 
-		if (!this.finishedPlacing) {
-			const delta = this.referencePoints[1].sub(this.referencePoints[0])
-			const reversed = reverseInitialArtwork(
-				delta.x,
-				delta.y,
-				this.referenceSymbol.source === "isVoltage" || this.isBattery
-			)
-			this.invert.value = reversed !== this.voltageConventionInvert() < 0
-			// Keep the vertical wiper on the left and the horizontal one below the track.
-			const bottomWiper =
-				this.referenceSymbol.tikzName === "american potentiometer" && Math.abs(delta.x) >= Math.abs(delta.y)
-			this.mirror.value = reversed !== bottomWiper
-			this.scaleState.y = Math.abs(this.scaleState.y) * (this.mirror.value ? -1 : 1)
-		}
+		if (!this.fixedPins && !this.finishedPlacing) this.setInitialOrientation()
 
 		let voltageConventionInvert = this.voltageConventionInvert() < 0
 		this.scaleState.x = Math.abs(this.scaleState.x) * (this.invert.value != voltageConventionInvert ? -1 : 1)
 
 		if (this.referenceSymbol.tikzName === "tline") this.stretchTline()
-		this.offset = this.centerOffset(runs)
 
 		let m = this.getTransformMatrix()
 		const width = libraryStrokePx(this.scaleState.x, this.componentVariant.artworkScale)
@@ -772,9 +769,6 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
-		if (this.snappingPoints.length > 2)
-			this.pinLeads = symbolLeads(this, this.componentVariant.symbol.node, this.snappingPoints.slice(2))
-		else this.pinLeads = []
 		this.annotations?.follow()
 		this.updateTheme()
 	}
@@ -833,7 +827,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		}).lmultiply(
 			new SVG.Matrix({
 				rotate: -this.rotationDeg,
-				translate: this.bodyCenter.toArray(),
+				translate: [this.position.x, this.position.y],
 			})
 		)
 	}
@@ -912,6 +906,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		let data = super.toJson() as PathSymbolSaveObject
 		data.type = PathSymbolComponent.jsonID
 		data.id = this.referenceSymbol.tikzName
+		if (this.fixedPins) data.fixedPins = true
 		if (this.referenceSymbol.version > 1) data.symbolVersion = this.referenceSymbol.version
 
 		if (this.componentVariant.options.length > 0) {
@@ -950,12 +945,41 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.labelRendering?.remove()
 	}
 
+	public placeMove(pos: SVG.Point, ev?: Event): void {
+		if (this.fixedPins) this.moveTo(pos)
+		else super.placeMove(pos, ev)
+	}
+
+	public placeRotate(angleDeg: number) {
+		if (this.fixedPins) this.rotate(angleDeg)
+	}
+
+	public placeFlip(horizontal: boolean) {
+		if (this.fixedPins) this.flip(horizontal)
+	}
+
 	public placeStep(pos: SVG.Point, ev?: Event): boolean {
-		return super.placeStep(pos, ev)
+		if (!this.fixedPins) return super.placeStep(pos, ev)
+		this.moveTo(pos)
+		return true
+	}
+
+	public placeFinish() {
+		if (!this.fixedPins) return super.placeFinish()
+		this.finishedPlacing = true
+		this.update()
 	}
 
 	public copyForPlacement(): PathSymbolComponent {
-		return new PathSymbolComponent(this.referenceSymbol)
+		const copy = new PathSymbolComponent(this.referenceSymbol, this.fixedPins)
+		if (this.fixedPins) {
+			copy.referencePoints = this.referencePoints.map((point) => point.clone())
+			copy.invert.value = this.invert.value
+			copy.mirror.value = this.mirror.value
+			copy.scaleState = this.scaleState.clone()
+			copy.update()
+		}
+		return copy
 	}
 
 	protected static idNoOptions(id: string): string {
@@ -1004,8 +1028,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			saveObject.points = [saveObject.start, saveObject.end]
 		}
 		if (symbol) {
-			let pathComponent: PathSymbolComponent = new PathSymbolComponent(symbol)
-			return pathComponent
+			// Older drawings store user-defined endpoints, even for parts now placed in one click.
+			return new PathSymbolComponent(symbol, saveObject.fixedPins === true)
 		} else {
 			console.error("no path symbol found for saveObject: " + JSON.stringify(saveObject))
 			return null
@@ -1102,7 +1126,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		)
 
 		// actually move and rotate the label to the correct position
-		let compRef = this.bodyCenter.add(referenceOffset)
+		let compRef = this.position.add(referenceOffset)
 		let movePos = compRef.sub(labelRef)
 		labelSVG.transform({
 			rotate: -rotAngle,

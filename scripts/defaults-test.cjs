@@ -7,10 +7,11 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 	const clear = () => click(80, 900)
 	const field = (name) => page.locator('#properties textarea[placeholder="' + name + '"]')
 	const fields = () => page.locator("#properties textarea").evaluateAll((nodes) => nodes.map((n) => n.placeholder))
-	const place = async (name, x, y, endX, endY, group) => {
+	const place = async (name, x, y, { group, rotate, end } = {}) => {
 		await pick(name, group)
+		if (rotate) await page.keyboard.press(rotate)
 		await click(x, y)
-		if (endX) await click(endX, endY)
+		if (end) await click(...end)
 		await page.keyboard.press("Escape")
 	}
 	const parts = () =>
@@ -39,7 +40,7 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 	for (const [i, name] of symbols.entries()) {
 		const x = 240 + (i % 4) * 220,
 			y = 205 + Math.floor(i / 4) * 250
-		if (name === "Transmission Line") await place(name, x - 75, y, x + 75, y)
+		if (name === "Transmission Line") await place(name, x - 75, y, { end: [x + 75, y] })
 		else await place(name, x, y)
 	}
 	await clear()
@@ -115,15 +116,15 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 		at((await parts())[i].annotation.label, 0, [2, 2, -2, -1.5][i])
 	}
 	for (const [i, name] of ["Unconnected terminal", "Jump-over junction", "Inversion bubble"].entries()) {
-		await place(name, 220 + 200 * i, 335, undefined, undefined, i === 2 ? "Digital" : undefined)
+		await place(name, 220 + 200 * i, 335, { group: i === 2 ? "Digital" : undefined })
 		assert.deepEqual(await fields(), [])
 	}
-	await place("Ammeter", 250, 430, 250, 620)
+	await place("Ammeter", 250, 525, { rotate: "Shift+r" })
 	assert.deepEqual(await fields(), ["label 1", "label 2"])
 	await field("label 1").fill("$I_n$")
 	await clear()
 	at((await parts()).at(-1).annotation.label, 2.5, 0)
-	await place("Voltmeter", 400, 510, 560, 510)
+	await place("Voltmeter", 480, 510)
 	assert.deepEqual(await fields(), ["label 1", "label 2"])
 	await place("Current arrow", 750, 510)
 	assert.deepEqual(await fields(), ["label 1", "label 2"])
@@ -145,10 +146,10 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 	at((await parts()).at(-1).annotation.value, 2, 0)
 	await page.keyboard.press("Meta+z")
 	assert.deepEqual((await parts()).at(-1), rotated)
-	await place("Potentiometer", 200, 770, 390, 770)
-	await place("Potentiometer", 640, 770, 460, 770)
-	await place("Potentiometer", 790, 665, 790, 875)
-	await place("Potentiometer", 960, 875, 960, 665)
+	await place("Potentiometer", 300, 770)
+	await place("Potentiometer", 540, 770)
+	await place("Potentiometer", 790, 770, { rotate: "Shift+r" })
+	await place("Potentiometer", 960, 770, { rotate: "r" })
 	await clear()
 	const sides = await page.evaluate(() =>
 		window.mainController.circuitComponents
@@ -162,7 +163,7 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 		[0, 19],
 		[0, 19],
 		[-19, 0],
-		[-19, 0],
+		[19, 0],
 	])
 	await page.screenshot({ path: path.join(output, "fields.png") })
 	await click(300, 770)

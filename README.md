@@ -50,7 +50,7 @@ MathJax and the drawing fonts are bundled locally. Google Material Symbols still
 - The curve dropdown beside Line starts in **Arc** mode. Drag between two endpoints or click each end. Press Esc to finish placing arcs, then drag the middle handle to bend the arc in either direction.
 - Choose **Freehand** to trace a curve. The stroke follows your pointer and the endpoints snap to the grid when you release. Select either kind of curve to reshape it or enable **Start** and **End** arrowheads.
 - NPN, PNP, NMOS and PMOS use editable wire groups with 0.8 pt bars and 0.4 pt leads. Ungroup them to edit individual wires. Grounds and supplies use native SVG nodes with grid-aligned anchors.
-- The transistor menu keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST and SPDT sit under Sources, wiring, and switches with a State property; other switch drawings stay loadable. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, transmission line, and stub.
+- The transistor menu keeps four transistors, resistor, capacitor and inductor, and the standard voltage/current, controlled, sinusoidal voltage and battery sources. Variable is a property on those passives. One diode icon selects silicon, Zener or Schottky. SPST has a State property. Flip SPDT vertically to change throws. European, mechanical, block diagram, tube, Basic and miscellaneous choices and duplicates of the top toolbar tools are excluded; older drawings can still load them. RF keeps antenna, impedance, transmission line, and stub.
 - The menu sections are Passive, Active, Sources, wiring, and switches, Digital, then RF. Junction is a toolbar tool, not a menu icon. New rectangles and ellipses default to 0.4 pt strokes.
 - Drawing uses a small blue dashed node ring that stays thin at any zoom. Moving a symbol highlights every terminal that is currently snapping to the grid, so junctions, transistors, amplifiers and SPDT show a mark on each lead.
 - Resistors and inductors have short, dense bodies; diode triangles are near equilateral, and capacitors are proportioned to match. Default symbol strokes and leads are 0.4 pt, with sealed round joins.
@@ -126,9 +126,15 @@ exposed terminal points when snapping to the grid. Transistor, SPDT, buffer and 
 the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-file
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.
 
-Initial placement artwork is independent of which lead is drawn first: horizontal symbols face right;
-vertical inductor bumps face left and current arrows face up, while voltage polarity is positive at the top.
-Manual rotation/reflection remains available after placement. Source bodies are compact with compensated
+Place passives, diodes, sources, batteries, meters, SPST switches and impedances with one click.
+Their inline pins extend 2.5 mm on each side. Press R to rotate before or after placement.
+Sources start vertically with positive voltage at the top or current pointing up.
+Older drawings retain their editable lead lengths. Transmission lines still use two endpoints.
+
+In General settings, choose a row or column order for circuit annotation. Clear **Continuously adjust**
+to keep numbers fixed until you click **Run annotation**.
+
+Source bodies are compact with compensated
 0.4 pt strokes. Property switches have white rows and distinct off/on/mixed states.
 
 Sources, wiring, and switches includes only the voltmeter and ammeter from the former instrument library, only the

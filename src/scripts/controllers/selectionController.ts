@@ -1,5 +1,4 @@
 import * as SVG from "@svgdotjs/svg.js"
-import { refreshPinCentering } from "../components/pinCentering"
 import {
 	MainController,
 	AnnotationText,
@@ -491,7 +490,6 @@ export class SelectionController {
 				component.moveTo(position)
 				component.recalculateSnappingPoints()
 			}
-			refreshPinCentering()
 			for (const { box, position, automatic, chosen, align } of text) {
 				box.followTo(position)
 				box.setHorizontalTextAlign(align)

@@ -14,7 +14,8 @@ export type PathSaveObject = ComponentSaveObject & {
 }
 /**
  * abstract super class for all path components
- * This includes all components that are represented by a path, i.e. are drawn via a tikz path command with 2 or more reference points, where said reference points should be adjustable.
+ * Paths store two or more reference points. Fixed-pin symbols move as a unit but retain the
+ * two-point representation for compatibility with existing drawings.
  *
  * Examples are: resistors, capacitors, inductors, diodes, sources, polygons, wires, arrows, arcs, etc.
  *
@@ -42,11 +43,11 @@ export abstract class PathComponent extends CircuitComponent {
 	 */
 	protected isResizing: boolean = false
 
-	constructor() {
+	constructor(readonly fixedPins = false) {
 		super()
 		this.referencePoints = []
 		this.resizableSVGs = []
-		SnapCursorController.instance.visible = true
+		SnapCursorController.instance.visible = !fixedPins
 	}
 
 	public moveRel(delta: SVG.Point): void {
@@ -75,6 +76,7 @@ export abstract class PathComponent extends CircuitComponent {
 	}
 
 	public prepareConnectedNodeDrag(contacts: ConnectionContacts): ConnectedNodeDrag | null {
+		if (this.fixedPins) return super.prepareConnectedNodeDrag(contacts)
 		if (!this.canFollowConnectedNodeDrag() || this.referencePoints.length === 0 || !hasContacts(contacts)) {
 			return null
 		}
@@ -115,7 +117,7 @@ export abstract class PathComponent extends CircuitComponent {
 	}
 
 	protected resizeIndices(): number[] {
-		return this.referencePoints.map((_, i) => i)
+		return this.fixedPins ? [] : this.referencePoints.map((_, i) => i)
 	}
 
 	protected recalculateResizePoints() {

@@ -24,6 +24,14 @@ const drawing = {
 }
 const picture = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text>A &lt; B</text></svg>'
 
+test("manual numbering survives SVG reload and older drawings keep the default", () => {
+	const file = buildDrawingFile(drawing, "Circuit", "light")
+	assert.equal(parseDrawingFile(file).drawing.continuousAnnotation, undefined)
+	file.drawing.continuousAnnotation = false
+	const markup = embedDrawing(picture, file)
+	assert.deepEqual(readDrawingFile(svgFileText(markup), ownDrawingText), { svg: true, file })
+})
+
 test("the drawing goes into the picture's metadata, escaped, and comes back unchanged", () => {
 	const file = buildDrawingFile(drawing, "Power path", "dark")
 	const markup = embedDrawing(picture, file)

@@ -35,7 +35,7 @@ Use the toolbar to place symbols and drawing objects, then use the grid, snappin
 ## Quick start
 
 1. Open the component menu (the transistor-shaped toolbar button, or press <kbd>A</kbd>) and choose a category and symbol.
-2. Click the drawing area to place the object. Two-terminal components use two clicks for their connection points; one-terminal symbols such as grounds use one click.
+2. Press <kbd>R</kbd> to rotate the preview if needed, then click once to place the component. For a transmission line, click the two endpoints.
 3. Choose a wire, line, arrow, or shape tool and click its points. Press <kbd>Enter</kbd> to finish a multi-point path, or click its last point again.
 4. Press <kbd>Esc</kbd> when you are done placing that kind of object. The current placement preview is canceled and the editor returns to selection mode.
 5. Save with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd>. The downloaded SVG can be loaded back into eng-draw and keeps its editable drawing data.
@@ -56,19 +56,19 @@ Each browser tab has its own drawing and view. Use the tab icon near the right e
 
 ## Example 1: draw a simple circuit
 
-This example makes a one-loop DC circuit with a voltage source, resistor, ground, and a return wire. It illustrates two-terminal placement, symbol categories, wires, automatic reference labels, junction dots, and SVG saving.
+Draw a loop with a voltage source, a 1 kΩ resistor, and a ground connection. Place the parts first, then use wires to close the loop.
 
 ![A voltage source, resistor, ground, and return wire drawn in eng-draw.](images/simple-circuit.png)
 
-1. **Place the source.** Open the component menu, choose **Sources, wiring, and switches**, then **Voltage source**. Click the upper and lower connection points for a vertical source. Press <kbd>Esc</kbd> to stop placing sources. The default vertical polarity has the positive terminal above the negative terminal.
-2. **Place the resistor.** Choose **Passive** → **Resistor**. Click its left and right connection points on the same horizontal line, then press <kbd>Esc</kbd>. Keep a small gap between the source and resistor so you can connect them with a wire.
+1. **Place the source.** Open the component menu and choose **Sources, wiring, and switches** → **Voltage source**. Click near the left side of the canvas. The positive terminal points up. Press <kbd>Esc</kbd> to stop placing sources.
+2. **Place the resistor.** Choose **Passive** → **Resistor**. Click above and to the right of the source, then press <kbd>Esc</kbd>. Leave room for the wires on both sides.
 3. **Add ground.** Choose **Sources, wiring, and switches** → **Signal ground** and click the lower source terminal. Press <kbd>Esc</kbd>. A ground’s anchor is at its open connection end.
-4. **Connect the positive side.** Choose the wire tool (or press <kbd>W</kbd>) and click the source’s upper terminal followed by the resistor’s left terminal. Press <kbd>Enter</kbd> to finish the wire.
-5. **Draw the return path.** Start a second wire at the resistor’s right terminal. Click a point below the resistor, then the grounded source terminal, and press <kbd>Enter</kbd>. This makes a routed return wire. If a three-way branch needs a junction dot, open the property pane and turn on **Auto junction dots** before drawing; enabling it also scans existing branches in one undo step.
-6. **Show references.** In drawing settings, select the left-to-right **Circuit annotation** option to number eligible parts by row. The resistor and source receive references such as `R1` and `V1`. Select a resistor and enter a value such as `1k` in its **Value** property. You can drag the reference and value labels to adjust their positions.
+4. **Connect the positive side.** Press <kbd>W</kbd> and click the source’s upper pin. Click directly above it at the height of the resistor, then click the resistor’s left pin. Press <kbd>Enter</kbd> to finish the wire.
+5. **Draw the return path.** Start at the resistor’s right pin. Click farther right on the same row, then directly below that point at the height of the ground connection. Click the grounded source pin and press <kbd>Enter</kbd>, then <kbd>Esc</kbd>.
+6. **Show references.** Click empty space and open **General settings**. Under **Circuit annotation**, select the right-pointing arrows to number by row. The resistor becomes R1 and the source becomes V1. Select the resistor and enter <code>1k</code> in **Value**.
 7. **Save an editable copy.** Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd>, choose a filename, and save the `.svg`. Loading that SVG restores the drawing objects and their properties.
 
-For a different view of the circuit, choose a resistor, capacitor, or inductor and change its **Variable** property. Choose an SPST or SPDT switch from the same source category and change its **State**. The drawing editor describes symbols; it does not simulate circuit behavior.
+To add a switch, leave a gap in the return wire and place an **SPST** in it. Connect both pins and change **State** to open or close the switch. For an **SPDT**, flip it vertically to change throws.
 
 ## Example 2: draw a control-system block diagram
 
@@ -112,11 +112,11 @@ The transistor-shaped toolbar icon opens the component picker. It contains these
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Passive                       | Resistor, capacitor, inductor, and potentiometer. Passives expose properties such as Value, Variable, and Label.                                                                                                                                                                                                                                                                                                                                                   |
 | Active                        | NPN, PNP, NMOS, PMOS, diode, buffer, and operational amplifier. A diode’s Type selects silicon, Zener, or Schottky artwork.                                                                                                                                                                                                                                                                                                                                        |
-| Sources, wiring, and switches | Voltage and current sources, controlled voltage and current sources, sinusoidal voltage source, battery, signal and earth grounds, VCC/VDD and bar supply, ammeter, voltmeter, unconnected terminal, current arrow, jump-over junction, SPST, and SPDT. Switch State is editable. The current arrow starts up or right; press <kbd>R</kbd> while placing it to reverse direction.                                                                                  |
+| Sources, wiring, and switches | Voltage and current sources, controlled voltage and current sources, sinusoidal voltage source, battery, signal and earth grounds, VCC/VDD and bar supply, ammeter, voltmeter, unconnected terminal, current arrow, jump-over junction, SPST, and SPDT. SPST has a State control. Flip SPDT vertically to change throws. The current arrow starts up or right; press <kbd>R</kbd> while placing it to reverse direction.                                                                                  |
 | Digital                       | AND, OR, NAND, NOR, XOR, XNOR, buffer, NOT, flip-flop, latch, and inversion bubble. Gates have 2–8 input pins and can show a Schmitt mark. Choose **Inversion bubble** and click a gate pin to add or remove a manual bubble; on empty canvas, the tool places a standalone bubble. Hover a manual bubble to reveal its delete mark. Built-in gate bubbles are part of the symbol. Flip-flops and latches can be SR, JK, or D; latches can show PRE and RST edges. |
 | RF                            | Antenna, impedance, transmission line, and stub. Antennas can show transmit or receive waves.                                                                                                                                                                                                                                                                                                                                                                      |
 
-The toolbar also has a summing-junction tool and a filled connected-terminal dot. New parts receive designators when circuit annotation is enabled; manually entered labels remain independent of automatic numbering. Saved older drawings can contain symbols that are no longer in the current picker.
+Passives, diodes, voltage and current sources, batteries, meters, SPST switches, and impedances have fixed pins. Each inline pin extends one standard grid step (2.5 mm) from the body. Use **Wire** to extend a connection. If a pin falls between grid lines, point directly at its tip to snap the wire to it. Parts saved with adjustable leads in older drawings keep their original endpoints.
 
 Transistor symbols are grouped so they move and select together. Ungroup a transistor when you need to edit its individual wires.
 
@@ -138,7 +138,13 @@ The property editor can show properties for the drawing or the selection, includ
 
 ## Labels, values, and math
 
-Automatic circuit annotation can number eligible components by row or by column. **None** hides automatic references but remembers label positions. A component’s **Auto number** setting can override the drawing-wide choice. When changing numbering, choose whether to keep individual choices or apply the drawing setting broadly. Automatic labels and values belong to their component, can be dragged, and snap at twice the drawing grid density.
+Click empty space to open **General settings**. Once the drawing has a part that can be numbered, **Circuit annotation** appears. Choose the right-pointing arrows to number by row or the down-pointing arrows to number by column. **None** hides automatic references and remembers their positions.
+
+- **Continuously adjust** is on by default. Adding, moving, or removing parts updates the numbering in the chosen order.
+- Turn it off to keep numbers fixed while editing. Choose an order to number the parts once. Click **Run annotation** whenever you want to update them again. The drawing remembers this setting.
+- If you have existing labels or positions, choose **Keep** to preserve custom labels and placement or **Reset** to regenerate labels and restore default positions. Both choices keep component values.
+
+A component’s **Auto number** switch overrides the drawing setting. When you run annotation, you can keep those individual choices or override them for all parts. Drag a label or value to reposition it. Both move with the part and snap at twice the drawing grid density.
 
 Common electrical prefixes and units are formatted in values: for example, a resistor value of `10k` or capacitor value of `4.7uF`. Manual labels can be edited even when automatic numbering is off. The usual prefixes are R, L, C, Z, V, and I for quantities; Q, U, D, S, and B are upright part references. Digital parts use U. RF references include A, TL, and ST.
 
@@ -148,9 +154,7 @@ Drawing shapes support text alignment, wrapping, font choice, and 4–72 pt font
 
 ## Connections and junctions
 
-Use **Wire** for electrical connections and **Line** for drawing. Click each corner of a wire, then click the last point again or press <kbd>Enter</kbd> to finish. Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> to constrain each segment to a horizontal or vertical line. Terminals highlight as they snap into place.
-
-When you connect a resistor straight into a MOSFET gate, the editor includes the gate pin in the length it uses to center the resistor. The same rule applies at either end of a two-terminal component. If the wire turns before it reaches the pin, the pin has no effect on the center.
+Electrical wires and straight lines are separate tools: a wire represents an electrical path, while a straight line is ordinary artwork. Clicking the same endpoint twice or pressing <kbd>Enter</kbd> finishes a path. Use <kbd>Ctrl</kbd>/<kbd>⌘</kbd> during wire drawing for straight routed segments. Terminals are shown while placing a symbol; snapped terminals highlight so you can see which connection points will meet the grid.
 
 Use **Auto junction dots** when you want visible dots at explicit wire branches. It scans existing branches when enabled and records the scan as one undoable change. It does not turn every crossing into a connection, and it does not add dots to transistor internals or placement previews. Generated dots are cleaned up when the branch is removed. The preference is local to this browser, not embedded as a global application setting in every drawing.
 

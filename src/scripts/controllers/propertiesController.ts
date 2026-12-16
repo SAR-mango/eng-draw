@@ -113,7 +113,10 @@ export class PropertyController {
 	public syncCircuitAnnotation() {
 		const section = document.getElementById("annotationSettings")
 		if (!section) return
-		const { annotationMode, circuitComponents } = MainController.instance
+		const { annotationMode, continuousAnnotation, circuitComponents } = MainController.instance
+		const continuous = document.getElementById("continuousAnnotation") as HTMLInputElement
+		continuous.checked = continuousAnnotation
+		document.getElementById("runAnnotation").hidden = continuousAnnotation || !annotationMode
 		const show = !!annotationMode || drawingHasAnnotationTargets(circuitComponents)
 		const active =
 			annotationMode === "rows" ? "annotateRows"

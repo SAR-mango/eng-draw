@@ -31,6 +31,7 @@ async function main() {
 	const isBaseline = process.argv.includes("--symbols-before")
 	const output = path.resolve(
 		symbolReview ? `.cache/symbol-review/${isBaseline ? "before" : "after"}`
+		: process.argv.includes("--pins") ? ".cache/pin-review"
 		: process.argv.includes("--tabs") ? ".cache/tab-review"
 		: process.argv.includes("--strokes") ? ".cache/stroke-review"
 		: process.argv.includes("--paste") ? ".cache/paste-review"
@@ -208,6 +209,8 @@ async function main() {
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
+		if (process.argv.includes("--pins"))
+			return await require("./pins-test.cjs")({ page, pick, save, load, errors, output })
 		if (process.argv.includes("--tabs")) return await require("./tabs-test.cjs")({ page, context, errors })
 		if (process.argv.includes("--paste"))
 			return await require("./paste-test.cjs")({ page, save, load, errors, output, pick })
@@ -226,8 +229,7 @@ async function main() {
 			}
 			for (const y of [330, 450]) {
 				await pick("Resistor")
-				await page.mouse.click(300, y)
-				await page.mouse.click(460, y)
+				await page.mouse.click(380, y)
 				await press("Escape")
 			}
 			await drag(220, 260, 520, 530)
@@ -348,68 +350,6 @@ async function main() {
 					point.x += 6 * step - gate.x
 					point.y += 6 * step - gate.y
 				}
-			// The gate terminal is at (6, 6), one step before the gate bar. Place the
-			// transistor last so this also checks recentering an existing resistor.
-			const resistor = (...args) => part("american resistor", ...args)
-			await fixture([
-				{ ...resistor(0, 6, 6, 6), annotation: { value: { text: "1k", dx: 0, dy: 2 * step } } },
-				resistor(9, 4, 9, -2),
-				resistor(14, 0, 14, 6),
-				resistor(20, 0, 20, 6),
-				resistor(24, 6, 30, 6),
-				resistor(36, 0, 36, 6),
-				resistor(46, 6, 40, 6),
-				resistor(50, 0, 50, 2),
-				node("sground", 14, 6),
-				node("sground", 20, 8),
-				wire([20, 6], [20, 8]),
-				node("sground", 30, 6),
-				node("sground", 36, 8),
-				wire([36, 6], [38, 6], [38, 8], [36, 8]),
-				node("sground", 40, 6, { rotation: -90 }),
-				node("sground", 46, 6, { rotation: 90, scale: { x: 2, y: 2 } }),
-				node("sground", 50, 2),
-				transistor,
-			])
-			const checkCenters = async () => {
-				const centers = await page
-					.locator('#canvas use[*|href="#path_american-resistor-v2"]')
-					.evaluateAll((nodes) =>
-						nodes.map((node) => {
-							const m = node.transform.baseVal.consolidate().matrix
-							return [m.e, m.f]
-						})
-					)
-				const expected = [
-					[3.5, 6],
-					[9, 1.5],
-					[14, 3.25],
-					[20, 4.25],
-					[27, 6],
-					[36, 3],
-					[43.25, 6],
-					[50, 1],
-				]
-				assert.equal(centers.length, expected.length)
-				for (const [i, [x, y]] of expected.entries())
-					assert.ok(
-						Math.hypot(centers[i][0] / step - x, centers[i][1] / step - y) < 0.001,
-						JSON.stringify(centers)
-					)
-				const valueX = await page.evaluate(
-					() => window.mainController.circuitComponents.find((c) => c.annotationRole === "value").position.x
-				)
-				assert.ok(Math.abs(valueX - centers[0][0]) < 0.003)
-			}
-			await checkCenters()
-			const centered = await save()
-			assert.deepEqual(
-				centered.data.drawing.components[0].points,
-				[pt(0, 6), pt(6, 6)].map(({ x, y }) => ({ x: +x.toFixed(3), y: +y.toFixed(3) }))
-			)
-			await load(centered.destination)
-			await checkCenters()
-			assert.deepEqual((await save()).data, centered.data)
 			await fixture([
 				part("battery", 1, 0, 1, 8),
 				node("tlground", 1, 8),
@@ -568,8 +508,8 @@ async function main() {
 			)
 			await clear()
 			await pick("Capacitor")
-			await page.mouse.click(800, 460)
-			await page.mouse.click(800, 670)
+			await press("r")
+			await page.mouse.click(800, 565)
 			await press("Escape")
 			const field = (role) => page.locator('#properties textarea[placeholder="' + role + '"]')
 			const center = async (role) => {
@@ -736,8 +676,7 @@ async function main() {
 				return field
 			}
 			await pick("Resistor")
-			await page.mouse.click(240, 510)
-			await page.mouse.click(460, 510)
+			await page.mouse.click(350, 510)
 			await press("Escape")
 			const resistorLabel = await focusField(350, 510, "label")
 			await resistorLabel.fill("$R_{in}$")
@@ -854,8 +793,7 @@ async function main() {
 				await press(key)
 			}
 			await pick("Resistor")
-			await page.mouse.click(350, 380)
-			await page.mouse.click(480, 380)
+			await page.mouse.click(415, 380)
 			await press("Escape")
 			if (!(await page.locator("#properties").isVisible())) await page.locator("#propertyEditorButton").click()
 			await page.mouse.click(415, 380)
@@ -1041,8 +979,7 @@ async function main() {
 			assert.equal(await placedFlipFlop.count(), 1)
 			for (const y of [580, 685]) {
 				await pick("Resistor")
-				await page.mouse.click(350, y)
-				await page.mouse.click(480, y)
+				await page.mouse.click(415, y)
 				await page.keyboard.press("Escape")
 			}
 			const labels = await save()
@@ -1397,6 +1334,7 @@ async function main() {
 				"Ammeter",
 				"Voltmeter",
 				"Potentiometer",
+				"Impedance",
 			]
 			for (const [index, title] of samples.entries()) {
 				const x = 190 + (index % 3) * 320
@@ -1404,14 +1342,7 @@ async function main() {
 				await page.mouse.click(100, 1900)
 				await pick(title)
 				await settled()
-				if (threeTerminal.has(title)) {
-					await page.mouse.click(x, y)
-				} else {
-					// An even grid span puts all three potentiometer terminals on grid points.
-					const half = title === "Potentiometer" ? 3 * 20 : 65
-					await page.mouse.click(x - half, y)
-					await page.mouse.click(x + half, y)
-				}
+				await page.mouse.click(x, y)
 				await page.keyboard.press("Escape")
 				await page.locator("#modeStraightLine").click()
 				// Keep the comparison wire clear of the lower terminal during the drag below.
@@ -1447,6 +1378,20 @@ async function main() {
 			if (!isBaseline) {
 				for (const group of original.data.drawing.components.filter((c) => c.type === "group")) {
 					assert.deepEqual(new Set(group.components.map((w) => w.stroke.width)), new Set(["0.4pt", "0.8pt"]))
+				}
+				const lengths = await page.evaluate(() =>
+					window.mainController.circuitComponents
+						.filter((c) => c.fixedPins)
+						.map((c) => ({
+							id: c.referenceSymbol.tikzName,
+							lengths: c.junctionLeads().map(([a, b]) => Math.hypot(a.x - b.x, a.y - b.y)),
+						}))
+				)
+				assert.equal(lengths.length, samples.filter((title) => !threeTerminal.has(title)).length)
+				for (const { id, lengths: pins } of lengths) {
+					// SPST leads end at the rim of the contact, 0.175 steps before its center.
+					const expected = (96 / 2.54 / 4) * (id === "normal open switch" ? 0.825 : 1)
+					for (const length of pins) assert.ok(Math.abs(length - expected) < 0.001, id + " lead " + length)
 				}
 				const leads = await page
 					.locator("#canvas use, #canvas [data-symbol-id]")
@@ -1507,11 +1452,14 @@ async function main() {
 				await page.mouse.move(start.x, start.y)
 				await page.mouse.down()
 				await page.mouse.move(start.x + 24, start.y + 14, { steps: 5 })
-				assert.equal(
-					await page.locator("#canvas [data-snap-indicator]").count(),
-					threeTerminal.has(name) || name === "Potentiometer" ? 3 : 2,
-					name
-				)
+				// Only terminals aligned with a grid intersection light up. Some bodies span a fractional step.
+				let expectedSnaps = threeTerminal.has(name) || name === "Potentiometer" ? 3 : 2
+				if (component.fixedPins) {
+					const [a, b] = component.points
+					const steps = Math.hypot(a.x - b.x, a.y - b.y) / (96 / 2.54 / 4)
+					if (Math.abs(steps - Math.round(steps)) > 0.001) expectedSnaps = 1
+				}
+				assert.equal(await page.locator("#canvas [data-snap-indicator]").count(), expectedSnaps, name)
 				assert.equal(await page.locator('#canvas rect[stroke="var(--bs-blue)"]').count(), 0, name)
 				if (index === 0 || name === "Resistor")
 					await page.screenshot({ path: path.join(output, `moving-${name.toLowerCase()}.png`) })
@@ -1865,8 +1813,7 @@ async function main() {
 		await settled()
 
 		await pick("Resistor")
-		await page.mouse.click(185, 240)
-		await page.mouse.click(295, 240)
+		await page.mouse.click(240, 240)
 		await page.keyboard.press("Escape")
 		assert.equal((await save()).data.drawing.components[0].id, "american resistor")
 		await page.keyboard.press("l")
@@ -2045,8 +1992,7 @@ async function main() {
 		assert.equal(await properties.getByText("State", { exact: true }).count(), 0)
 		assert.equal(await properties.getByText("Arrow", { exact: true }).count(), 0)
 		await pick("SPST")
-		await page.mouse.click(480, 580)
-		await page.mouse.click(600, 580)
+		await page.mouse.click(540, 580)
 		await page.keyboard.press("Escape")
 		await page.mouse.click(540, 572)
 		assert.ok(await properties.getByText("State", { exact: true }).isVisible())
@@ -2153,8 +2099,7 @@ async function main() {
 		await worldClick(14, -12)
 		await page.keyboard.press("Escape")
 		await pick("SPST")
-		await worldClick(20, -12)
-		await worldClick(28, -12)
+		await worldClick(24, -12)
 		await page.keyboard.press("Escape")
 		await pick("SPDT")
 		await worldClick(36, -12)

@@ -1,5 +1,4 @@
 import { pruneWireJunctions } from "../components/wireJunctions"
-import { refreshPinCentering } from "../components/pinCentering"
 import {
 	MainController,
 	ComponentPlacer,
@@ -44,7 +43,6 @@ export class Undo {
 	public static addState(renumber = false) {
 		const preview = ComponentPlacer.instance.component
 		if (SelectionController.instance.isInMoveMode() || (preview && !preview.isPlaced)) return
-		refreshPinCentering()
 		pruneWireJunctions()
 		// Numbers update only after a whole part is added, removed, or moved. Positions stay as they were.
 		if (renumber) refreshAnnotations()
@@ -76,6 +74,7 @@ export class Undo {
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
 			components: structuredClone(components),
 			annotationMode: MainController.instance.annotationMode,
+			continuousAnnotation: MainController.instance.continuousAnnotation ? undefined : false,
 		}
 	}
 
@@ -97,6 +96,7 @@ export class Undo {
 		while (main.circuitComponents.length) main.removeComponent(main.circuitComponents[0])
 
 		main.annotationMode = target.annotationMode
+		main.continuousAnnotation = target.continuousAnnotation !== false
 		main.designName.updateValue(target.designName, true)
 		EnvironmentVariableController.instance.fromJson(target.tikzSettings)
 		const selected = []
@@ -104,7 +104,6 @@ export class Undo {
 			const component = SaveController.fromJson(record)
 			if (record.selected && component) selected.push(component)
 		}
-		refreshPinCentering()
 		SelectionController.instance.selectComponents(selected, SelectionMode.RESET)
 		Undo.notifyChange()
 	}

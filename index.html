@@ -315,6 +315,10 @@
 												<span class="visually-hidden">Top to bottom, then right</span>
 											</button>
 										</div>
+										<label class="property-switch-row form-switch">Continuously adjust<input class="form-check-input" id="continuousAnnotation" role="switch" type="checkbox" checked=""></label>
+										<button type="button" class="btn btn-sm btn-outline-secondary" id="runAnnotation" hidden="">
+											Run annotation
+										</button>
 									</div>
 									<label class="property-switch-row form-switch">Auto junction dots<input class="form-check-input" id="autoJunctions" role="switch" type="checkbox"></label>
 								</div>
@@ -579,17 +583,23 @@
 								</tr>
 								<tr>
 									<td>Add a component</td>
-									<td>Click the transistor icon in the toolbar, then choose a category and symbol</td>
+									<td>
+										Choose a symbol from the transistor menu. Press R to rotate it, then click once
+										to place it. Connect the pins with Wire. For a transmission line, click both
+										ends.
+									</td>
 								</tr>
 								<tr>
 									<td>Annotate components</td>
 									<td>
 										In General settings, choose the right arrows to number by row or the down arrows
-										to number by column. None hides references and remembers their positions. Use
-										Auto number on a component to override the drawing setting. You can keep those
-										choices or apply the drawing setting to all components. Drag labels and values
-										to position them. Values such as 10k and 4.7uF are formatted automatically;
-										manual labels can be edited whether or not automatic numbering is enabled.
+										to number by column. Clear Continuously adjust to keep numbers fixed as you
+										edit. Click Run annotation to renumber and choose whether to keep or reset
+										existing labels and positions. None hides references and remembers their
+										positions. Use Auto number on a component to override the drawing setting. You
+										can keep those choices or apply the drawing setting to all components. Drag
+										labels and values to position them. Values such as 10k and 4.7uF are formatted
+										automatically. You can edit manual labels even when numbering is off.
 									</td>
 								</tr>
 								<tr>
@@ -776,7 +786,7 @@
 				</div>
 			</div>
 		</div>
-		<script type="module" src="pages.53b97449.js"></script>
+		<script type="module" src="pages.e3056b77.js"></script>
 	
 
 </body></html>

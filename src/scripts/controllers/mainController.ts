@@ -137,6 +137,7 @@ export class MainController {
 
 	circuitComponents: CircuitComponent[] = []
 	annotationMode?: AnnotationMode
+	continuousAnnotation = true
 	// instances: ComponentInstance[] = [];
 	// lines: Line[] = [];
 
@@ -212,6 +213,13 @@ export class MainController {
 			passive: true,
 		})
 
+		document.getElementById("continuousAnnotation").addEventListener("change", (event) => {
+			const checked = (event.target as HTMLInputElement).checked
+			this.cancelPreview()
+			this.continuousAnnotation = checked
+			Undo.addState(checked)
+		})
+		document.getElementById("runAnnotation").addEventListener("click", () => setAnnotationMode(this.annotationMode))
 		document.getElementById("annotateRows")?.addEventListener("click", () => setAnnotationMode("rows"))
 		document.getElementById("annotateColumns")?.addEventListener("click", () => setAnnotationMode("columns"))
 		document.getElementById("annotateOff")?.addEventListener("click", () => setAnnotationMode())
