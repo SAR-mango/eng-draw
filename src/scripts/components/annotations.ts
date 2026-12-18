@@ -751,15 +751,14 @@ class AnnotationPair {
 		if (this.boxes.label || this.boxes.value) this.placeSymbolFields(layoutBody(this.host))
 	}
 
-	follow() {
+	follow(bodyChanged = false) {
 		const delta = this.host.position.sub(this.previous)
 		this.previous = this.host.position.clone()
 		if (!this.boxes.label && !this.boxes.value) return
 		for (const box of Object.values(this.boxes)) box.followTo(box.position.add(delta))
 		const vertical = isVertical(this.host)
 		if (
-			this.vertical !== undefined &&
-			this.vertical !== vertical &&
+			(bodyChanged || (this.vertical !== undefined && this.vertical !== vertical)) &&
 			Object.values(this.boxes).every((box) => box.automatic)
 		) {
 			this.vertical = vertical

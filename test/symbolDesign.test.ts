@@ -161,12 +161,24 @@ test("Only the potentiometer has a wiper terminal on new passive symbols", () =>
 		assert.equal(symbolDesign(name)!.pins.length, 2)
 		assert.equal(symbolDesign(name, false, 2)!.pins.length, 3)
 		assert.ok(
-			paths(name)
+			paths(name, 3)
 				.slice(-2)
 				.flat()
 				.every((n) => Math.abs(n) < 1)
 		)
 	}
+})
+
+test("the variable inductor arrow follows the coil and clears the last arch", () => {
+	const name = "variable american inductor"
+	const [, [x, y, endX, endY], [tipX, tipY, ax, ay, bx, by]] = paths(name)
+	assert.ok(tipX > 1 && tipX < 1.25 && x < 0)
+	const slope = (tipY - y) / (tipX - x)
+	assert.ok(slope < -0.5 && slope > -0.7)
+	near(endY - y, slope * (endX - x))
+	near((ay + by) / 2 - y, slope * ((ax + bx) / 2 - x))
+	assert.ok(Math.max(ay, by) < -0.3)
+	assert.deepEqual(paths(name, 3).slice(-2), paths("variable american resistor", 3).slice(-2))
 })
 
 test("The US potentiometer has a centered filled wiper clear of the three zigzags", () => {

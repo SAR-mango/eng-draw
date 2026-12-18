@@ -67,6 +67,12 @@ function passive(name: string, version: number) {
 		if (version >= 3) return bipole(svg + path("M0 -2V-.5", thin) + path("M-.35 -.5H.35"), 1, [["wiper", 0, -2]])
 		return bipole(svg + path("M0 -2V-.30", thin) + path("M-.3 -.84L0 -.30 .3 -.84", body), 1, [["wiper", 0, -2]])
 	}
+	if (variable && kind === "american inductor" && version >= 4) {
+		// Run along the coil with the head just beyond the last arch.
+		const shaft = path("M-.9 .54L.9 -.54", thin)
+		const head = path("M1.15 -.69L.895 -.339 .72 -.63Z", 'stroke="none" fill="currentColor"')
+		return bipole(svg + shaft + head, 1)
+	}
 	if (variable && version >= 3) {
 		// The adjustment arrow clears the peaks of the zigzag and the coil.
 		svg +=
@@ -205,7 +211,7 @@ export function barrelRim(length: number) {
 }
 
 export function latestDesignVersion(name: string) {
-	if (name === "american potentiometer" || name === "tlinestub") return 4
+	if (name === "american potentiometer" || name === "variable american inductor" || name === "tlinestub") return 4
 	if (
 		[
 			"op amp",
@@ -216,7 +222,6 @@ export function latestDesignVersion(name: string) {
 			"latch SR",
 			"latch JK",
 			"variable american resistor",
-			"variable american inductor",
 			"variable capacitor",
 		].includes(name) ||
 		isMultiInputIeeeGate(name) ||

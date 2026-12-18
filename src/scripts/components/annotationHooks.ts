@@ -4,7 +4,7 @@ export type AnnotationRole = "label" | "value"
 
 export type AnnotationApi = {
 	strip(): void
-	follow(): void
+	follow(bodyChanged?: boolean): void
 	resizeGate(): void
 	write(save: object): void
 	read(save: object): void

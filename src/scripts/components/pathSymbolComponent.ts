@@ -1,4 +1,4 @@
-import { barrelRim } from "../utils/symbolDesign"
+import { barrelRim, latestDesignVersion } from "../utils/symbolDesign"
 import { fixedPinHalfSpan, gridStep } from "../utils/rfGeometry"
 import * as SVG from "@svgdotjs/svg.js"
 import { reverseInitialArtwork } from "../utils/placementOrientation"
@@ -270,7 +270,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.mirror = new BooleanProperty("Mirror", false, undefined, undefined, "manipulation:mirror")
 		this.mirror.addChangeListener((ev) => {
 			this.scaleState.y *= -1
-			this.update()
+			this.update(this.hasCoilArrow)
 		})
 		this.invert = new BooleanProperty("Invert", false, undefined, undefined, "manipulation:invert")
 
@@ -396,13 +396,21 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		]
 	}
 
+	private get hasCoilArrow() {
+		return this.referenceSymbol.tikzName === "variable american inductor" && this.referenceSymbol.version >= 4
+	}
+
 	private applyFamilySymbol(tikzName: string) {
 		if (this.referenceSymbol.tikzName === tikzName) return
 		// When the user changes a passive to variable, use the latest arrow. Unversioned
 		// artwork retains its native scale and pins.
 		const variable = tikzName.startsWith("variable ") && this.referenceSymbol.version > 1
-		const next = MainController.instance.drawingSymbol(tikzName, variable ? 3 : this.referenceSymbol.version)
+		const next = MainController.instance.drawingSymbol(
+			tikzName,
+			variable ? latestDesignVersion(tikzName) : this.referenceSymbol.version
+		)
 		if (!next) return
+		const hadCoilArrow = this.hasCoilArrow
 		this.referenceSymbol = next
 		this.displayName = pickerDisplayName(next)
 		const previous = this.componentVisualization
@@ -413,7 +421,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.dragEndLine.front()
 		this.syncSymbolGeometry()
 		this.fitFixedPins()
-		this.update()
+		this.update(hadCoilArrow || this.hasCoilArrow)
 		this.updateTheme()
 	}
 
@@ -674,7 +682,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.referencePoints = [center.sub(offset), center.add(offset)]
 	}
 
-	public update(): void {
+	public update(bodyChanged = false): void {
 		this.position = this.referencePoints[0].add(this.referencePoints[1]).div(2)
 
 		const angle = Math.atan2(
@@ -703,14 +711,19 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		if (this.fixedDirectionMark) {
 			// Counteract body rotation/reflection so arrows keep their direction and meter letters stay upright.
 			const linear = new SVG.Matrix({ a: m.a, b: m.b, c: m.c, d: m.d, e: 0, f: 0 })
-			this.fixedDirectionMark.transform(
-				linear.inverse().multiply(
-					new SVG.Matrix({
-						scaleX: Math.abs(this.scaleState.x),
-						scaleY: Math.abs(this.scaleState.y),
-					})
-				)
+			let mark = linear.inverse().multiply(
+				new SVG.Matrix({
+					scaleX: Math.abs(this.scaleState.x),
+					scaleY: Math.abs(this.scaleState.y),
+				})
 			)
+			if (this.hasCoilArrow) {
+				// Reflect across the rising diagonal for a vertical coil, keeping the tip up and right.
+				if (Math.abs(m.b) > Math.abs(m.a)) mark = mark.multiply(new SVG.Matrix(0, -1, -1, 0, 0, 0))
+				// The arches lie entirely on one side of the lead axis.
+				mark = mark.translate(0, -gridStep / 4)
+			}
+			this.fixedDirectionMark.transform(mark)
 		}
 
 		let startLineEndPoint = this.relSymbolStart.add(this.componentVariant.mid).transform(m)
@@ -782,7 +795,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 		this.recalculateSelectionVisuals()
 		this.recalculateSnappingPoints()
-		this.annotations?.follow()
+		this.annotations?.follow(bodyChanged)
 		this.updateTheme()
 	}
 
