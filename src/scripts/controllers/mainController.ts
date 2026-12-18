@@ -40,7 +40,8 @@ import {
 	TextProperty,
 	PropertyEditorController,
 	type AnnotationMode,
-	setAnnotationMode,
+	runAnnotation,
+	hideNumbers,
 } from "../internal"
 import { arrowGeometry } from "../utils/arrowGeometry"
 import { symbolTemplate } from "../utils/symbolTemplates"
@@ -137,7 +138,6 @@ export class MainController {
 
 	circuitComponents: CircuitComponent[] = []
 	annotationMode?: AnnotationMode
-	continuousAnnotation = true
 	// instances: ComponentInstance[] = [];
 	// lines: Line[] = [];
 
@@ -213,16 +213,8 @@ export class MainController {
 			passive: true,
 		})
 
-		document.getElementById("continuousAnnotation").addEventListener("change", (event) => {
-			const checked = (event.target as HTMLInputElement).checked
-			this.cancelPreview()
-			this.continuousAnnotation = checked
-			Undo.addState(checked)
-		})
-		document.getElementById("runAnnotation").addEventListener("click", () => setAnnotationMode(this.annotationMode))
-		document.getElementById("annotateRows")?.addEventListener("click", () => setAnnotationMode("rows"))
-		document.getElementById("annotateColumns")?.addEventListener("click", () => setAnnotationMode("columns"))
-		document.getElementById("annotateOff")?.addEventListener("click", () => setAnnotationMode())
+		document.getElementById("runAnnotation").addEventListener("click", runAnnotation)
+		document.getElementById("annotateOff").addEventListener("click", hideNumbers)
 
 		canvasPromise.then(() => {
 			EraseController.instance
@@ -713,7 +705,7 @@ export class MainController {
 			} else {
 				if (SelectionController.instance.hasSelection()) {
 					SelectionController.instance.flipSelection(true)
-					Undo.addState(true)
+					Undo.addState()
 				}
 			}
 			return false
@@ -724,7 +716,7 @@ export class MainController {
 			} else {
 				if (SelectionController.instance.hasSelection()) {
 					SelectionController.instance.flipSelection(false)
-					Undo.addState(true)
+					Undo.addState()
 				}
 			}
 			return false
@@ -843,7 +835,7 @@ export class MainController {
 			if (this.mode === Modes.COMPONENT) ComponentPlacer.instance.placeRotate(angle)
 			else if (this.mode === Modes.DRAG_PAN && SelectionController.instance.ensureSelection()) {
 				SelectionController.instance.rotateSelection(angle)
-				Undo.addState(true)
+				Undo.addState()
 			}
 			return false
 		})
@@ -874,7 +866,7 @@ export class MainController {
 				if (ev.key === "Delete") this.switchMode(Modes.ERASE)
 			} else {
 				SelectionController.instance.removeSelection()
-				Undo.addState(true)
+				Undo.addState()
 			}
 			return false
 		})

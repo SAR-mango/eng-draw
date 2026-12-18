@@ -66,7 +66,6 @@ test("text, labels, headers, and symbol options are left out", () => {
 		"wire:label_color",
 		"options:poles_start",
 		"label:gap",
-		"annotation:enabled",
 		"options:optionfilled",
 		"annotation:label",
 		"annotation:value",

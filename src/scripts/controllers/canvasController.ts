@@ -136,7 +136,7 @@ export class CanvasController {
 
 				if (SelectionController.instance.hasSelection()) {
 					SelectionController.instance.moveSelectionRel(direction.mul(1 / this.zoomCurrent))
-					Undo.addState(true)
+					Undo.addState()
 				} else {
 					//move canvas
 					let currentViewBox = this.canvas.viewbox()

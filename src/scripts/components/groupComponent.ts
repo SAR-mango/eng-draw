@@ -91,13 +91,13 @@ export class GroupComponent extends CircuitComponent {
 		const members = circuitComponents.filter((component) => !component.annotationHost)
 		if (members.length < 2) return
 		new GroupComponent(members)
-		Undo.addState(true)
+		Undo.addState()
 	}
 
 	public ungroup() {
 		const released = this.release()
 		SelectionController.instance.selectComponents(released, SelectionMode.RESET)
-		Undo.addState(true)
+		Undo.addState()
 	}
 
 	/**
@@ -110,7 +110,7 @@ export class GroupComponent extends CircuitComponent {
 		)
 		const released = groups.flatMap((group) => group.release())
 		SelectionController.instance.selectComponents([...released, ...others], SelectionMode.RESET)
-		Undo.addState(true)
+		Undo.addState()
 	}
 
 	/** Put the grouped components back in the drawing in place of this group, and remove the group. */

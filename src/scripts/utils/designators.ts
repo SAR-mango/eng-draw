@@ -5,6 +5,15 @@ export function referenceText(prefix: string, index: number) {
 	return quantityPrefixes.has(prefix) ? "$" + prefix + "_{" + index + "}$" : prefix + index
 }
 
+/** Match a part's own reference in plain text or as a math subscript. */
+export function referenceNumber(prefix: string, text: string): number | undefined {
+	const plain = text.trim().replace(/^\$(.+)\$$/, "$1")
+	const match = /^([A-Z]+)(?:_?([0-9]+)|_\{([0-9]+)\})$/.exec(plain)
+	if (!match || match[1] !== prefix) return undefined
+	const number = Number(match[2] ?? match[3])
+	return Number.isSafeInteger(number) ? number : undefined
+}
+
 export function annotationPrefix(tikzName: string): string | null {
 	const name = tikzName.toLowerCase()
 	if (name === "current arrow") return null

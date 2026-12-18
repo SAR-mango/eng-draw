@@ -793,7 +793,9 @@ async function main() {
 			}
 			const sources = () =>
 				page.evaluate(() =>
-					window.mainController.circuitComponents.filter((c) => !c.annotationHost).map((c) => c.toJson())
+					window.mainController.circuitComponents
+						.filter((c) => !c.annotationHost)
+						.map((c) => JSON.parse(JSON.stringify(c.toJson())))
 				)
 			await pick("Voltage source")
 			await page.mouse.click(420, 380)
@@ -818,6 +820,10 @@ async function main() {
 			assert.deepEqual(await sources(), movedSource)
 			await page.click("#undoButton")
 			assert.deepEqual(await sources(), labeled, "toolbar undo also keeps the custom label")
+			await hover(420, 380, "c")
+			await page.mouse.click(690, 420)
+			await press("Escape")
+			assert.deepEqual((await sources())[1].annotation, labeled[0].annotation, "copy keeps custom text")
 			await press("Control+a")
 			await press("Delete")
 			await pick("Resistor")
@@ -828,8 +834,8 @@ async function main() {
 			await page.mouse.click(415, 380)
 			await field("value").pressSequentially("4.7uF")
 			await clear()
-			await page.locator("#annotateRows").click()
-			await page.locator("#annotationDialog button[value=apply]").click()
+			await page.click("#runAnnotation")
+			await page.click("#annotationDialog button[value=apply]")
 			const initial = await drawing()
 			assert.equal(initial.components[0].annotation.value.text, "$4.7\\mathrm{\\mu{}F}$")
 			assert.equal(await boxes.count(), 2)
@@ -844,11 +850,12 @@ async function main() {
 			await press("Escape")
 			const copy = await drawing()
 			assert.equal(copy.components.length, 2)
+			assert.equal(await boxes.count(), 3)
+			assert.equal(copy.components[1].annotation.hidden, true)
+			await clear()
+			await page.click("#runAnnotation")
+			await page.click("#annotationDialog button[value=apply]")
 			assert.equal(await boxes.count(), 4)
-			assert.deepEqual(
-				copy.components.map((c) => c.annotation.label.text),
-				["$R_{2}$", "$R_{1}$"]
-			)
 			await hover(700, 250, "m")
 			await page.mouse.move(700, 630)
 			await page.mouse.click(700, 630)
@@ -882,6 +889,9 @@ async function main() {
 			await press("c")
 			await page.mouse.click(670, 480)
 			await press("Escape")
+			await clear()
+			await page.click("#runAnnotation")
+			await page.click("#annotationDialog button[value=apply]")
 			const pasted = await drawing()
 			assert.equal(pasted.components.length, 2)
 			assert.deepEqual(pasted.components[1].annotation.label, { ...manual.annotation.label, text: "$R_{2}$" })
@@ -919,6 +929,10 @@ async function main() {
 			await page.mouse.click(720, 540)
 			await page.mouse.click(720, 715)
 			await press("Escape")
+			await clear()
+			assert.equal(await boxes.count(), 5, "new transistors have values only until annotation runs")
+			await page.click("#runAnnotation")
+			await page.click("#annotationDialog button[value=apply]")
 			const transistors = await save()
 			const groups = transistors.data.drawing.components.slice(2)
 			assert.deepEqual(
@@ -1016,7 +1030,8 @@ async function main() {
 			assert.equal(saved[1].annotation, undefined)
 			assert.ok(saved[1].rotation)
 			await page.mouse.click(80, 900)
-			await page.locator("#annotateRows").click()
+			await page.click("#runAnnotation")
+			await page.click("#annotationDialog button[value=apply]")
 			const numbered = await save()
 			const references = numbered.data.drawing.components
 				.filter((component) => component.id === "american resistor")

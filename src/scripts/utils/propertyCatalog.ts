@@ -87,7 +87,6 @@ const catalog: { ids: string[]; definition: PropertyDefinition }[] = [
 	},
 	{ ids: ["options:poles_end"], definition: { key: "options:poles_end", name: "Endpoint marker, end", ...pole } },
 	{ ids: ["manipulation:scale"], definition: { key: "manipulation:scale", name: "Symbol scale" } },
-	{ ids: ["annotation:enabled"], definition: { key: "annotation:enabled", name: "Auto number" } },
 	{ ids: ["options:junction-corners"], definition: { key: "options:junction-corners", name: "Junction signs" } },
 	{ ids: ["options:gate-inputs"], definition: { key: "options:gate-inputs", name: "Gate inputs" } },
 	{ ids: ["options:power-pins"], definition: { key: "options:power-pins", name: "Power pins" } },

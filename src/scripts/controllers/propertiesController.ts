@@ -9,7 +9,7 @@ import {
 	GroupComponent,
 	MainController,
 	nearestGridSubdivision,
-	drawingHasAnnotationTargets,
+	annotationControls,
 	PropertyEditorController,
 	SectionHeaderProperty,
 	SelectionController,
@@ -93,7 +93,7 @@ export class PropertyController {
 			if (autoJunctions.checked) {
 				MainController.instance.cancelPreview()
 				addWireJunctions()
-				Undo.addState(true)
+				Undo.addState()
 			}
 		})
 		this.propertiesTitle = document.getElementById("propertiesTitle") as HTMLElement
@@ -113,21 +113,9 @@ export class PropertyController {
 	public syncCircuitAnnotation() {
 		const section = document.getElementById("annotationSettings")
 		if (!section) return
-		const { annotationMode, continuousAnnotation, circuitComponents } = MainController.instance
-		const continuous = document.getElementById("continuousAnnotation") as HTMLInputElement
-		continuous.checked = continuousAnnotation
-		document.getElementById("runAnnotation").hidden = continuousAnnotation || !annotationMode
-		const show = !!annotationMode || drawingHasAnnotationTargets(circuitComponents)
-		const active =
-			annotationMode === "rows" ? "annotateRows"
-			: annotationMode === "columns" ? "annotateColumns"
-			: "annotateOff"
-		for (const id of ["annotateRows", "annotateColumns", "annotateOff"]) {
-			const button = document.getElementById(id)
-			button?.classList.toggle("active", id === active)
-			button?.setAttribute("aria-pressed", String(id === active))
-		}
-		section.classList.toggle("d-none", !show)
+		const { hasParts, hasNumbers } = annotationControls(MainController.instance.circuitComponents)
+		document.getElementById("annotateOff").hidden = !hasNumbers
+		section.classList.toggle("d-none", !hasParts)
 	}
 
 	update() {
@@ -241,11 +229,11 @@ export class PropertyController {
 		const positioning = ButtonGridProperty.transforms(
 			(angle) => {
 				selection.rotateSelection(angle)
-				Undo.addState(true)
+				Undo.addState()
 			},
 			(vertical) => {
 				selection.flipSelection(vertical)
-				Undo.addState(true)
+				Undo.addState()
 			}
 		)
 		rows.push(positioning.buildHTML())

@@ -2,7 +2,6 @@ import { pruneWireJunctions } from "../components/wireJunctions"
 import {
 	MainController,
 	ComponentPlacer,
-	refreshAnnotations,
 	SelectionController,
 	SaveController,
 	SelectionMode,
@@ -40,12 +39,10 @@ export class Undo {
 		return JSON.stringify(state, (key, value) => (key === "selected" ? undefined : value))
 	}
 
-	public static addState(renumber = false) {
+	public static addState() {
 		const preview = ComponentPlacer.instance.component
 		if (SelectionController.instance.isInMoveMode() || (preview && !preview.isPlaced)) return
 		pruneWireJunctions()
-		// Numbers update only after a whole part is added, removed, or moved. Positions stay as they were.
-		if (renumber) refreshAnnotations()
 		const currentState = Undo.captureState()
 		const previous = Undo.getCurrentState()
 		if (previous && Undo.drawingKey(previous) === Undo.drawingKey(currentState)) return
@@ -74,7 +71,6 @@ export class Undo {
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
 			components: structuredClone(components),
 			annotationMode: MainController.instance.annotationMode,
-			continuousAnnotation: MainController.instance.continuousAnnotation ? undefined : false,
 		}
 	}
 
@@ -96,7 +92,6 @@ export class Undo {
 		while (main.circuitComponents.length) main.removeComponent(main.circuitComponents[0])
 
 		main.annotationMode = target.annotationMode
-		main.continuousAnnotation = target.continuousAnnotation !== false
 		main.designName.updateValue(target.designName, true)
 		EnvironmentVariableController.instance.fromJson(target.tikzSettings)
 		const selected = []

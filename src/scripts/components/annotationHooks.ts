@@ -8,12 +8,12 @@ export type AnnotationApi = {
 	resizeGate(): void
 	write(save: object): void
 	read(save: object): void
-	readonly override: boolean | undefined
-	readonly hasLayout: boolean
 	readonly hasValue: boolean
-	readonly manualReference: string | undefined
-	configure(clearOverride: boolean, reset: boolean): void
-	number(reference?: string): void
+	readonly hasNumber: boolean
+	readonly labelText: string | undefined
+	readonly customLabel: boolean
+	suspend(clearNumber?: boolean): void
+	number(reference: string): void
 	detach(role: AnnotationRole): void
 }
 

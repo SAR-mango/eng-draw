@@ -2,6 +2,7 @@ import { Point } from "@svgdotjs/svg.js"
 import {
 	ComponentSaveObject,
 	MainController,
+	preparePastedReferences,
 	SaveController,
 	SelectionController,
 	SelectionMode,
@@ -44,6 +45,7 @@ export class CopyPaste {
 		const previousAnchor = selection.hasSelection() ? selection.selectionAnchor() : undefined
 		const copies = structuredClone(clipboard.components).map(SaveController.fromJson).filter(Boolean)
 		if (!copies.length) return
+		preparePastedReferences(copies)
 
 		selection.selectComponents(copies, SelectionMode.RESET)
 		selection.startMoveMode({
@@ -65,7 +67,7 @@ export class CopyPaste {
 		if (SelectionController.instance.hasSelection()) {
 			CopyPaste.copy()
 			SelectionController.instance.removeSelection()
-			Undo.addState(true)
+			Undo.addState()
 		}
 	}
 }

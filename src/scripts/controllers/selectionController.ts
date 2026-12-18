@@ -547,7 +547,7 @@ export class SelectionController {
 			component.recalculateSnappingPoints()
 		}
 		if (trackState) {
-			Undo.addState(true)
+			Undo.addState()
 		}
 	}
 
@@ -660,7 +660,7 @@ export class SelectionController {
 			element.moveRel(delta)
 			if (element instanceof AnnotationText) element.alignGlyphsTo(horizontal, mode)
 		}
-		Undo.addState(true)
+		Undo.addState()
 	}
 
 	public distributeSelection(mode: DistributionMode, horizontal: boolean) {
@@ -736,7 +736,7 @@ export class SelectionController {
 			}
 		}
 		if (shouldUndo) {
-			Undo.addState(true)
+			Undo.addState()
 		}
 	}
 }

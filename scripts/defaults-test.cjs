@@ -44,7 +44,8 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 		else await place(name, x, y)
 	}
 	await clear()
-	await page.locator("#annotateRows").click()
+	await page.click("#runAnnotation")
+	await page.click("#annotationDialog button[value=apply]")
 	const numbered = await parts()
 	for (const [i, y] of [-2.5, -2.5, -2.5, -2, -5.5, -5.5, -2.5, -2.5].entries())
 		at(numbered[i].annotation.label, 0, y)
@@ -180,8 +181,14 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 	await clear()
 	// Toggle Variable after both fields exist, with the arches facing each direction.
 	for (let i = 0; i < 4; i++) {
-		await place("Inductor", 230 + i * 220, 900)
+		const x = 220 + i * 220
+		await place("Inductor", x, 900)
 		for (let turn = 0; turn < i; turn++) await page.keyboard.press("r")
+		await clear()
+		await page.click("#runAnnotation")
+		await page.click("#annotationDialog button[value=apply]")
+		// Select the exposed lead, clear of the label's hit box.
+		await click(x + (i % 2 ? 37 : 0), 900 + (i % 2 ? 0 : 37))
 		await field("value").fill("10mH")
 		await page.getByRole("switch", { name: "Variable", exact: true }).check()
 		await clear()

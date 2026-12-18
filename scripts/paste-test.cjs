@@ -121,7 +121,8 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 		await press("Escape")
 	}
 	await page.mouse.click(100, 800)
-	await page.locator("#annotateRows").click()
+	await page.click("#runAnnotation")
+	await page.click("#annotationDialog button[value=apply]")
 	await press("Control+a")
 	await page.getByRole("button", { name: "Group", exact: true }).click()
 	const grouped = await drawing()
@@ -138,7 +139,7 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 	await press("Meta+v")
 	await page.mouse.click(750, 475)
 	await press("Escape")
-	assert.equal(await labels.count(), 4)
+	assert.equal(await labels.count(), 2)
 	const pasted = await drawing()
 	assert.equal(pasted.length, 2)
 	await press("Meta+z")
@@ -146,7 +147,7 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 	assert.equal(await labels.count(), 2)
 	await press("Meta+Shift+z")
 	assert.deepEqual(await drawing(), pasted)
-	assert.equal(await labels.count(), 4)
+	assert.equal(await labels.count(), 2)
 	// A file can parse correctly and still contain a component this build cannot construct.
 	// The valid first group should leave no orphan artwork if the next record fails.
 	const loadFile = async (components, designName) => {
@@ -173,7 +174,7 @@ module.exports = async function pasteTest({ page, pick, errors }) {
 	await loadFile([grouped[0], { type: "future-component" }], "Rejected file")
 	await page.locator("#load-message").filter({ hasText: "current drawing is unchanged" }).waitFor()
 	assert.deepEqual(await drawing(), pasted)
-	assert.equal(await labels.count(), 4)
+	assert.equal(await labels.count(), 2)
 	assert.equal(await page.evaluate(() => window.mainController.designName.value), originalName)
 	assert.equal(await page.evaluate(() => window.mainController.annotationMode), "rows")
 	await loadFile(wire, "New drawing")

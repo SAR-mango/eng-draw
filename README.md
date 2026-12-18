@@ -132,8 +132,9 @@ Passives start vertically with the potentiometer wiper on the left. Press R to r
 Sources start vertically with positive voltage at the top or current pointing up.
 Older drawings retain their editable lead lengths. Transmission lines still use two endpoints.
 
-In General settings, choose a row or column order for circuit annotation. Clear **Continuously adjust**
-to keep numbers fixed until you click **Run annotation**.
+In General settings, choose **Run annotation** to number parts by row or column. **Keep existing annotations**
+fills gaps and **Reset existing annotations** renumbers the drawing. Custom labels such as RL stay
+in place unless you select **Replace custom labels with numbers**. New parts wait for the next run.
 
 Source bodies are compact with compensated
 0.4 pt strokes. Property switches have white rows and distinct off/on/mixed states.

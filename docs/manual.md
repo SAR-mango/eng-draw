@@ -65,7 +65,7 @@ Draw a loop with a voltage source, a 1 kΩ resistor, and a ground connection. Pl
 3. **Add ground.** Choose **Sources, wiring, and switches** → **Signal ground** and click the lower source terminal. Press <kbd>Esc</kbd>. A ground’s anchor is at its open connection end.
 4. **Connect the positive side.** Press <kbd>W</kbd> and click the source’s upper pin. Click directly above it at the height of the resistor, then click the resistor’s left pin. Press <kbd>Enter</kbd> to finish the wire.
 5. **Draw the return path.** Start at the resistor’s right pin. Click farther right on the same row, then directly below that point at the height of the ground connection. Click the grounded source pin and press <kbd>Enter</kbd>, then <kbd>Esc</kbd>.
-6. **Show references.** Click empty space and open **General settings**. Under **Circuit annotation**, select the right-pointing arrows to number by row. The resistor becomes R1 and the source becomes V1. Select the resistor and enter <code>1k</code> in **Value**.
+6. **Show references.** Click empty space and open **General settings**. Click **Run annotation**, choose **By row**, then click **Apply**. The resistor becomes R1 and the source becomes V1. Select the resistor and enter <code>1k</code> in **Value**.
 7. **Save an editable copy.** Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd>, choose a filename, and save the `.svg`. Loading that SVG restores the drawing objects and their properties.
 
 To add a switch, leave a gap in the return wire and place an **SPST** in it. Connect both pins and change **State** to open or close the switch. For an **SPDT**, flip it vertically to change throws.
@@ -140,15 +140,17 @@ The property editor can show properties for the drawing or the selection, includ
 
 ## Labels, values, and math
 
-Click empty space to open **General settings**. Once the drawing has a part that can be numbered, **Circuit annotation** appears. Choose the right-pointing arrows to number by row or the down-pointing arrows to number by column. **None** hides automatic references and remembers their positions.
+Click empty space to open **General settings**. Once the drawing has a part that can be numbered, click **Run annotation**. Choose **By row** (left to right, then down) or **By column** (top to bottom, then right). Click **Apply** to number the drawing.
 
-- **Continuously adjust** is on by default. Adding, moving, or removing parts updates the numbering in the chosen order.
-- Turn it off to keep numbers fixed while editing. Choose an order to number the parts once. Click **Run annotation** whenever you want to update them again. The drawing remembers this setting.
-- If you have existing labels or positions, choose **Keep** to preserve custom labels and placement or **Reset** to regenerate labels and restore default positions. Both choices keep component values.
+Numbering runs only when you ask. Moving or deleting parts leaves other numbers alone. New parts and pasted copies of existing references wait for the next run. Copies keep their custom labels and values.
 
-A component’s **Auto number** switch overrides the drawing setting. When you run annotation, you can keep those individual choices or override them for all parts. Drag a label or value to reposition it. Both move with the part and snap at twice the drawing grid density.
+- **Keep existing annotations** fills gaps. If you have R1 and R3, the next unnumbered resistor becomes R2.
+- **Reset existing annotations** renumbers parts in the chosen order. Values and label placement are preserved.
+- **Replace custom labels with numbers** is a separate choice, off by default. Changing R1 to R12 still gives the resistor a numbered reference. Changing it to RL makes it a custom label. Check this box to include RL in numbering again, or edit it back to a reference such as R1.
 
-Common electrical prefixes and units are formatted in values: for example, a resistor value of `10k` or capacitor value of `4.7uF`. Manual labels can be edited even when automatic numbering is off. The usual prefixes are R, L, C, Z, V, and I for quantities; Q, U, D, S, and B are upright part references. Digital parts use U. RF references include A, TL, and ST.
+**Hide numbers** hides numbered references and keeps custom labels visible. Choose **Keep existing annotations** on the next run to restore hidden numbers. Undo reverses an annotation run in one step. Drag a label or value to reposition it. Both move with the part and snap at twice the drawing grid density.
+
+Common electrical prefixes and units are formatted in values: for example, a resistor value of `10k` or capacitor value of `4.7uF`. You can edit labels at any time. The usual prefixes are R, L, C, Z, V, and I for quantities; Q, U, D, S, and B are upright part references. Digital parts use U. RF references include A, TL, and ST.
 
 For a wire, straight line, or arrow, double-click a segment to place an 8 pt label. Double-click an endpoint or bend to label that point; point labels are upright and sit 2 pt from the point. A junction dot on a wire forwards the double-click to the wire. Segment labels may follow the line or remain upright. Type inline math as `$V_{in}$` or `\(V_{in}\)`; the preview updates as you type. Press <kbd>Enter</kbd> to commit, <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line, or <kbd>Esc</kbd> to cancel.
 
@@ -202,7 +204,7 @@ Here <kbd>Ctrl</kbd> is used on Windows/Linux and <kbd>⌘</kbd> is used on macO
 - If a wire is not connected, zoom in and check that its endpoint is on the component’s highlighted snap point. Hold Shift only when you intentionally need a non-grid location.
 - If crossing wires should connect, draw an explicit branch and enable Auto junction dots. A plain crossing stays separate.
 - If the right pane shows component properties when you want drawing settings, click empty canvas or deselect the objects first.
-- If a label is hidden, select the part and check its Label, Value, visibility, or annotation settings. **None** hides automatically generated references but keeps their stored positions.
+- If a label is hidden, select the part and check its Label, Value, visibility, or annotation settings. **Hide numbers** keeps the stored positions of numbered references.
 - If a drawing is hard to find after a reload, use the tab manager. Each open tab has its own drawing; use Save to make an SVG backup outside the browser.
 - If a downloaded SVG must be edited later, use Save or Export SVG. PNG is a picture and does not retain editable eng-draw objects.
 - The static GitHub Pages version does not run the optional Python sharing server. File-based SVG save/load and image export work in the browser.

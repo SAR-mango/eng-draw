@@ -50,22 +50,39 @@
 		<dialog id="annotationDialog" aria-labelledby="annotationDialogTitle">
 			<form method="dialog">
 				<h5 id="annotationDialogTitle">Circuit annotation</h5>
-				<p id="annotationAction"></p>
-				<label class="form-check mb-2">
-					<input type="checkbox" class="form-check-input" id="annotationOverride" />
-					Override individual on/off choices
-				</label>
-				<fieldset id="annotationLayout" class="mb-3">
-					<legend class="fs-6 mb-1">Existing annotations</legend>
+				<div class="annotation-toggle btn-group w-100 my-3" role="group" aria-label="Numbering order">
+					<input type="radio" class="btn-check" name="order" id="annotateRows" value="rows" checked />
+					<label class="btn btn-outline-secondary" for="annotateRows"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M3.08 6.6C13.65 6.1 22.8 7.6 11.81 11.87C1.2 15.15 4.33 17.49 15.33 17.43" />
+							<path class="annotate-arrow" d="M5 3.1L11.6 6.6 5 10.1ZM13.5 13.9L20.5 17.4 13.5 20.9Z" />
+						</svg>
+						By row</label
+					>
+					<input type="radio" class="btn-check" name="order" id="annotateColumns" value="columns" />
+					<label class="btn btn-outline-secondary" for="annotateColumns"
+						><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M6.6 3.08C6.1 13.65 7.6 22.8 11.87 11.81C15.15 1.2 17.49 4.33 17.43 15.33" />
+							<path class="annotate-arrow" d="M3.1 5L6.6 11.6 10.1 5ZM13.9 13.5L17.4 20.5 20.9 13.5Z" />
+						</svg>
+						By column</label
+					>
+				</div>
+				<fieldset class="mb-3">
+					<legend class="visually-hidden">Existing annotations</legend>
 					<label class="form-check">
-						<input type="radio" class="form-check-input" name="layout" value="keep" checked />
-						Keep custom labels and positions
+						<input type="radio" class="form-check-input" name="references" value="keep" checked />
+						Keep existing annotations
 					</label>
 					<label class="form-check">
-						<input type="radio" class="form-check-input" name="layout" value="reset" />
-						Reset labels and positions. Keep values.
+						<input type="radio" class="form-check-input" name="references" value="reset" />
+						Reset existing annotations
 					</label>
 				</fieldset>
+				<label class="form-check">
+					<input type="checkbox" class="form-check-input" id="resetCustomLabels" />
+					Replace custom labels with numbers
+				</label>
 				<div class="d-flex justify-content-end gap-2 mt-3">
 					<button type="button" id="annotationCancel" class="btn btn-outline-secondary">Cancel</button>
 					<button type="submit" class="btn btn-primary" value="apply" autofocus>Apply</button>
@@ -472,58 +489,18 @@
 									</div>
 									<div id="annotationSettings" class="setting-row d-none">
 										<div class="form-label">Circuit annotation</div>
-										<div class="annotation-toggle" role="group" aria-label="Circuit annotation">
-											<button
-												type="button"
-												id="annotateOff"
-												class="active"
-												aria-pressed="true"
-												title="None">
-												None
-											</button>
-											<button
-												type="button"
-												id="annotateRows"
-												aria-pressed="false"
-												title="Left to right, then down">
-												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<path
-														d="M3.08 6.6C13.65 6.1 22.8 7.6 11.81 11.87C1.2 15.15 4.33 17.49 15.33 17.43" />
-													<path
-														class="annotate-arrow"
-														d="M5 3.1L11.6 6.6 5 10.1ZM13.5 13.9L20.5 17.4 13.5 20.9Z" />
-												</svg>
-												<span class="visually-hidden">Left to right, then down</span>
-											</button>
-											<button
-												type="button"
-												id="annotateColumns"
-												aria-pressed="false"
-												title="Top to bottom, then right">
-												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<path
-														d="M6.6 3.08C6.1 13.65 7.6 22.8 11.87 11.81C15.15 1.2 17.49 4.33 17.43 15.33" />
-													<path
-														class="annotate-arrow"
-														d="M3.1 5L6.6 11.6 10.1 5ZM13.9 13.5L17.4 20.5 20.9 13.5Z" />
-												</svg>
-												<span class="visually-hidden">Top to bottom, then right</span>
-											</button>
-										</div>
-										<label class="property-switch-row form-switch"
-											>Continuously adjust<input
-												class="form-check-input"
-												id="continuousAnnotation"
-												role="switch"
-												type="checkbox"
-												checked
-										/></label>
 										<button
 											type="button"
 											class="btn btn-sm btn-outline-secondary"
-											id="runAnnotation"
-											hidden>
+											id="runAnnotation">
 											Run annotation
+										</button>
+										<button
+											type="button"
+											class="btn btn-sm btn-outline-secondary"
+											id="annotateOff"
+											hidden>
+											Hide numbers
 										</button>
 									</div>
 									<label class="property-switch-row form-switch"
@@ -871,14 +848,13 @@
 								<tr>
 									<td>Annotate components</td>
 									<td>
-										In General settings, choose the right arrows to number by row or the down arrows
-										to number by column. Clear Continuously adjust to keep numbers fixed as you
-										edit. Click Run annotation to renumber and choose whether to keep or reset
-										existing labels and positions. None hides references and remembers their
-										positions. Use Auto number on a component to override the drawing setting. You
-										can keep those choices or apply the drawing setting to all components. Drag
-										labels and values to position them. Values such as 10k and 4.7uF are formatted
-										automatically. You can edit manual labels even when numbering is off.
+										In General settings, click <strong>Run annotation</strong> and choose a row or
+										column order. Keep existing numbers or reset them in the chosen order. Click
+										Apply to number the drawing. Changing R1 to RL makes it a custom label. To
+										number it again, check <strong>Replace custom labels with numbers</strong>.
+										<strong>Hide numbers</strong> keeps custom labels visible. Drag labels and
+										values to position them. Values such as 10k and 4.7uF are formatted
+										automatically.
 									</td>
 								</tr>
 								<tr>

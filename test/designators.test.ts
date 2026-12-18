@@ -3,10 +3,19 @@ import { test } from "node:test"
 import {
 	symbolTextMode,
 	annotationPrefix,
+	referenceNumber,
 	referenceText,
 	formatSiunitx,
 	readingOrder,
 } from "../src/scripts/utils/designators.ts"
+
+test("only a matching part prefix and numeric suffix count as a reference", () => {
+	for (const text of ["R12", "$R_{12}$", "R_12", "$R12$"]) assert.equal(referenceNumber("R", text), 12)
+	assert.equal(referenceNumber("TL", "TL03"), 3)
+	assert.equal(referenceNumber("Q", "Q1"), 1)
+	for (const text of ["RL", "C1", "$R_{L}$", "R1a", "R", "R1 + R2", ""])
+		assert.equal(referenceNumber("R", text), undefined)
+})
 
 test("annotation letters cover passives, transistors, impedance, analog amplifiers, and sources", () => {
 	assert.equal(annotationPrefix("american resistor"), "R")

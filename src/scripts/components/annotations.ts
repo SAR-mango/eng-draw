@@ -3,7 +3,6 @@ import { CanvasController } from "../controllers/canvasController"
 import { MainController, Modes } from "../controllers/mainController"
 import { Undo } from "../controllers/undoController"
 import { PropertyCategories } from "../controllers/propertiesController"
-import { BooleanProperty } from "../properties/booleanProperty"
 import { SectionHeaderProperty } from "../properties/sectionHeaderProperty"
 import { TextAreaProperty } from "../properties/textAreaProperty"
 import {
@@ -20,6 +19,7 @@ import {
 	formatSiunitx,
 	readingOrder,
 	referenceText,
+	referenceNumber,
 } from "../utils/designators"
 import { lineRectIntersection } from "../utils/selectionHelper"
 import { gridStep } from "../utils/rfGeometry"
@@ -49,7 +49,6 @@ type SavedAnnotation = {
 }
 
 type AnnotationSave = {
-	enabled?: boolean
 	manual?: boolean
 	hidden?: boolean
 	label?: SavedAnnotation
@@ -472,20 +471,9 @@ class AnnotationPair {
 	private vertical: boolean
 	private boxes: Partial<Record<AnnotationRole, AnnotationText>> = {}
 	private parked?: SavedAnnotation
-	private manual = false
-	private resetPending = false
 	private cleared: Partial<Record<AnnotationRole, SavedAnnotation & { width: number }>> = {}
 	private readonly header: SectionHeaderProperty
 	private readonly fields: Record<AnnotationRole, TextAreaProperty>
-	private readonly enabled = new BooleanProperty(
-		"Auto number",
-		false,
-		false,
-		"Include this component in circuit annotation",
-		"annotation:enabled"
-	)
-	public override: boolean | undefined
-
 	constructor(private host: CircuitComponent) {
 		this.previous = host.position.clone()
 		const name = symbolName(host)
@@ -515,15 +503,6 @@ class AnnotationPair {
 		}
 		if (mode === "none") return
 		host.properties.add(PropertyCategories.info, this.header)
-		if (eligible) {
-			this.enabled.value = !!MainController.instance.annotationMode
-			this.enabled.addChangeListener(({ value }) => {
-				this.override = value ?? undefined
-				if (!value) this.suspend()
-				refreshAnnotations()
-			})
-			host.properties.add(PropertyCategories.info, this.enabled)
-		}
 		host.properties.add(PropertyCategories.info, this.fields.label)
 		if (eligible || pair) host.properties.add(PropertyCategories.info, this.fields.value)
 		for (const role of roles) {
@@ -533,10 +512,6 @@ class AnnotationPair {
 			})
 			property.onCommit = () => {
 				if (this.cleared[role] && (role === "value" || name === "current arrow")) this.collapseColumn()
-				if (this.cleared[role] && role === "label" && this.enabled.value) {
-					this.override = false
-					this.enabled.value = false
-				}
 				delete this.cleared[role]
 			}
 		}
@@ -545,18 +520,22 @@ class AnnotationPair {
 	get hasValue() {
 		return !!this.boxes.value
 	}
-	get hasLayout() {
-		return !!(this.boxes.label || this.parked || this.boxes.value)
+	get labelText() {
+		return this.boxes.label?.textContent ?? this.parked?.text
 	}
-	get manualReference() {
-		return this.manual ? (this.boxes.label?.textContent ?? this.parked?.text) : undefined
+
+	get hasNumber() {
+		return !!this.boxes.label && !this.customLabel
+	}
+
+	get customLabel() {
+		const text = this.labelText
+		const prefix = annotationPrefix(symbolName(this.host))
+		return !!text && (!prefix || referenceNumber(prefix, text) == null)
 	}
 
 	private edit(role: AnnotationRole, raw: string) {
-		if (role === "label") {
-			this.manual = !!raw
-			this.parked = undefined
-		}
+		if (role === "label") this.parked = undefined
 		const text =
 			role === "value" && symbolTextMode(symbolName(this.host)) !== "pair" ? (formatSiunitx(raw) ?? raw) : raw
 		const box = this.boxes[role]
@@ -625,7 +604,6 @@ class AnnotationPair {
 				if (p.id === "text:area")
 					p.addChangeListener(({ value }) => {
 						this.fields[role].value = value
-						if (role === "label") this.manual = !!value
 					})
 				if (p.id === "text:color") p.addChangeListener(() => box.alignInk())
 				if (["text:fontfamily", "text:fontsize", "text:innersep"].includes(p.id))
@@ -710,7 +688,7 @@ class AnnotationPair {
 			: added === "value" ? label
 			: undefined
 		const centered = this.host instanceof PathSymbolComponent || !!this.host.templateName
-		if (!this.resetPending && existing && centered && label && value) {
+		if (existing && centered && label && value) {
 			const dx = existing.position.x - body.cx
 			const side = annotationSide(dx, (body.x2 - body.x) / 2, !this.vertical, step)
 			const pitch = Math.max(gridStep, (label.frameHeight + value.frameHeight) / 4)
@@ -727,7 +705,7 @@ class AnnotationPair {
 				return
 			}
 		}
-		const hold = !this.resetPending && existing && (!centered || !existing.automatic) ? existing : null
+		const hold = existing && (!centered || !existing.automatic) ? existing : null
 		const occupied = obstacles(MainController.instance.circuitComponents, this.host)
 		if (hold) occupied.push(textArea(hold))
 		const at = placeAnnotations(this.host, label === hold ? null : label, value === hold ? null : value, occupied)
@@ -769,24 +747,18 @@ class AnnotationPair {
 
 	write(save: object) {
 		const record: AnnotationSave = {
-			enabled: this.override,
-			manual: this.manual || undefined,
+			manual: this.customLabel || undefined,
 			hidden: this.parked ? true : undefined,
 		}
 		for (const role of roles) if (this.boxes[role]) record[role] = this.layoutOf(this.boxes[role])
 		if (this.parked) record.label = this.parked
-		if (record.label || record.value || this.override != null)
-			(save as { annotation?: AnnotationSave }).annotation = record
+		if (record.label || record.value) (save as { annotation?: AnnotationSave }).annotation = record
 	}
 
 	read(save: object) {
 		const record = (save as { annotation?: AnnotationSave }).annotation
 		if (!record) return
-		this.override = record.enabled
-		this.enabled.value = this.override ?? !!MainController.instance.annotationMode
 		const text = record.label?.text
-		// Older drawings did not tag hand-entered labels. Keep anything outside the generated syntax.
-		this.manual = record.manual ?? (!!text && !/^\$[A-Z]_\{\d+\}\$$|^(?:[QDBSUA]|TL|ST)\d+$/.test(text))
 		if (record.hidden || (record.label && !text)) this.parked = record.label
 		for (const role of roles) {
 			const saved = record[role]
@@ -797,35 +769,17 @@ class AnnotationPair {
 		if (roles.some((role) => this.boxes[role] && record[role]?.dx == null)) this.place()
 	}
 
-	configure(clearOverride: boolean, reset: boolean) {
-		if (clearOverride) this.override = undefined
-		this.enabled.value = this.override ?? !!MainController.instance.annotationMode
-		if (!this.enabled.value) this.suspend()
-		else if (reset) {
-			this.resetPending = true
-			this.parked = undefined
-			this.manual = false
-			this.set("label", "")
-			if (this.boxes.value) {
-				this.boxes.value.automatic = true
-				this.boxes.value.alignmentChosen = false
-			}
-		}
-	}
-
-	number(reference?: string) {
-		this.enabled.value = this.override ?? !!MainController.instance.annotationMode
-		if (!this.enabled.value) return
-		const text = this.manualReference ?? reference
-		if (!text || this.boxes.label?.textContent === text) return
+	number(text: string) {
+		if (this.boxes.label?.textContent === text) return
 		this.fields.label.value = text
 		this.set("label", text, this.parked)
-		this.resetPending = false
 		this.parked = undefined
 	}
 
-	private suspend() {
+	suspend(clearNumber = false) {
+		if (this.customLabel) return
 		if (this.boxes.label) this.parked = this.layoutOf(this.boxes.label)
+		if (clearNumber && this.parked) this.parked = { ...this.parked, text: "" }
 		this.fields.label.value = ""
 		this.set("label", "")
 	}
@@ -834,10 +788,6 @@ class AnnotationPair {
 		if (!this.boxes[role]) return
 		delete this.boxes[role]
 		this.fields[role].value = ""
-		if (role === "label") {
-			this.manual = false
-			if (this.enabled.value) this.enabled.value = this.override = false
-		}
 		this.fit(true)
 		if (role === "value" || symbolName(this.host) === "current arrow") this.collapseColumn()
 	}
@@ -846,9 +796,7 @@ class AnnotationPair {
 		const list = this.host.properties.get(PropertyCategories.info) ?? []
 		this.host.properties.set(
 			PropertyCategories.info,
-			list.filter(
-				(p) => p !== this.header && p !== this.enabled && p !== this.fields.label && p !== this.fields.value
-			)
+			list.filter((p) => p !== this.header && p !== this.fields.label && p !== this.fields.value)
 		)
 		for (const role of roles) this.set(role, "")
 	}
@@ -862,32 +810,64 @@ function annotatable(components: CircuitComponent[]): SymbolHost[] {
 	})
 }
 
-export function drawingHasAnnotationTargets(components: CircuitComponent[]) {
-	return annotatable(components).length > 0
+export function annotationControls(components: CircuitComponent[]) {
+	const hosts = annotatable(components)
+	return { hasParts: hosts.length > 0, hasNumbers: hosts.some((host) => host.annotations.hasNumber) }
 }
 
 export type AnnotationMode = "rows" | "columns"
 
-export function refreshAnnotations(explicit = false) {
-	const { circuitComponents, annotationMode, continuousAnnotation } = MainController.instance
-	if (!explicit && !continuousAnnotation) return
-	const targets = annotatable(circuitComponents).filter((host) => host.annotations.override ?? !!annotationMode)
-	if (!targets.length) return
-	const ordered = readingOrder(
-		targets.map((host) => ({ host, x: host.position.x, y: host.position.y })),
-		annotationMode ?? "rows",
-		annotationStep()
-	)
-	const reserved = new Set(
-		targets.map((host) => host.annotations.manualReference?.replace(/^\$([A-Z])_\{(\d+)\}\$$/, "$1$2"))
-	)
-	const counts = new Map<string, number>()
-	for (const { host } of ordered) {
-		if (host.annotations.manualReference) {
-			host.annotations.number()
-			continue
-		}
+/** Keep copied label placement, but leave a duplicate reference blank until the next run. */
+export function preparePastedReferences(copies: CircuitComponent[]) {
+	const pasted = new Set(annotatable(copies))
+	if (!pasted.size) return
+	const used = new Set<string>()
+	const key = (host: SymbolHost) => {
 		const prefix = annotationPrefix(symbolName(host))
+		const n = referenceNumber(prefix, host.annotations.labelText ?? "")
+		return n == null ? undefined : prefix + n
+	}
+	for (const host of annotatable(MainController.instance.circuitComponents)) {
+		if (pasted.has(host)) continue
+		const reference = key(host)
+		if (reference) used.add(reference)
+	}
+	for (const host of pasted) {
+		const reference = key(host)
+		if (!reference) continue
+		if (used.has(reference)) host.annotations.suspend(true)
+		used.add(reference)
+	}
+}
+
+export function hideNumbers() {
+	const main = MainController.instance
+	main.cancelPreview()
+	for (const host of annotatable(main.circuitComponents)) host.annotations.suspend()
+	Undo.addState()
+}
+
+function numberParts(hosts: SymbolHost[], mode: AnnotationMode, reset: boolean, resetLabels: boolean) {
+	const reserved = new Set<string>()
+	const pending: { host: SymbolHost; prefix: string; x: number; y: number }[] = []
+	// Reserve existing references before filling any gaps in the chosen reading order.
+	for (const host of hosts) {
+		const prefix = annotationPrefix(symbolName(host))
+		const { labelText } = host.annotations
+		const number = referenceNumber(prefix, labelText ?? "")
+		if (labelText && number == null && !resetLabels) continue
+		if (!reset && number != null) {
+			const key = prefix + number
+			if (!reserved.has(key)) {
+				reserved.add(key)
+				host.annotations.number(labelText)
+				continue
+			}
+		}
+		pending.push({ host, prefix, x: host.position.x, y: host.position.y })
+	}
+	const counts = new Map<string, number>()
+	for (const { host, prefix } of readingOrder(pending, mode, annotationStep())) {
 		let index = counts.get(prefix) ?? 0
 		do {
 			index++
@@ -897,32 +877,24 @@ export function refreshAnnotations(explicit = false) {
 	}
 }
 
-export function setAnnotationMode(mode?: AnnotationMode) {
+export function runAnnotation() {
 	const main = MainController.instance
 	main.cancelPreview()
 	const hosts = annotatable(main.circuitComponents)
-	const hasOverrides = hosts.some((host) => host.annotations.override != null)
-	const hasLayout = !!mode && hosts.some((host) => host.annotations.hasLayout)
-	const apply = (clearOverride = false, reset = false) => {
-		main.annotationMode = mode
-		for (const host of hosts) host.annotations.configure(clearOverride, reset)
-		refreshAnnotations(true)
-		Undo.addState()
-	}
-	if (!hasOverrides && !hasLayout) return apply()
 	const dialog = document.getElementById("annotationDialog") as HTMLDialogElement
-	const override = document.getElementById("annotationOverride") as HTMLInputElement
+	const labels = document.getElementById("resetCustomLabels") as HTMLInputElement
+	const columns = document.getElementById("annotateColumns") as HTMLInputElement
 	dialog.querySelector("form").reset()
 	dialog.returnValue = ""
-	override.parentElement.hidden = !hasOverrides
-	document.getElementById("annotationLayout").hidden = !hasLayout
-	document.getElementById("annotationAction").textContent =
-		mode ? "Number components by " + mode + "?" : "Turn off automatic numbering? Positions will be saved."
+	if (main.annotationMode === "columns") columns.checked = true
+	labels.parentElement.hidden = !hosts.some((host) => host.annotations.customLabel)
 	document.getElementById("annotationCancel").onclick = () => dialog.close("cancel")
 	dialog.onkeydown = (event) => event.stopPropagation()
 	dialog.onclose = () => {
-		if (dialog.returnValue === "apply")
-			apply(override.checked, hasLayout && !!dialog.querySelector('[value="reset"]:checked'))
+		if (dialog.returnValue !== "apply") return
+		main.annotationMode = columns.checked ? "columns" : "rows"
+		numberParts(hosts, main.annotationMode, !!dialog.querySelector('[value="reset"]:checked'), labels.checked)
+		Undo.addState()
 	}
 	dialog.showModal()
 }

@@ -99,7 +99,7 @@ export class SaveController {
 			version: currentSaveVersion,
 			tikzSettings: EnvironmentVariableController.instance.toJson(),
 			annotationMode: MainController.instance.annotationMode,
-			continuousAnnotation: MainController.instance.continuousAnnotation ? undefined : false,
+			continuousAnnotation: false, // Keep automatic renumbering off in older editors.
 			components: MainController.instance.circuitComponents
 				.filter((component) => !component.annotationRole)
 				.map((component) => component.toJson()),
@@ -199,7 +199,6 @@ export class SaveController {
 		const main = MainController.instance
 		const previous = main.circuitComponents
 		const previousMode = main.annotationMode
-		const previousContinuous = main.continuousAnnotation
 		const environment = EnvironmentVariableController.instance
 		const previousSettings = environment.toJson()
 		const cursorVisible = SnapCursorController.instance.visible
@@ -215,7 +214,6 @@ export class SaveController {
 			if (!Array.isArray(records)) throw new LoadError("This file has no drawing component list.")
 			this.currentlyLoadedSaveVersion = legacy ? "" : saveFile.version
 			main.annotationMode = legacy ? undefined : saveFile.annotationMode
-			main.continuousAnnotation = legacy || saveFile.continuousAnnotation !== false
 			if (!legacy) environment.fromJson(saveFile.tikzSettings)
 			for (const record of records) {
 				const part = SaveController.fromJson(record)
@@ -226,7 +224,6 @@ export class SaveController {
 			// A constructor may have failed before its remove() method is safe to call.
 			for (const node of Array.from(canvas.children)) if (!existing.has(node)) node.remove()
 			main.annotationMode = previousMode
-			main.continuousAnnotation = previousContinuous
 			environment.fromJson(previousSettings)
 			SnapCursorController.instance.visible = cursorVisible
 			const message =

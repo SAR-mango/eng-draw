@@ -145,7 +145,7 @@ export class ComponentPlacer {
 			this.cleanUp()
 			if (finished.isPlaced && (document.getElementById("autoJunctions") as HTMLInputElement).checked)
 				addWireJunctions(finished)
-			Undo.addState(true)
+			Undo.addState()
 
 			// Stay on this object. Esc and right-click leave placement; they do not come through here.
 			// A component that removed itself on finishing (no area, too few points) is not selected on Esc.

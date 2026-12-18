@@ -13,12 +13,13 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 		}))
 	const label = page.locator('#canvas [data-annotation="label"]')
 	const field = (role) => page.locator('#properties textarea[placeholder="' + role + '"]')
-	const auto = page.getByRole("switch", { name: "Auto number" })
 	const dialog = page.locator("#annotationDialog")
 	const mode = async (id, options = {}) => {
 		await clear()
-		await page.locator("#annotate" + id).click()
-		if (options.override) await dialog.locator("#annotationOverride").check()
+		if (id === "Off") return page.click("#annotateOff")
+		await page.click("#runAnnotation")
+		await dialog.locator('label[for="annotate' + id + '"]').click()
+		if (options.labels) await dialog.locator("#resetCustomLabels").check()
 		if (options.reset) await dialog.locator('[value="reset"]').check()
 		if (options.cancel) await dialog.locator("#annotationCancel").click()
 		else if (await dialog.isVisible()) await dialog.locator("button[value=apply]").click()
@@ -41,7 +42,7 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 	await pick("Resistor")
 	await page.mouse.click(340, 345)
 	await key("Escape")
-	await auto.check()
+	await mode("Rows")
 	assert.equal(await label.count(), 1)
 	const single = (await drawing()).components[0]
 	assert.equal(single.annotation.label.text, "$R_{1}$")
@@ -69,13 +70,11 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 	assert.deepEqual((await drawing()).components[0], first)
 	await key("Meta+Shift+z")
 	assert.deepEqual((await drawing()).components[0], edited)
-	await mode("Rows", { cancel: true })
-	assert.equal((await drawing()).annotationMode, undefined)
+	await mode("Columns", { cancel: true })
+	assert.equal((await drawing()).annotationMode, "rows")
 	await mode("Rows")
 	assert.deepEqual((await drawing()).components[0], edited)
 	await mode("Off")
-	assert.equal(await label.count(), 1)
-	await mode("Off", { override: true })
 	assert.equal(await label.count(), 0)
 	const off = await save()
 	await load(off.destination)
@@ -85,22 +84,32 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 	assert.deepEqual(restored.annotation.label, edited.annotation.label)
 	assert.deepEqual(restored.annotation.value, edited.annotation.value)
 	await page.mouse.click(340, 345)
-	await field("label").fill("Rin")
+	await field("label").fill("RL")
 	await clear()
+	assert.ok(await page.locator("#annotateOff").isHidden())
+	assert.equal(await label.count(), 1)
 	const custom = await save()
 	await load(custom.destination)
 	await mode("Rows")
-	assert.equal((await drawing()).components[0].annotation.label.text, "Rin")
+	assert.equal((await drawing()).components[0].annotation.label.text, "RL")
 	await mode("Rows", { reset: true })
+	assert.equal((await drawing()).components[0].annotation.label.text, "RL")
+	await mode("Rows", { reset: true, labels: true })
 	const reset = (await drawing()).components[0]
-	assert.ok(reset.annotation.label.dx > 0)
+	assert.equal(reset.annotation.label.dx, edited.annotation.label.dx)
 	assert.equal(reset.annotation.label.text, "$R_{1}$")
 	assert.equal(reset.annotation.value.text, edited.annotation.value.text)
 	await key("Meta+z")
-	assert.equal((await drawing()).components[0].annotation.label.text, "Rin")
+	assert.equal((await drawing()).components[0].annotation.label.text, "RL")
 	await key("Meta+Shift+z")
 	await page.mouse.click(340, 345)
-	await auto.uncheck()
+	await field("label").fill("R8")
+	await clear()
+	await mode("Columns", { reset: true })
+	assert.equal((await drawing()).components[0].annotation.label.text, "$R_{1}$")
+	await key("Meta+z")
+	assert.equal((await drawing()).components[0].annotation.label.text, "R8")
+	assert.equal((await drawing()).annotationMode, "rows")
 	for (const [i, title] of ["Battery", "SPST", "Potentiometer", "Inductor", "Capacitor"].entries()) {
 		await pick(title)
 		await page.mouse.click(640, 185 + i * 130)
@@ -113,11 +122,10 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 		await page.mouse.click(900, 200 + i * 260)
 		await key("Escape")
 	}
-	await clear()
+	await mode("Rows")
 	const mixed = await save()
 	const parts = mixed.data.drawing.components
-	assert.equal(parts[0].annotation.enabled, false)
-	assert.equal(parts[0].annotation.hidden, true)
+	assert.equal(parts[0].annotation.label.text, "R8")
 	assert.deepEqual(
 		parts.slice(1).map((part) => part.annotation?.label?.text),
 		["B1", "S1", "$R_{1}$", "$L_{1}$", "$C_{1}$", "Q1", "U1", "U2"]
@@ -133,16 +141,16 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 	for (const id of [
 		"annotation:label",
 		"annotation:value",
-		"annotation:enabled",
 		"options:gate-inputs",
 		"family:flipflop-type",
 		"family:variable",
 	])
 		assert.ok(options.includes(id), JSON.stringify(options))
-	await page.locator("#propertyEditorProperty").selectOption("annotation:enabled")
+	assert.ok(!options.includes("annotation:enabled"))
+	await page.locator("#propertyEditorProperty").selectOption("annotation:label")
 	await page.screenshot({ path: path.join(output, "properties.png") })
 	await page.locator("#propertyEditorButton").click()
-	await mode("Columns", { override: true })
+	await mode("Columns")
 	assert.equal(await label.count(), 9)
 	await key("Meta+a")
 	await page.screenshot({ path: path.join(output, "selection.png") })
@@ -166,5 +174,7 @@ module.exports = async ({ page, pick, save, load, errors, output, drag }) => {
 	await load(styled.destination)
 	assert.deepEqual((await drawing()).components, styled.data.drawing.components)
 	assert.deepEqual(errors, [])
-	console.log("PASS: drag selection, override, keep/reset, manual values, left column, grid, undo and mixed SVG.")
+	console.log(
+		"PASS: drag selection, custom labels, keep/reset, manual values, left column, grid, undo and mixed SVG."
+	)
 }
