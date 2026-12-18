@@ -587,7 +587,8 @@
 	margin-bottom: 0.15rem;
 }
 
-#annotationDialog {
+#annotationDialog,
+#junctionDialog {
 	width: min(24rem, 95vw);
 	border: 1px solid var(--bs-border-color);
 	border-radius: 0.75rem;

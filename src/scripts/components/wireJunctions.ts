@@ -39,7 +39,7 @@ export function snapBranch(component: CircuitComponent, pointer: SVG.Point, snap
 	return nearest ? new SVG.Point(nearest.x, nearest.y) : snapped
 }
 
-function dots() {
+export function junctionDots() {
 	return GroupComponent.leaves(MainController.instance.circuitComponents).filter(
 		(item): item is NodeSymbolComponent =>
 			item instanceof NodeSymbolComponent && item.referenceSymbol.tikzName === "circ"
@@ -51,7 +51,7 @@ export function addWireJunctions(component?: CircuitComponent) {
 	const added = component ? runsOf(component) : undefined
 	if (added && !added.length) return
 	const runs = drawingRuns()
-	const existing = dots()
+	const existing = junctionDots()
 	const symbol = MainController.instance.drawingSymbol("circ")
 	for (const point of runs.flatMap((run) => run.clicks)) {
 		if (added && !added.some((run) => run.points.some((b, i) => i && touchesRun(point, run.points[i - 1], b))))
@@ -67,7 +67,7 @@ export function addWireJunctions(component?: CircuitComponent) {
 
 /** Delete only generated dots whose branches disappeared, in the same undo step. */
 export function pruneWireJunctions() {
-	const generated = dots().filter((dot) => dot.autoJunction && !dot.parentGroup)
+	const generated = junctionDots().filter((dot) => dot.autoJunction && !dot.parentGroup)
 	if (!generated.length) return
 	const runs = drawingRuns()
 	for (const dot of generated) {

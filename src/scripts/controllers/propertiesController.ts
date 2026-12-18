@@ -1,4 +1,4 @@
-import { addWireJunctions } from "../components/wireJunctions"
+import { addWireJunctions, junctionDots } from "../components/wireJunctions"
 import {
 	AlignmentMode,
 	ButtonGridProperty,
@@ -86,15 +86,14 @@ export class PropertyController {
 
 	private constructor() {
 		const autoJunctions = document.getElementById("autoJunctions") as HTMLInputElement
-		autoJunctions.checked = localStorage.getItem("eng-draw-auto-junctions") === "on"
+		autoJunctions.checked = false
 		autoJunctions.addEventListener("change", () => {
-			localStorage.setItem("eng-draw-auto-junctions", autoJunctions.checked ? "on" : "off")
 			autoJunctions.blur()
+			MainController.instance.cancelPreview()
 			if (autoJunctions.checked) {
-				MainController.instance.cancelPreview()
 				addWireJunctions()
 				Undo.addState()
-			}
+			} else this.askToEraseJunctions()
 		})
 		this.propertiesTitle = document.getElementById("propertiesTitle") as HTMLElement
 		this.viewProperties = document.getElementById("view-properties") as HTMLDivElement
@@ -107,6 +106,27 @@ export class PropertyController {
 			CanvasController.instance.fitView()
 		})
 		Undo.addChangeListener(() => this.syncCircuitAnnotation())
+	}
+
+	private askToEraseJunctions() {
+		const dots = junctionDots()
+		if (!dots.length) return
+		const dialog = document.getElementById("junctionDialog") as HTMLDialogElement
+		const count = dots.length === 1 ? "1 junction dot" : `${dots.length} junction dots`
+		const manual = dots.some((dot) => !dot.autoJunction) ? " This includes dots placed by hand." : ""
+		document.getElementById("junctionDetails").textContent =
+			`This drawing has ${count}.${manual} The wires will stay in place.`
+		dialog.returnValue = ""
+		dialog.onkeydown = (event) => event.stopPropagation()
+		dialog.onclose = () => {
+			if (dialog.returnValue !== "erase") return
+			for (const dot of dots) {
+				if (dot.parentGroup) dot.parentGroup.removeMember(dot)
+				else MainController.instance.removeComponent(dot)
+			}
+			Undo.addState()
+		}
+		dialog.showModal()
 	}
 
 	/** Show Circuit annotation only while the drawing has a part it can number. */

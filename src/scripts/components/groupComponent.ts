@@ -73,12 +73,35 @@ export class GroupComponent extends CircuitComponent {
 			this.draggable(true)
 			SelectionController.instance.selectComponents([this], SelectionMode.RESET)
 		}
+		this.refreshGroupSnapPoints()
+	}
+
+	private refreshGroupSnapPoints() {
 		// Only exposed wire ends are terminals. The bends behind transistor arrows can lie
 		// on the outer edge while being off the terminal grid.
 		this.snappingPoints = this.groupedComponents.flatMap(({ snappingPoints: points }) =>
 			this.symbolVersion >= 2 && points.length > 2 ? [points[0], points.at(-1)] : points
 		)
 		if (this.symbolVersion >= 2) this.snappingPoints = terminalSnapPoints(this.snappingPoints)
+	}
+
+	/** Remove a child without ungrouping the remaining drawing or recording a separate undo step. */
+	public removeMember(member: CircuitComponent) {
+		const index = this.groupedComponents.indexOf(member)
+		if (index < 0) return
+		this.groupedComponents.splice(index, 1)
+		member.parentGroup = null
+		stripAnnotations(member)
+		member.remove()
+		if (!this.groupedComponents.length) {
+			if (this.parentGroup) this.parentGroup.removeMember(this)
+			else MainController.instance.removeComponent(this)
+			return
+		}
+		for (let group: GroupComponent = this; group; group = group.parentGroup) {
+			group.refreshGroupSnapPoints()
+			group.update()
+		}
 	}
 
 	public static leaves(components: CircuitComponent[]): CircuitComponent[] {

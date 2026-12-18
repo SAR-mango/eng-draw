@@ -102,7 +102,7 @@ For a curved connection, use the dropdown beside Line to choose **Arc** or **Fre
 | Undo / Redo        | Reverse or restore the last edit. Undo history does not survive closing or reloading a tab.                                                                                                                                 |
 | Property editor    | List and change drawing-wide or selected-object properties. Use type filters to narrow large selections.                                                                                                                    |
 
-The editor uses an explicit branch to connect a wire junction. An unmarked crossing is not automatically connected just because two wires overlap. When **Auto junction dots** is enabled, newly drawn explicit branches get a dot and the setting adds dots to existing branches. Generated dots are removed if the branch that needed them is removed. The preference is stored in the current browser.
+The editor uses an explicit branch to connect a wire junction. A plain crossing stays unconnected. **Auto junction dots** starts off each time you open or reload the editor. Turning it on marks existing branches and adds dots to new ones. Generated dots disappear when their branches are removed.
 
 ## Components and symbol menu
 
@@ -160,7 +160,7 @@ Drawing shapes support text alignment, wrapping, font choice, and 4–72 pt font
 
 Electrical wires and straight lines are separate tools: a wire represents an electrical path, while a straight line is ordinary artwork. Clicking the same endpoint twice or pressing <kbd>Enter</kbd> finishes a path. Use <kbd>Ctrl</kbd>/<kbd>⌘</kbd> during wire drawing for straight routed segments. Terminals are shown while placing a symbol; snapped terminals highlight so you can see which connection points will meet the grid.
 
-Use **Auto junction dots** when you want visible dots at explicit wire branches. It scans existing branches when enabled and records the scan as one undoable change. It does not turn every crossing into a connection, and it does not add dots to transistor internals or placement previews. Generated dots are cleaned up when the branch is removed. The preference is local to this browser, not embedded as a global application setting in every drawing.
+Turn on **Auto junction dots** to mark existing wire branches in one undo step. The editor skips plain crossings, transistor internals and placement previews. When you turn it off and the drawing contains junction dots, choose **Keep dots** or **Erase all**. Esc keeps the dots. Erasing removes every junction dot in the drawing, including dots placed by hand or inside groups. The wires stay in place. One Undo restores the dots and leaves the switch off.
 
 The filled **Connected terminal** tool in the toolbar places a dot on a connection point. The circular-plus **Junction** tool is a summing-junction symbol for block diagrams; it can also be set to multiplication and has editable corner signs. The **Unconnected terminal** symbol in the component menu uses an open circle to mark a free connection point. A jump-over junction marks a wire crossing that should remain unconnected.
 

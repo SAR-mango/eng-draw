@@ -47,6 +47,16 @@
 	</head>
 
 	<body class="d-flex flex-column w-100 h-100">
+		<dialog id="junctionDialog" aria-labelledby="junctionTitle" aria-describedby="junctionDetails">
+			<form method="dialog">
+				<h5 id="junctionTitle">Erase all junction dots?</h5>
+				<p id="junctionDetails"></p>
+				<div class="d-flex justify-content-end gap-2">
+					<button type="submit" class="btn btn-outline-secondary" value="keep" autofocus>Keep dots</button>
+					<button type="submit" class="btn btn-danger" value="erase">Erase all</button>
+				</div>
+			</form>
+		</dialog>
 		<dialog id="annotationDialog" aria-labelledby="annotationDialogTitle">
 			<form method="dialog">
 				<h5 id="annotationDialogTitle">Circuit annotation</h5>
@@ -507,6 +517,7 @@
 										>Auto junction dots<input
 											class="form-check-input"
 											id="autoJunctions"
+											autocomplete="off"
 											role="switch"
 											type="checkbox"
 									/></label>
@@ -815,7 +826,9 @@
 									<td>Connect wires</td>
 									<td>
 										Turn on Auto junction dots in General settings to mark branches in the drawing
-										and on new wires. A simple crossing stays unconnected.
+										and on new wires. A simple crossing stays unconnected. The editor starts with
+										this setting off. When you turn it off, you can keep the dots or erase all of
+										them, including dots you placed by hand.
 									</td>
 								</tr>
 								<tr>
