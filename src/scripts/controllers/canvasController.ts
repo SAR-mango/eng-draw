@@ -182,6 +182,16 @@ export class CanvasController {
 		for (const type of ["pointermove", "pointerdown", "pointerup", "wheel"]) {
 			this.canvas.node.addEventListener(type, rememberPointer, { capture: true, passive: true })
 		}
+		// SVG dragging cancels the usual focus change on mousedown. Commit the field
+		// before the drag moves anything so each edit gets its own undo step.
+		this.canvas.node.addEventListener(
+			"pointerdown",
+			() => {
+				const field = document.activeElement
+				if (field instanceof HTMLElement && field.closest("#properties")) field.blur()
+			},
+			true
+		)
 
 		this.gridVisible = true
 		this.paper.removeClass("d-none")
