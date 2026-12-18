@@ -19,31 +19,54 @@
 		<meta name="description" property="og:description" content="Create engineering drawings and save them as editable SVGs.">
 		<meta charset="UTF-8">
 
-		<link rel="stylesheet" href="pages.2cb2faf9.css">
+		<link rel="stylesheet" href="pages.23ff515b.css">
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
 		<link rel="preload" href="symbols.6b2e3ed1.svg" type="image/svg+xml" as="fetch" id="symbolDBlink" crossorigin="anonymous">
 	</head>
 
 	<body class="d-flex flex-column w-100 h-100">
+		<dialog id="junctionDialog" aria-labelledby="junctionTitle" aria-describedby="junctionDetails">
+			<form method="dialog">
+				<h5 id="junctionTitle">Erase all junction dots?</h5>
+				<p id="junctionDetails"></p>
+				<div class="d-flex justify-content-end gap-2">
+					<button type="submit" class="btn btn-outline-secondary" value="keep" autofocus="">Keep dots</button>
+					<button type="submit" class="btn btn-danger" value="erase">Erase all</button>
+				</div>
+			</form>
+		</dialog>
 		<dialog id="annotationDialog" aria-labelledby="annotationDialogTitle">
 			<form method="dialog">
 				<h5 id="annotationDialogTitle">Circuit annotation</h5>
-				<p id="annotationAction"></p>
-				<label class="form-check mb-2">
-					<input type="checkbox" class="form-check-input" id="annotationOverride">
-					Override individual on/off choices
-				</label>
-				<fieldset id="annotationLayout" class="mb-3">
-					<legend class="fs-6 mb-1">Existing annotations</legend>
+				<div class="annotation-toggle btn-group w-100 my-3" role="group" aria-label="Numbering order">
+					<input type="radio" class="btn-check" name="order" id="annotateRows" value="rows" checked="">
+					<label class="btn btn-outline-secondary" for="annotateRows"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M3.08 6.6C13.65 6.1 22.8 7.6 11.81 11.87C1.2 15.15 4.33 17.49 15.33 17.43"></path>
+							<path class="annotate-arrow" d="M5 3.1L11.6 6.6 5 10.1ZM13.5 13.9L20.5 17.4 13.5 20.9Z"></path>
+						</svg>
+						By row</label>
+					<input type="radio" class="btn-check" name="order" id="annotateColumns" value="columns">
+					<label class="btn btn-outline-secondary" for="annotateColumns"><svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M6.6 3.08C6.1 13.65 7.6 22.8 11.87 11.81C15.15 1.2 17.49 4.33 17.43 15.33"></path>
+							<path class="annotate-arrow" d="M3.1 5L6.6 11.6 10.1 5ZM13.9 13.5L17.4 20.5 20.9 13.5Z"></path>
+						</svg>
+						By column</label>
+				</div>
+				<fieldset class="mb-3">
+					<legend class="visually-hidden">Existing annotations</legend>
 					<label class="form-check">
-						<input type="radio" class="form-check-input" name="layout" value="keep" checked="">
-						Keep custom labels and positions
+						<input type="radio" class="form-check-input" name="references" value="keep" checked="">
+						Keep existing annotations
 					</label>
 					<label class="form-check">
-						<input type="radio" class="form-check-input" name="layout" value="reset">
-						Reset labels and positions. Keep values.
+						<input type="radio" class="form-check-input" name="references" value="reset">
+						Reset existing annotations
 					</label>
 				</fieldset>
+				<label class="form-check">
+					<input type="checkbox" class="form-check-input" id="resetCustomLabels">
+					Replace custom labels with numbers
+				</label>
 				<div class="d-flex justify-content-end gap-2 mt-3">
 					<button type="button" id="annotationCancel" class="btn btn-outline-secondary">Cancel</button>
 					<button type="submit" class="btn btn-primary" value="apply" autofocus="">Apply</button>
@@ -296,31 +319,14 @@
 									</div>
 									<div id="annotationSettings" class="setting-row d-none">
 										<div class="form-label">Circuit annotation</div>
-										<div class="annotation-toggle" role="group" aria-label="Circuit annotation">
-											<button type="button" id="annotateOff" class="active" aria-pressed="true" title="None">
-												None
-											</button>
-											<button type="button" id="annotateRows" aria-pressed="false" title="Left to right, then down">
-												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<path d="M3.08 6.6C13.65 6.1 22.8 7.6 11.81 11.87C1.2 15.15 4.33 17.49 15.33 17.43"></path>
-													<path class="annotate-arrow" d="M5 3.1L11.6 6.6 5 10.1ZM13.5 13.9L20.5 17.4 13.5 20.9Z"></path>
-												</svg>
-												<span class="visually-hidden">Left to right, then down</span>
-											</button>
-											<button type="button" id="annotateColumns" aria-pressed="false" title="Top to bottom, then right">
-												<svg viewBox="0 0 24 24" aria-hidden="true">
-													<path d="M6.6 3.08C6.1 13.65 7.6 22.8 11.87 11.81C15.15 1.2 17.49 4.33 17.43 15.33"></path>
-													<path class="annotate-arrow" d="M3.1 5L6.6 11.6 10.1 5ZM13.9 13.5L17.4 20.5 20.9 13.5Z"></path>
-												</svg>
-												<span class="visually-hidden">Top to bottom, then right</span>
-											</button>
-										</div>
-										<label class="property-switch-row form-switch">Continuously adjust<input class="form-check-input" id="continuousAnnotation" role="switch" type="checkbox" checked=""></label>
-										<button type="button" class="btn btn-sm btn-outline-secondary" id="runAnnotation" hidden="">
+										<button type="button" class="btn btn-sm btn-outline-secondary" id="runAnnotation">
 											Run annotation
 										</button>
+										<button type="button" class="btn btn-sm btn-outline-secondary" id="annotateOff" hidden="">
+											Hide numbers
+										</button>
 									</div>
-									<label class="property-switch-row form-switch">Auto junction dots<input class="form-check-input" id="autoJunctions" role="switch" type="checkbox"></label>
+									<label class="property-switch-row form-switch">Auto junction dots<input class="form-check-input" id="autoJunctions" autocomplete="off" role="switch" type="checkbox"></label>
 								</div>
 							</div>
 							<div class="container-fluid w-100 gap-3 m-0 px-0" id="propertiesEntries"></div>
@@ -559,7 +565,9 @@
 									<td>Connect wires</td>
 									<td>
 										Turn on Auto junction dots in General settings to mark branches in the drawing
-										and on new wires. A simple crossing stays unconnected.
+										and on new wires. A simple crossing stays unconnected. The editor starts with
+										this setting off. When you turn it off, you can keep the dots or erase all of
+										them, including dots you placed by hand.
 									</td>
 								</tr>
 								<tr>
@@ -592,14 +600,13 @@
 								<tr>
 									<td>Annotate components</td>
 									<td>
-										In General settings, choose the right arrows to number by row or the down arrows
-										to number by column. Clear Continuously adjust to keep numbers fixed as you
-										edit. Click Run annotation to renumber and choose whether to keep or reset
-										existing labels and positions. None hides references and remembers their
-										positions. Use Auto number on a component to override the drawing setting. You
-										can keep those choices or apply the drawing setting to all components. Drag
-										labels and values to position them. Values such as 10k and 4.7uF are formatted
-										automatically. You can edit manual labels even when numbering is off.
+										In General settings, click <strong>Run annotation</strong> and choose a row or
+										column order. Keep existing numbers or reset them in the chosen order. Click
+										Apply to number the drawing. Changing R1 to RL makes it a custom label. To
+										number it again, check <strong>Replace custom labels with numbers</strong>.
+										<strong>Hide numbers</strong> keeps custom labels visible. Drag labels and
+										values to position them. Values such as 10k and 4.7uF are formatted
+										automatically.
 									</td>
 								</tr>
 								<tr>
@@ -786,7 +793,7 @@
 				</div>
 			</div>
 		</div>
-		<script type="module" src="pages.c7eb7cf1.js"></script>
+		<script type="module" src="pages.8fc008a7.js"></script>
 	
 
 </body></html>
