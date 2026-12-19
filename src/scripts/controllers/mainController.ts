@@ -3,6 +3,7 @@ import * as SVG from "@svgdotjs/svg.js"
 import { Dropdown, Tooltip } from "bootstrap"
 import "../utils/impSVGNumber"
 import { waitForElementLoaded } from "../utils/domWatcher"
+import { gridStep } from "../utils/rfGeometry"
 import { setUpAboutCard } from "../utils/aboutCard"
 import hotkeys from "hotkeys-js"
 
@@ -1133,33 +1134,33 @@ export class MainController {
 			box = new SVG.Box(box.x, top, box.width, bottom - top)
 		}
 
-		if (!symbol.isNodeSymbol && symbol.groupName !== "Sources and generators" && symbol.tikzName !== "generic") {
+		// Extend compact connections in the picker only, before rotating the passive icons.
+		const previewLead = (pin: SVG.Point, dx: number, dy: number) => {
+			const tip = pin.add(new SVG.Point(dx, dy))
+			art.line(tip.x, tip.y, pin.x, pin.y)
+				.stroke({ color: defaultStroke, width, linecap: "round" })
+				.attr("data-preview-lead", true)
+				.back()
+			box = box.merge(new SVG.Box(tip.x, tip.y, 0, 0))
+		}
+		if (symbol.tikzName === "tlinestub") previewLead(variant.mid, -6, 0)
+		if (symbol.tikzName === "american potentiometer") {
+			const wiper = variant.pins.find((pin) => pin.name === "wiper")
+			if (wiper) previewLead(wiper.point.add(variant.mid), 0, -6)
+		}
+
+		if (!symbol.isNodeSymbol && symbol.groupName !== "Sources and generators") {
 			const start = variant.pins.find((pin) => pin.name === "START")?.point.add(variant.mid)
 			const end = variant.pins.find((pin) => pin.name === "END")?.point.add(variant.mid)
 			if (start && end) {
-				const stroke = { color: defaultStroke, width, linecap: "round" }
 				const contact = variant.symbol.node.querySelector("[data-contact-dot]")
 				const inset = contact ? Number(contact.getAttribute("r")) || 0 : 0
-				art.line(start.x - 6, start.y, start.x - inset, start.y)
-					.stroke(stroke)
-					.attr("data-preview-lead", true)
-					.back()
-				art.line(end.x + inset, end.y, end.x + 6, end.y)
-					.stroke(stroke)
-					.attr("data-preview-lead", true)
-					.back()
-				const left = Math.min(box.x, start.x - 6),
-					right = Math.max(box.x2, end.x + 6)
-				box = new SVG.Box(left, box.y, right - left, box.height)
-			}
-		}
-		// Capacitor plates are tall and close; match resistor/inductor preview width so the icon does not fill the cell.
-		if (symbol.tikzName === "capacitor" || symbol.tikzName === "variable capacitor") {
-			const step = 96 / 2.54 / 4
-			const half = 0.75 * step + 6
-			const midX = box.x + box.width / 2
-			if (box.width < 2 * half) {
-				box = new SVG.Box(midX - half, box.y, 2 * half, box.height)
+				// Match the two-step bodies of the resistor and inductor before adding the menu leads.
+				const capacitor = symbol.tikzName === "capacitor" || symbol.tikzName === "variable capacitor"
+				const extension = capacitor ? gridStep - (end.x - start.x) / 2 : 0
+				const length = 6 + extension - inset
+				previewLead(new SVG.Point(start.x - inset, start.y), -length, 0)
+				previewLead(new SVG.Point(end.x + inset, end.y), length, 0)
 			}
 		}
 		// Open terminal is a 0.0399 cm ring; pad to one grid step so the picker stroke stays 0.4 pt, not a filled blob.

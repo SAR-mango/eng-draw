@@ -1246,7 +1246,8 @@ async function main() {
 				if (title === "Active") assert.deepEqual(rows[1], ["Buffer", "Operational amplifier"])
 				if (title === "RF") {
 					const impedance = item.locator('[title="Impedance"]')
-					assert.equal(await impedance.locator("[data-preview-lead]").count(), 0)
+					assert.equal(await impedance.locator("[data-preview-lead]").count(), 2)
+					assert.equal(await item.locator('[title="Stub"] [data-preview-lead]').count(), 1)
 					assert.ok(await impedance.locator("use").evaluate((use) => Math.abs(use.getScreenCTM().b) > 0))
 				}
 				if (title === "Sources, wiring, and switches") {
@@ -1264,6 +1265,17 @@ async function main() {
 				}
 				if (title === "Passive") {
 					assert.equal(rows[0].at(-1), "Potentiometer")
+					assert.equal(await item.locator('[title="Potentiometer"] [data-preview-lead]').count(), 3)
+					const heights = await item.evaluate((menu) =>
+						["Resistor", "Inductor", "Capacitor"].map((name) => {
+							const leads = menu.querySelectorAll(`[title="${name}"] [data-preview-lead]`)
+							const bounds = [...leads].map((lead) => lead.getBoundingClientRect())
+							return Math.max(...bounds.map((b) => b.bottom)) - Math.min(...bounds.map((b) => b.top))
+						})
+					)
+					// Allow one Chromium layout unit for the different SVG viewport widths.
+					assert.ok(heights[0] > 0 && Math.max(...heights) - Math.min(...heights) <= 1 / 64, heights.join(", "))
+					console.log("Passive icon heights in CSS pixels (R, L, C)", heights)
 					const axis = await item.locator('[title="Potentiometer"] use').evaluate((use) => {
 						const m = use.getScreenCTM()
 						return [m.b, m.c]

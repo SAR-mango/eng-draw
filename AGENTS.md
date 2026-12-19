@@ -73,6 +73,8 @@ The Pages build includes the inductor arrow, property undo fix, manual annotatio
 
 ## Continuity log (append newest on top)
 
+- 2026-12-19: Restored menu leads on impedance and stub, extended the potentiometer wiper and matched capacitor icon height to R and L. Placed geometry stays compact. Pages build, typecheck and Chromium picker passed for all 43 icons. R/L/C measured within 0.011 CSS px. Previous release aeaa1f1 deployed and passed live symbol checks. Next, confirm the menu update on Pages.
+
 - 2026-12-19: Shortened SPST, capacitor, diode and potentiometer wiper leads. New vertical impedances and stubs connect directly at the body. Preserved older artwork and endpoints. Updated picker, manual and regression checks. Typecheck, 173 tests, 57-file Pages build and Chromium default, pins, symbols, picker, branches, defaults and design passed, including mixed versions, editable SVG and PNG. Next, verify the release on Pages.
 
 - 2026-12-19: Set new impedance previews and placements to vertical and updated README and manual. Inspected the initial axis selection. No tests run. Publication is separate. Prior release c04404a deployed successfully in run 50553281462 and live JS and CSS matched local files. Next is print review.
