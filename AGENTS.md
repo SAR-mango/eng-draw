@@ -47,7 +47,7 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 ## Current status
 
-New passives, diodes, sources, batteries, meters, SPST switches and impedances place in one click. Source, battery and meter pins stop at the first four-subdivision grid point outside the body. Other fixed inline pins extend at least one standard step (2.5 mm). Passive previews start vertically. Keyboard rotation and flipping refresh snap indicators immediately. SVG records use fixedPins on these parts. Older parts retain adjustable endpoints and transmission lines still span two clicks. Connected pin lengths no longer shift any symbol or annotation.
+New passives, diodes, sources, batteries, meters, SPST switches and impedances place in one click. Source, battery and meter pins stop at the first four-subdivision grid point outside the body. Other fixed inline pins extend at least one standard step (2.5 mm). Passives and impedances start vertically. Keyboard rotation and flipping refresh snap indicators immediately. SVG records use fixedPins on these parts. Older parts retain adjustable endpoints and transmission lines still span two clicks. Connected pin lengths no longer shift any symbol or annotation.
 
 The illustrated manual is in `docs/manual.md` and is linked from the in-product Help dialog. `npm run pages` builds the app into the repository root for the configured `main`-branch Pages source; the Markdown manual is rendered at `/docs/manual.html`. Fontshare identifies Satoshi as covered by the ITF Free Font License, which permits self-hosting on your own websites and applications. The app uses Satoshi for its interface, and drawing text uses the separately licensed fonts in `src/fonts/`. The Pages build copies the font license notices into `licenses/`.
 
@@ -72,6 +72,8 @@ Circuit annotation numbers by row or column. Keep existing annotations fills gap
 The Pages build includes the inductor arrow, property undo fix, manual annotation, Clear annotations, junction dot prompt and shorter pins. Next, review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--pins`, `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols`, `--defaults`, `--panels`, `--design`, `--tabs` and `--strokes`. Older transistor groups without template identity lack automatic numbering. Some dialog icons still use Material Symbols, which needs network access.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-19: Set new impedance previews and placements to vertical and updated README and manual. Inspected the initial axis selection. No tests run. Publication is separate. Prior release c04404a deployed successfully in run 50553281462 and live JS and CSS matched local files. Next is print review.
 
 - 2026-12-19: Disabled Parcel cache reuse because the launcher clears dist before building. After the missing index.html failure, npm run pages emitted 18 bundles and prepared 57 files with the existing cache present. Next, push the release and confirm the live script.
 

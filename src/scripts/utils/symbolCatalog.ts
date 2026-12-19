@@ -64,9 +64,8 @@ export function usesShortPins(tikzName: string) {
 /** New two-terminal library parts have fixed leads. Transmission lines still span two clicks. */
 export function fixedPinPlacement(tikzName: string): "horizontal" | "vertical" | undefined {
 	const name = familyForTikz(tikzName)?.pickerTikz ?? tikzName
-	if (passiveNames.has(name) || sourceNames.has(name)) return "vertical"
-	if (diodeNames.has(name) || ["generic", "normal open switch", "voltmeter", "ammeter"].includes(name))
-		return "horizontal"
+	if (passiveNames.has(name) || sourceNames.has(name) || name === "generic") return "vertical"
+	if (diodeNames.has(name) || ["normal open switch", "voltmeter", "ammeter"].includes(name)) return "horizontal"
 }
 
 const supplyNames = new Set(["sground", "tlground", "vcc", "supply-up-flat"])

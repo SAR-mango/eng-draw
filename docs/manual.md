@@ -118,7 +118,7 @@ The transistor-shaped toolbar icon opens the component picker. It contains these
 
 Passives, diodes, voltage and current sources, batteries, meters, SPST switches, and impedances have fixed pins. Source, battery, voltmeter and ammeter pins end at the first grid point outside the body on the standard four-subdivision grid. Other fixed inline pins extend at least 2.5 mm to a grid point. Use **Wire** to extend a connection. Existing drawings keep their saved endpoints.
 
-All four parts in **Passive** start vertically. The potentiometer wiper points left. Press <kbd>R</kbd> to rotate the preview counterclockwise or <kbd>Shift</kbd>+<kbd>R</kbd> to rotate clockwise. The next copy keeps the orientation you chose.
+All four parts in **Passive** and **Impedance** in **RF** start vertically. The potentiometer wiper points left. Press <kbd>R</kbd> to rotate the preview counterclockwise or <kbd>Shift</kbd>+<kbd>R</kbd> to rotate clockwise. The next copy keeps the orientation you chose.
 
 Transistor symbols are grouped so they move and select together. Ungroup a transistor when you need to edit its individual wires.
 
