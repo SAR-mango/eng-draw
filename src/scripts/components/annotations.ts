@@ -524,10 +524,6 @@ class AnnotationPair {
 		return this.boxes.label?.textContent ?? this.parked?.text
 	}
 
-	get hasNumber() {
-		return !!this.boxes.label && !this.customLabel
-	}
-
 	get customLabel() {
 		const text = this.labelText
 		const prefix = annotationPrefix(symbolName(this.host))
@@ -776,10 +772,9 @@ class AnnotationPair {
 		this.parked = undefined
 	}
 
-	suspend(clearNumber = false) {
-		if (this.customLabel) return
+	clearLabel() {
 		if (this.boxes.label) this.parked = this.layoutOf(this.boxes.label)
-		if (clearNumber && this.parked) this.parked = { ...this.parked, text: "" }
+		if (this.parked) this.parked = { ...this.parked, text: "" }
 		this.fields.label.value = ""
 		this.set("label", "")
 	}
@@ -812,7 +807,7 @@ function annotatable(components: CircuitComponent[]): SymbolHost[] {
 
 export function annotationControls(components: CircuitComponent[]) {
 	const hosts = annotatable(components)
-	return { hasParts: hosts.length > 0, hasNumbers: hosts.some((host) => host.annotations.hasNumber) }
+	return { hasParts: hosts.length > 0, hasLabels: hosts.some((host) => !!host.annotations.labelText) }
 }
 
 export type AnnotationMode = "rows" | "columns"
@@ -835,16 +830,38 @@ export function preparePastedReferences(copies: CircuitComponent[]) {
 	for (const host of pasted) {
 		const reference = key(host)
 		if (!reference) continue
-		if (used.has(reference)) host.annotations.suspend(true)
+		if (used.has(reference)) host.annotations.clearLabel()
 		used.add(reference)
 	}
 }
 
-export function hideNumbers() {
+export function clearAnnotations() {
 	const main = MainController.instance
 	main.cancelPreview()
-	for (const host of annotatable(main.circuitComponents)) host.annotations.suspend()
-	Undo.addState()
+	const hosts = annotatable(main.circuitComponents).filter((host) => host.annotations.labelText)
+	const dialog = document.getElementById("clearAnnotationDialog") as HTMLDialogElement
+	const numbers = document.getElementById("clearNumbers") as HTMLInputElement
+	const labels = document.getElementById("clearLabels") as HTMLInputElement
+	const clear = dialog.querySelector<HTMLButtonElement>("button[value=clear]")
+	numbers.disabled = !hosts.some((host) => !host.annotations.customLabel)
+	labels.disabled = !hosts.some((host) => host.annotations.customLabel)
+	numbers.checked = !numbers.disabled
+	labels.checked = false
+	const update = () => {
+		clear.disabled = !numbers.checked && !labels.checked
+	}
+	dialog.onchange = update
+	update()
+	dialog.returnValue = ""
+	dialog.onkeydown = (event) => event.stopPropagation()
+	dialog.onclose = () => {
+		if (dialog.returnValue !== "clear") return
+		for (const { annotations } of hosts) {
+			if (annotations.customLabel ? labels.checked : numbers.checked) annotations.clearLabel()
+		}
+		Undo.addState()
+	}
+	dialog.showModal()
 }
 
 function numberParts(hosts: SymbolHost[], mode: AnnotationMode, reset: boolean, resetLabels: boolean) {

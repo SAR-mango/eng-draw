@@ -133,8 +133,8 @@ export class PropertyController {
 	public syncCircuitAnnotation() {
 		const section = document.getElementById("annotationSettings")
 		if (!section) return
-		const { hasParts, hasNumbers } = annotationControls(MainController.instance.circuitComponents)
-		document.getElementById("annotateOff").hidden = !hasNumbers
+		const { hasParts, hasLabels } = annotationControls(MainController.instance.circuitComponents)
+		document.getElementById("clearAnnotations").hidden = !hasLabels
 		section.classList.toggle("d-none", !hasParts)
 	}
 

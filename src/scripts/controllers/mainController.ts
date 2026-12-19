@@ -41,7 +41,7 @@ import {
 	PropertyEditorController,
 	type AnnotationMode,
 	runAnnotation,
-	hideNumbers,
+	clearAnnotations,
 } from "../internal"
 import { arrowGeometry } from "../utils/arrowGeometry"
 import { symbolTemplate } from "../utils/symbolTemplates"
@@ -214,7 +214,7 @@ export class MainController {
 		})
 
 		document.getElementById("runAnnotation").addEventListener("click", runAnnotation)
-		document.getElementById("annotateOff").addEventListener("click", hideNumbers)
+		document.getElementById("clearAnnotations").addEventListener("click", clearAnnotations)
 
 		canvasPromise.then(() => {
 			EraseController.instance

@@ -57,6 +57,21 @@
 				</div>
 			</form>
 		</dialog>
+		<dialog id="clearAnnotationDialog" aria-labelledby="clearAnnotationTitle">
+			<form method="dialog">
+				<h5 id="clearAnnotationTitle">Clear annotations</h5>
+				<label class="form-check"
+					><input type="checkbox" class="form-check-input" id="clearNumbers" checked />Annotations</label
+				>
+				<label class="form-check"
+					><input type="checkbox" class="form-check-input" id="clearLabels" />Custom labels</label
+				>
+				<div class="d-flex justify-content-end gap-2 mt-3">
+					<button type="submit" class="btn btn-outline-secondary" value="cancel">Cancel</button>
+					<button type="submit" class="btn btn-primary" value="clear">Clear</button>
+				</div>
+			</form>
+		</dialog>
 		<dialog id="annotationDialog" aria-labelledby="annotationDialogTitle">
 			<form method="dialog">
 				<h5 id="annotationDialogTitle">Circuit annotation</h5>
@@ -508,9 +523,9 @@
 										<button
 											type="button"
 											class="btn btn-sm btn-outline-secondary"
-											id="annotateOff"
+											id="clearAnnotations"
 											hidden>
-											Hide numbers
+											Clear annotations
 										</button>
 									</div>
 									<label class="property-switch-row form-switch"
@@ -865,9 +880,9 @@
 										column order. Keep existing numbers or reset them in the chosen order. Click
 										Apply to number the drawing. Changing R1 to RL makes it a custom label. To
 										number it again, check <strong>Replace custom labels with numbers</strong>.
-										<strong>Hide numbers</strong> keeps custom labels visible. Drag labels and
-										values to position them. Values such as 10k and 4.7uF are formatted
-										automatically.
+										<strong>Clear annotations</strong> lets you remove numbers, custom labels or
+										both. Drag labels and values to position them. Values such as 10k and 4.7uF are
+										formatted automatically.
 									</td>
 								</tr>
 								<tr>

@@ -148,7 +148,7 @@ Numbering runs only when you ask. Moving or deleting parts leaves other numbers 
 - **Reset existing annotations** renumbers parts in the chosen order. Values and label placement are preserved.
 - **Replace custom labels with numbers** is a separate choice, off by default. Changing R1 to R12 still gives the resistor a numbered reference. Changing it to RL makes it a custom label. Check this box to include RL in numbering again, or edit it back to a reference such as R1.
 
-**Hide numbers** hides numbered references and keeps custom labels visible. Choose **Keep existing annotations** on the next run to restore hidden numbers. Undo reverses an annotation run in one step. Drag a label or value to reposition it. Both move with the part and snap at twice the drawing grid density.
+**Clear annotations** removes numbered references (**Annotations**), **Custom labels**, or both from parts eligible for numbering. Values stay in place. Undo restores the cleared text in one step. Drag a label or value to reposition it. Both move with the part and snap at twice the drawing grid density.
 
 Common electrical prefixes and units are formatted in values: for example, a resistor value of `10k` or capacitor value of `4.7uF`. You can edit labels at any time. The usual prefixes are R, L, C, Z, V, and I for quantities; Q, U, D, S, and B are upright part references. Digital parts use U. RF references include A, TL, and ST.
 
@@ -204,7 +204,7 @@ Here <kbd>Ctrl</kbd> is used on Windows/Linux and <kbd>⌘</kbd> is used on macO
 - If a wire is not connected, zoom in and check that its endpoint is on the component’s highlighted snap point. Hold Shift only when you intentionally need a non-grid location.
 - If crossing wires should connect, draw an explicit branch and enable Auto junction dots. A plain crossing stays separate.
 - If the right pane shows component properties when you want drawing settings, click empty canvas or deselect the objects first.
-- If a label is hidden, select the part and check its Label, Value, visibility, or annotation settings. **Hide numbers** keeps the stored positions of numbered references.
+- If a label is hidden, select the part and check its Label, Value, visibility, or annotation settings.
 - If a drawing is hard to find after a reload, use the tab manager. Each open tab has its own drawing; use Save to make an SVG backup outside the browser.
 - If a downloaded SVG must be edited later, use Save or Export SVG. PNG is a picture and does not retain editable eng-draw objects.
 - The static GitHub Pages version does not run the optional Python sharing server. File-based SVG save/load and image export work in the browser.

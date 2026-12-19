@@ -9,10 +9,9 @@ export type AnnotationApi = {
 	write(save: object): void
 	read(save: object): void
 	readonly hasValue: boolean
-	readonly hasNumber: boolean
 	readonly labelText: string | undefined
 	readonly customLabel: boolean
-	suspend(clearNumber?: boolean): void
+	clearLabel(): void
 	number(reference: string): void
 	detach(role: AnnotationRole): void
 }
