@@ -69,9 +69,11 @@ Circuit annotation numbers by row or column. Keep existing annotations fills gap
 
 ## Remaining work and next step
 
-Grid alignment and vertical passive placement are live on GitHub Pages from main at e490ef3. The steeper inductor arrow, property undo fix, manual annotation and junction dot prompt are source changes awaiting a separate publication request. Next, review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--pins`, `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols`, `--defaults`, `--panels`, `--design`, `--tabs` and `--strokes`. Older transistor groups without template identity lack automatic numbering. Some dialog icons still use Material Symbols, which needs network access.
+The Pages build includes the inductor arrow, property undo fix, manual annotation, Clear annotations, junction dot prompt and shorter pins. Next, review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--pins`, `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols`, `--defaults`, `--panels`, `--design`, `--tabs` and `--strokes`. Older transistor groups without template identity lack automatic numbering. Some dialog icons still use Material Symbols, which needs network access.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-19: Disabled Parcel cache reuse because the launcher clears dist before building. After the missing index.html failure, npm run pages emitted 18 bundles and prepared 57 files with the existing cache present. Next, push the release and confirm the live script.
 
 - 2026-12-19: Compacted the continuity log after the loaded instructions cut off mid-entry. Verified the guidance, current status and recent entries against bd717bb and checked the file size. Documentation only. Pin changes were pushed as bd717bb. Next is print review.
 

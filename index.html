@@ -19,7 +19,7 @@
 		<meta name="description" property="og:description" content="Create engineering drawings and save them as editable SVGs.">
 		<meta charset="UTF-8">
 
-		<link rel="stylesheet" href="pages.23ff515b.css">
+		<link rel="stylesheet" href="pages.35cc0209.css">
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
 		<link rel="preload" href="symbols.6b2e3ed1.svg" type="image/svg+xml" as="fetch" id="symbolDBlink" crossorigin="anonymous">
 	</head>
@@ -32,6 +32,17 @@
 				<div class="d-flex justify-content-end gap-2">
 					<button type="submit" class="btn btn-outline-secondary" value="keep" autofocus="">Keep dots</button>
 					<button type="submit" class="btn btn-danger" value="erase">Erase all</button>
+				</div>
+			</form>
+		</dialog>
+		<dialog id="clearAnnotationDialog" aria-labelledby="clearAnnotationTitle">
+			<form method="dialog">
+				<h5 id="clearAnnotationTitle">Clear annotations</h5>
+				<label class="form-check"><input type="checkbox" class="form-check-input" id="clearNumbers" checked="">Annotations</label>
+				<label class="form-check"><input type="checkbox" class="form-check-input" id="clearLabels">Custom labels</label>
+				<div class="d-flex justify-content-end gap-2 mt-3">
+					<button type="submit" class="btn btn-outline-secondary" value="cancel">Cancel</button>
+					<button type="submit" class="btn btn-primary" value="clear">Clear</button>
 				</div>
 			</form>
 		</dialog>
@@ -322,8 +333,8 @@
 										<button type="button" class="btn btn-sm btn-outline-secondary" id="runAnnotation">
 											Run annotation
 										</button>
-										<button type="button" class="btn btn-sm btn-outline-secondary" id="annotateOff" hidden="">
-											Hide numbers
+										<button type="button" class="btn btn-sm btn-outline-secondary" id="clearAnnotations" hidden="">
+											Clear annotations
 										</button>
 									</div>
 									<label class="property-switch-row form-switch">Auto junction dots<input class="form-check-input" id="autoJunctions" autocomplete="off" role="switch" type="checkbox"></label>
@@ -604,9 +615,9 @@
 										column order. Keep existing numbers or reset them in the chosen order. Click
 										Apply to number the drawing. Changing R1 to RL makes it a custom label. To
 										number it again, check <strong>Replace custom labels with numbers</strong>.
-										<strong>Hide numbers</strong> keeps custom labels visible. Drag labels and
-										values to position them. Values such as 10k and 4.7uF are formatted
-										automatically.
+										<strong>Clear annotations</strong> lets you remove numbers, custom labels or
+										both. Drag labels and values to position them. Values such as 10k and 4.7uF are
+										formatted automatically.
 									</td>
 								</tr>
 								<tr>
@@ -793,7 +804,7 @@
 				</div>
 			</div>
 		</div>
-		<script type="module" src="pages.8fc008a7.js"></script>
+		<script type="module" src="pages.af849159.js"></script>
 	
 
 </body></html>
