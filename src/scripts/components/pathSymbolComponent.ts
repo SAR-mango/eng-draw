@@ -420,7 +420,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.dragStartLine.front()
 		this.dragEndLine.front()
 		this.syncSymbolGeometry()
-		this.fitFixedPins()
+		// The variable and fixed tracks share endpoints. Preserve longer leads in older drawings.
+		if (!this.connectsAtBody) this.fitFixedPins()
 		this.update(hadCoilArrow || this.hasCoilArrow)
 		this.updateTheme()
 	}
@@ -669,6 +670,13 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		this.scaleState.y = Math.abs(this.scaleState.y) * (this.mirror.value ? -1 : 1)
 	}
 
+	private get connectsAtBody() {
+		const name = this.referenceSymbol.tikzName
+		return ["generic", "american resistor", "american inductor", "american potentiometer"].includes(
+			familyForTikz(name)?.pickerTikz ?? name
+		)
+	}
+
 	/** Size leads only on creation or a body change. Loaded drawings keep their wired endpoints. */
 	private fitFixedPins() {
 		if (!this.fixedPins) return
@@ -678,7 +686,7 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		// A switch lead meets the outer rim of the contact.
 		const radius = this.relSymbolEnd.sub(this.relSymbolStart).abs() / 2 + this.contactDotRadius()
 		const scaledRadius = radius * Math.abs(this.scaleState.x)
-		const span = this.referenceSymbol.tikzName === "generic" ? scaledRadius : fixedPinHalfSpan(scaledRadius)
+		const span = this.connectsAtBody ? scaledRadius : fixedPinHalfSpan(scaledRadius)
 		const offset = axis.abs() ? axis.mul(span / axis.abs()) : new SVG.Point(span, 0)
 		this.referencePoints = [center.sub(offset), center.add(offset)]
 	}
@@ -742,8 +750,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			endLineStartPoint = insetToward(this.referencePoints[1], endLineStartPoint, contactRadius)
 		}
 
-		// A round-capped line of zero length still paints a dot. Older impedances may have wired leads.
-		if (this.referenceSymbol.tikzName === "generic") {
+		// A round-capped line of zero length still paints a dot. Older drawings may have wired leads.
+		if (this.connectsAtBody) {
 			if (startLineEndPoint.eq(this.referencePoints[0], 0.001)) this.startLine.hide()
 			else this.startLine.show()
 			if (endLineStartPoint.eq(this.referencePoints[1], 0.001)) this.endLine.hide()

@@ -187,8 +187,8 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 		await clear()
 		await page.click("#runAnnotation")
 		await page.click("#annotationDialog button[value=apply]")
-		// Select the exposed lead, clear of the label's hit box.
-		await click(x + (i % 2 ? 37 : 0), 900 + (i % 2 ? 0 : 37))
+		const coil = await page.locator('#canvas use[*|href="#path_american-inductor-v2"]').last().boundingBox()
+		await click(coil.x + coil.width / 2, coil.y + coil.height / 2)
 		await field("value").fill("10mH")
 		await page.getByRole("switch", { name: "Variable", exact: true }).check()
 		await clear()

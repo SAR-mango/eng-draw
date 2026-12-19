@@ -352,6 +352,25 @@ async function main() {
 			assert.deepEqual(await gateWidths(), widths)
 			assert.deepEqual((await save()).data, mixed.data)
 
+			// Switching to a variable part must keep both old wired spans and new body terminals.
+			await fixture(
+				["american resistor", "american inductor"].flatMap((id, i) =>
+					[2, 1].map((half) => ({
+						...part(id, 8 - half, i * 10 + half * 3, 8 + half, i * 10 + half * 3),
+						fixedPins: true,
+					}))
+				)
+			)
+			const spans = await page.evaluate(() =>
+				window.mainController.circuitComponents.map((c) => {
+					const before = c.toJson().points
+					c.applyFamilySymbol("variable " + c.referenceSymbol.tikzName)
+					return { before, after: c.toJson().points, leads: c.junctionLeads().length }
+				})
+			)
+			for (const { before, after } of spans) assert.deepEqual(after, before)
+			assert.deepEqual(spans.map((s) => s.leads), [2, 0, 2, 0])
+
 			// Use the real grouped transistor, including its saved widths and arrowhead.
 			await pick("NMOS")
 			await page.mouse.click(320, 350)
@@ -1513,16 +1532,16 @@ async function main() {
 				assert.equal(lengths.length, samples.filter((title) => !threeTerminal.has(title)).length)
 				const step = 96 / 2.54 / 4
 				for (const { id, points, lengths: pins } of lengths) {
-					assert.equal(pins.length, id === "generic" ? 0 : 2, id)
+					const bodyOnly = ["american resistor", "american inductor", "american potentiometer", "generic"].includes(id)
+					assert.equal(pins.length, bodyOnly ? 0 : 2, id)
 					for (const length of pins) assert.ok(length > 0 && length <= step + 0.001, id + " lead " + length)
-					if (id === "generic") assert.ok(Math.abs(Math.abs(points[1].y - points[0].y) - 2 * step) < 0.001)
+					if (bodyOnly) assert.ok(Math.abs(Math.abs(points[1].y - points[0].y) - 2 * step) < 0.001)
 					for (const { x, y } of points) {
 						for (const value of [x, y]) {
 							assert.ok(Math.abs(value - Math.round(value / step) * step) < 0.001, id + " tip " + value)
 						}
 					}
-					const vertical = ["american resistor", "american inductor", "capacitor", "american potentiometer", "generic"]
-					if (vertical.includes(id))
+					if (bodyOnly || id === "capacitor")
 						assert.equal(points[0].x, points[1].x, id + " starts vertical")
 				}
 				const leads = await page

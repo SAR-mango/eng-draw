@@ -127,7 +127,7 @@ the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.
 
 Place passives, diodes, sources, batteries, meters, SPST switches and impedances with one click.
-Fixed leads stop at the first point outside the body on the standard four-subdivision grid. Connect wires directly to either end of the impedance rectangle or to the input end of the stub.
+Fixed leads stop at the first point outside the body on the standard four-subdivision grid. Connect wires directly to the ends of resistors, inductors, potentiometer tracks and impedances, or to the input end of a stub. The menu icons show extra leads to mark the connections.
 Passives and impedances start vertically. The potentiometer wiper points left. Press R to rotate before or after placement.
 Sources start vertically with positive voltage at the top or current pointing up.
 Older drawings retain their editable lead lengths. Transmission lines still use two endpoints.
