@@ -1133,7 +1133,7 @@ export class MainController {
 			box = new SVG.Box(box.x, top, box.width, bottom - top)
 		}
 
-		if (!symbol.isNodeSymbol && symbol.groupName !== "Sources and generators") {
+		if (!symbol.isNodeSymbol && symbol.groupName !== "Sources and generators" && symbol.tikzName !== "generic") {
 			const start = variant.pins.find((pin) => pin.name === "START")?.point.add(variant.mid)
 			const end = variant.pins.find((pin) => pin.name === "END")?.point.add(variant.mid)
 			if (start && end) {
@@ -1220,7 +1220,7 @@ export class MainController {
 			}
 			svgIcon.attr("data-source-preview", "vertical")
 		}
-		if (pickerGroupName(symbol) === "Passive") {
+		if (pickerGroupName(symbol) === "Passive" || symbol.tikzName === "generic") {
 			art.rotate(-90, 0, 0)
 			box = new SVG.Box(box.y, -box.x2, box.h, box.w)
 		}

@@ -82,10 +82,11 @@ test("fixed and variable inductors have four equal open arches between the leads
 	}
 })
 
-test("the transmission-line stub has one short feed and keeps the old pinless artwork", () => {
+test("the stub starts at the connection point and preserves the version 4 feed", () => {
 	assert.deepEqual(symbolDesign("tlinestub")!.pins, [["center", 0, 0]])
 	assert.equal(paths("tlinestub", 3).length, 0)
-	const [pin] = paths("tlinestub")
+	assert.equal(symbolDesign("tlinestub")!.svg, symbolDesign("tlinestub", false, 3)!.svg)
+	const [pin] = paths("tlinestub", 4)
 	assert.deepEqual(pin.slice(0, 2), [0, 0])
 	near(pin[2], 1)
 	assert.deepEqual(symbolDesign("tline")!.pins, [
@@ -156,7 +157,7 @@ test("stroke weights are in paper units, independent of the snap grid", () => {
 
 test("Only the potentiometer has a wiper terminal on new passive symbols", () => {
 	const pins = symbolDesign("american resistor")!.pins
-	assert.deepEqual(symbolDesign("american potentiometer")!.pins, [...pins, ["wiper", 0, -2]])
+	assert.deepEqual(symbolDesign("american potentiometer")!.pins, [...pins, ["wiper", 0, -1]])
 	for (const name of ["variable american resistor", "variable american inductor", "variable capacitor"]) {
 		assert.equal(symbolDesign(name)!.pins.length, 2)
 		assert.equal(symbolDesign(name, false, 2)!.pins.length, 3)
@@ -183,15 +184,16 @@ test("the variable inductor arrow follows the coil and clears the last arch", ()
 
 test("The US potentiometer has a centered filled wiper clear of the three zigzags", () => {
 	const name = "american potentiometer"
-	assert.equal(latestDesignVersion(name), 4)
+	assert.equal(latestDesignVersion(name), 5)
 	const rounded = paths(name).map((path) => path.map((n) => +n.toFixed(6)))
 	assert.deepEqual(rounded, [
 		[-1, 0, -0.9, -0.75, -0.4, -0.45, 0.4, -0.15, -0.4, 0.15, 0.4, 0.45, -0.4, 0.75, 0.4, 0.9, 0, 1],
-		[0, -2, -0.6],
+		[0, -1, -0.6],
 		[0, -0.45, -0.2, -0.9, 0.2, -0.9],
 	])
 	assert.match(symbolDesign(name)!.svg, /<path [^>]+fill="currentColor"/)
-	assert.deepEqual(symbolDesign(name)!.pins, symbolDesign(name, false, 3)!.pins)
+	assert.deepEqual(symbolDesign(name, false, 4)!.pins.at(-1), ["wiper", 0, -2])
+	near(paths(name, 4)[1][1], -2)
 })
 
 test("Version 3 drawings keep the flat potentiometer contact", () => {
@@ -203,7 +205,7 @@ test("Version 3 drawings keep the flat potentiometer contact", () => {
 	near(stem[2], -0.5)
 	near(bar[1], stem[2])
 	assert.ok(bar[0] < -1 / 6 && bar[2] > 0 && bar[2] < 0.5)
-	assert.deepEqual(symbolDesign(name, false, 2)!.pins, symbolDesign(name)!.pins)
+	assert.deepEqual(symbolDesign(name, false, 2)!.pins, symbolDesign(name, false, 3)!.pins)
 })
 
 test("Tall flip-flops and latches align each pin with its row and retain old geometry on reload", () => {

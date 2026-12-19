@@ -35,7 +35,6 @@ import {
 	Currentable,
 	EnvironmentVariableController,
 	fixedPinPlacement,
-	usesShortPins,
 	familyChoiceForTikz,
 	familyForTikz,
 	pickerDisplayName,
@@ -678,10 +677,8 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		const axis = end.sub(start)
 		// A switch lead meets the outer rim of the contact.
 		const radius = this.relSymbolEnd.sub(this.relSymbolStart).abs() / 2 + this.contactDotRadius()
-		const span = fixedPinHalfSpan(
-			radius * Math.abs(this.scaleState.x),
-			usesShortPins(this.referenceSymbol.tikzName)
-		)
+		const scaledRadius = radius * Math.abs(this.scaleState.x)
+		const span = this.referenceSymbol.tikzName === "generic" ? scaledRadius : fixedPinHalfSpan(scaledRadius)
 		const offset = axis.abs() ? axis.mul(span / axis.abs()) : new SVG.Point(span, 0)
 		this.referencePoints = [center.sub(offset), center.add(offset)]
 	}
@@ -745,6 +742,13 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 			endLineStartPoint = insetToward(this.referencePoints[1], endLineStartPoint, contactRadius)
 		}
 
+		// A round-capped line of zero length still paints a dot. Older impedances may have wired leads.
+		if (this.referenceSymbol.tikzName === "generic") {
+			if (startLineEndPoint.eq(this.referencePoints[0], 0.001)) this.startLine.hide()
+			else this.startLine.show()
+			if (endLineStartPoint.eq(this.referencePoints[1], 0.001)) this.endLine.hide()
+			else this.endLine.show()
+		}
 		this.recalculateResizePoints()
 		this.startLine.plot(
 			this.referencePoints[0].x,
@@ -805,7 +809,9 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 
 	/** Lead geometry excludes the symbol body, even when it lies on the wire axis. */
 	public junctionLeads() {
-		return [this.startLine, this.endLine].map((line) => line.array().map(([x, y]) => ({ x, y })))
+		return [this.startLine, this.endLine]
+			.filter((line) => line.visible())
+			.map((line) => line.array().map(([x, y]) => ({ x, y })))
 	}
 
 	private stretchTline() {

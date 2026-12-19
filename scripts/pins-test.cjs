@@ -153,7 +153,7 @@ module.exports = async ({ page, pick, save, load, errors, output }) => {
 	await press("Escape")
 	const cap = (await parts()).at(-1)
 	const grid = 96 / 2.54 / 4
-	assert.ok(Math.abs(cap.points[1].x - cap.points[0].x - 4 * grid) < 0.001)
+	assert.ok(Math.abs(cap.points[1].x - cap.points[0].x - 2 * grid) < 0.001)
 	const ends = await page.evaluate(
 		(points) =>
 			points.map(({ x, y }) => {

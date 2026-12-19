@@ -35,11 +35,11 @@ function passive(name: string, version: number) {
 	const kind = name.replace(/^variable /, "")
 	if (kind === "american potentiometer" && version >= 4) {
 		// KiCad Device:R_Potentiometer_US, rotated for a left-to-right path.
-		// One 100 mil interval is one grid step. Extend the wiper lead to the next grid point.
+		const wiper = version >= 5 ? -1 : -2
 		const track = path("M-1 0H-.9L-.75 -.4 -.45 .4 -.15 -.4 .15 .4 .45 -.4 .75 .4 .9 0H1")
-		const stem = path("M0 -2V-.6", thin)
+		const stem = path(`M0 ${wiper}V-.6`, thin)
 		const arrow = path("M0 -.45L-.2 -.9 .2 -.9Z", thin + ' fill="currentColor"')
-		return bipole(track + stem + arrow, 1, [["wiper", 0, -2]])
+		return bipole(track + stem + arrow, 1, [["wiper", 0, wiper]])
 	}
 	let svg: string
 	switch (kind) {
@@ -211,7 +211,8 @@ export function barrelRim(length: number) {
 }
 
 export function latestDesignVersion(name: string) {
-	if (name === "american potentiometer" || name === "variable american inductor" || name === "tlinestub") return 4
+	if (name === "american potentiometer" || name === "tlinestub") return 5
+	if (name === "variable american inductor") return 4
 	if (
 		[
 			"op amp",
@@ -298,7 +299,8 @@ export function symbolDesign(
 		case "tline":
 			return bipole(barrelArtwork(3 * g), 1.5)
 		case "tlinestub":
-			if (version === 3) return design(`<g transform="translate(${g} 0)">${barrelArtwork(2 * g)}</g>`, center)
+			if (version === 3 || version >= 5)
+				return design(`<g transform="translate(${g} 0)">${barrelArtwork(2 * g)}</g>`, center)
 			return design(
 				path("M0 0H1", thin) + `<g transform="translate(${2 * g} 0)">${barrelArtwork(2 * g)}</g>`,
 				center

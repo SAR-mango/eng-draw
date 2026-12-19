@@ -10,11 +10,11 @@ import {
 	tlineHalfHeight,
 } from "../src/scripts/utils/rfGeometry.ts"
 
-test("fixed leads reach the first standard grid point at least one step beyond the body", () => {
+test("fixed leads reach the first standard grid point strictly beyond the body", () => {
 	for (const radius of [0.2, 0.52, 0.675, 1, 1 + 1e-12, 1.175, 1.5, 1.75, 2, 2.01, 8.25]) {
 		const steps = fixedPinHalfSpan(radius * gridStep) / gridStep
 		assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9)
-		assert.ok(steps - radius >= 1 - 1e-9 && steps - radius < 2)
+		assert.ok(steps > radius && steps - radius <= 1 + 1e-9)
 	}
 })
 

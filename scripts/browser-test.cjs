@@ -312,6 +312,11 @@ async function main() {
 				part("american potentiometer", 50, 4, 56, 4),
 				{ ...part("american potentiometer", 50, 14, 56, 14), symbolVersion: 3 },
 				{ ...part("american potentiometer", 50, 24, 56, 24), symbolVersion: 4 },
+				{ ...part("american potentiometer", 51, 30, 55, 30), symbolVersion: 5, fixedPins: true },
+				node("tlinestub", 40, 24, { symbolVersion: 4 }),
+				node("tlinestub", 40, 30, { symbolVersion: 5 }),
+				{ ...part("generic", 27, 24, 31, 24), fixedPins: true },
+				{ ...part("generic", 28, 30, 30, 30), fixedPins: true },
 			])
 			const mixed = await save()
 			assert.equal(mixed.data.drawing.components[0].symbolVersion, undefined)
@@ -323,7 +328,9 @@ async function main() {
 			for (const name of ["node_latch-SR", "path_american-potentiometer"]) {
 				for (const version of [2, 3]) assert.ok(mixed.markup.includes(`id="${name}-v${version}"`), name)
 			}
-			assert.ok(mixed.markup.includes('id="path_american-potentiometer-v4"'))
+			for (const name of ["node_tlinestub", "path_american-potentiometer"]) {
+				for (const version of [4, 5]) assert.ok(mixed.markup.includes(`id="${name}-v${version}"`), name)
+			}
 			const gateWidths = () =>
 				page
 					.locator("#canvas [data-gate-inputs] .clickBackground")
@@ -336,6 +343,12 @@ async function main() {
 			const widths = await gateWidths()
 			assert.ok(Math.abs(widths[0] - 8 * step) < 2 && Math.abs(widths[1] - 6 * step) < 2)
 			await load(mixed.destination)
+			const impedanceLeads = await page.evaluate(() =>
+				window.mainController.circuitComponents
+					.filter((c) => c.referenceSymbol?.tikzName === "generic")
+					.map((c) => c.junctionLeads().length)
+			)
+			assert.deepEqual(impedanceLeads, [2, 0])
 			assert.deepEqual(await gateWidths(), widths)
 			assert.deepEqual((await save()).data, mixed.data)
 
@@ -1231,6 +1244,11 @@ async function main() {
 					.locator(".component-menu-row")
 					.evaluateAll((rows) => rows.map((row) => [...row.children].map((c) => c.title)))
 				if (title === "Active") assert.deepEqual(rows[1], ["Buffer", "Operational amplifier"])
+				if (title === "RF") {
+					const impedance = item.locator('[title="Impedance"]')
+					assert.equal(await impedance.locator("[data-preview-lead]").count(), 0)
+					assert.ok(await impedance.locator("use").evaluate((use) => Math.abs(use.getScreenCTM().b) > 0))
+				}
 				if (title === "Sources, wiring, and switches") {
 					assert.deepEqual(
 						rows.map((row) => row.length),
@@ -1483,19 +1501,16 @@ async function main() {
 				assert.equal(lengths.length, samples.filter((title) => !threeTerminal.has(title)).length)
 				const step = 96 / 2.54 / 4
 				for (const { id, points, lengths: pins } of lengths) {
-					for (const length of pins) {
-						const short = /source$|^(battery|ammeter|voltmeter)$/.test(id)
-						assert.ok(
-							short ? length > 0 && length <= step + 0.001 : length >= step - 0.001 && length < 2 * step,
-							id + " lead " + length
-						)
-					}
+					assert.equal(pins.length, id === "generic" ? 0 : 2, id)
+					for (const length of pins) assert.ok(length > 0 && length <= step + 0.001, id + " lead " + length)
+					if (id === "generic") assert.ok(Math.abs(Math.abs(points[1].y - points[0].y) - 2 * step) < 0.001)
 					for (const { x, y } of points) {
 						for (const value of [x, y]) {
 							assert.ok(Math.abs(value - Math.round(value / step) * step) < 0.001, id + " tip " + value)
 						}
 					}
-					if (["american resistor", "american inductor", "capacitor", "american potentiometer"].includes(id))
+					const vertical = ["american resistor", "american inductor", "capacitor", "american potentiometer", "generic"]
+					if (vertical.includes(id))
 						assert.equal(points[0].x, points[1].x, id + " starts vertical")
 				}
 				const leads = await page
@@ -1531,7 +1546,7 @@ async function main() {
 			// Exercise real dragging for every reviewed symbol, including grouped transistors.
 			for (const [index, name] of samples.entries()) {
 				const component = original.data.drawing.components[index * 2]
-				if (name === "Potentiometer") assert.equal(component.symbolVersion, 4)
+				if (name === "Potentiometer") assert.equal(component.symbolVersion, 5)
 				const start = await page.evaluate((component) => {
 					if (component.type === "group") {
 						const [a, b] = component.components[0].points
@@ -2116,9 +2131,9 @@ async function main() {
 			const use = [...document.querySelectorAll("#canvas use")].find((node) =>
 				(node.getAttribute("href") || node.getAttribute("xlink:href") || "").includes("node_tlinestub")
 			)
-			const symbol = document.querySelector("#node_tlinestub-v4")
+			const symbol = document.querySelector("#node_tlinestub-v5")
 			return {
-				found: Boolean(use),
+				found: use?.href.baseVal === "#node_tlinestub-v5",
 				barrel: symbol?.querySelector("[data-tline-barrel]")?.getAttribute("d") || "",
 			}
 		})
