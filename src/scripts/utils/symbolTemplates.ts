@@ -12,7 +12,7 @@ export type TemplateWire = {
 }
 type Point = [x: number, y: number]
 
-export function symbolTemplate(name: string): { type: string; components: TemplateWire[] } | null {
+export function symbolTemplate(name: string, preview = false): { type: string; components: TemplateWire[] } | null {
 	const bipolar = name === "npn" || name === "pnp"
 	if (!bipolar && name !== "nmos" && name !== "pmos") return null
 
@@ -53,15 +53,12 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		}
 		return { type: "group", components }
 	}
-	// A three-step span puts the gate one grid step from its terminal.
+	// The gate midpoint and the ends of both branches are the three version 7 terminals.
 	const wires = [
-		wire([
-			[-1, 0],
-			[0, 0],
-		]),
 		wire(
 			[
 				[0, -1],
+				[0, 0],
 				[0, 1],
 			],
 			0.8
@@ -75,6 +72,13 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 		),
 	]
 
+	if (preview)
+		wires.push(
+			wire([
+				[-1, 0],
+				[0, 0],
+			])
+		)
 	for (const sign of [-1, 1]) {
 		const start: Point = [0.35, sign]
 		const bend: Point = [2, sign]
@@ -84,7 +88,8 @@ export function symbolTemplate(name: string): { type: string; components: Templa
 			outward ? "end"
 			: inward ? "start"
 			: undefined
-		wires.push(wire([start, bend], 0.4, arrow), wire([bend, [2, sign * 2]]))
+		wires.push(wire([start, bend], 0.4, arrow))
+		if (preview) wires.push(wire([bend, [2, sign * 2]]))
 	}
 	return { type: "group", components: wires }
 }

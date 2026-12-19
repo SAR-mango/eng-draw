@@ -357,7 +357,7 @@ async function main() {
 			await page.mouse.click(320, 350)
 			await page.keyboard.press("Escape")
 			const transistor = (await save()).data.drawing.components.at(-1)
-			const gate = { ...transistor.components[0].points[0] }
+			const gate = { ...transistor.components[0].points[1] }
 			for (const branch of transistor.components)
 				for (const point of branch.points) {
 					point.x += 6 * step - gate.x
@@ -367,11 +367,11 @@ async function main() {
 				part("battery", 1, 0, 1, 8),
 				node("tlground", 1, 8),
 				wire([1, 0], [8, 0]),
-				part("american resistor", 8, 0, 8, 4),
+				part("american resistor", 8, 0, 8, 5),
 				transistor,
 				wire([4, 6], [6, 6]),
 				node("ocirc", 4, 6),
-				node("sground", 8, 8),
+				node("sground", 8, 7),
 				node("op amp", 22, 5, { symbolVersion: 3, powerPins: true }),
 				wire([15, 4], [20, 4]),
 				node("ocirc", 15, 4),
@@ -1004,9 +1004,9 @@ async function main() {
 			for (const group of groups) {
 				assert.equal(group.annotation.value.text, "MOS")
 				for (const pin of [
-					group.components[0].points[0],
-					group.components[4].points.at(-1),
-					group.components[6].points.at(-1),
+					group.components[0].points[1],
+					group.components[2].points.at(-1),
+					group.components[3].points.at(-1),
 				]) {
 					for (const coordinate of [pin.x, pin.y]) {
 						const cell = coordinate / (96 / 2.54 / 4)

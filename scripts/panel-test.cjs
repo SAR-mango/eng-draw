@@ -40,9 +40,11 @@ module.exports = async ({ page, pick, errors, output }) => {
 	for (const width of [1440, 768, 375, 1280]) {
 		await page.setViewportSize({ width, height: 800 })
 		const sizes = await panel
-			.locator(".setting-row button")
+			.locator(".subdivision-toggle button")
 			.evaluateAll((buttons) => buttons.map((b) => [b.offsetWidth, b.offsetHeight]))
-		assert.equal(sizes.length, 6)
+		assert.equal(sizes.length, 3)
+		assert.ok(await panel.locator("#runAnnotation").isVisible())
+		assert.ok(await panel.locator("#clearAnnotations").isHidden())
 		for (const [w, h] of sizes) {
 			assert.ok(h >= 32 && h === sizes[0][1] && Math.abs(w - sizes[0][0]) <= 1)
 		}
@@ -81,13 +83,24 @@ module.exports = async ({ page, pick, errors, output }) => {
 				.matrixTransform(document.querySelector("#canvas").getCTM().inverse())
 			const box = triangle.getBoundingClientRect()
 			return {
+				terminals: part
+					.getSnappingInfo()
+					.trackedSnappingPoints.map((p) => [
+						Math.round((p.x - part.position.x) / (96 / 2.54 / 4)),
+						Math.round((p.y - part.position.y) / (96 / 2.54 / 4)),
+					]),
 				widths: group.components.map((w) => String(w.stroke.width)),
 				arrow: edge.startArrow ?? edge.endArrow,
 				error: Math.hypot(actual.x - tip.x, actual.y - tip.y),
 				ratio: box.width / box.height,
 			}
 		})
-		assert.deepEqual(geometry.widths, ["0.4pt", "0.8pt", "0.8pt", "0.4pt", "0.4pt", "0.4pt", "0.4pt"])
+		assert.deepEqual(geometry.terminals, [
+			[-1, 0],
+			[1, -1],
+			[1, 1],
+		])
+		assert.deepEqual(geometry.widths, ["0.8pt", "0.8pt", "0.4pt", "0.4pt"])
 		assert.equal(geometry.arrow, "current")
 		assert.ok(geometry.error < 0.002 && Math.abs(geometry.ratio - 1.5) < 0.001, JSON.stringify(geometry))
 	}

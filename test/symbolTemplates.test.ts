@@ -21,38 +21,30 @@ test("transistor templates are groups of editable wires", () => {
 	}
 })
 
-test("MOSFETs use a 3 × 4 terminal envelope with heavy bars and thin leads", () => {
+test("MOSFETs expose the gate midpoint and branch ends on a two-step square", () => {
 	const g = 96 / 2.54 / 4
 	for (const name of ["nmos", "pmos"]) {
 		const wires = symbolTemplate(name)!.components
-		const base = 0
-		assert.deepEqual(wires[0].points, [
-			{ x: -g, y: 0 },
-			{ x: base, y: 0 },
-		])
-		assert.deepEqual(wires[1].points, [
-			{ x: base, y: -g },
-			{ x: base, y: g },
-		])
-		for (const [index, wire] of wires.entries()) {
-			const heavy = index === 1 || index === 2
-			assert.deepEqual(wire.stroke.width, { value: heavy ? 0.8 : 0.4, unit: "pt" })
+		assert.deepEqual(
+			wires.map((w) => w.stroke.width.value),
+			[0.8, 0.8, 0.4, 0.4]
+		)
+		const [gate, channel, top, bottom] = wires
+		assert.deepEqual(
+			gate.points,
+			[-g, 0, g].map((y) => ({ x: 0, y }))
+		)
+		assert.deepEqual(channel.points, [top.points[0], bottom.points[0]])
+		for (const [branch, y] of [
+			[top, -g],
+			[bottom, g],
+		] as const) {
+			assert.deepEqual(branch.points, [
+				{ x: 0.35 * g, y },
+				{ x: 2 * g, y },
+			])
 		}
-		assert.equal(wires[2].points[0].x, 0.35 * g)
-	}
-	for (const name of ["nmos", "pmos"]) {
-		const wires = symbolTemplate(name)!.components.slice(-4)
-		for (const [branch, sign] of [
-			[0, -1],
-			[2, 1],
-		]) {
-			const start = wires[branch].points[0]
-			const [bend, end] = wires[branch + 1].points
-			assert.deepEqual(start, { x: 0.35 * g, y: sign * g })
-			assert.deepEqual(wires[branch].points[1], bend)
-			assert.deepEqual(bend, { x: 2 * g, y: sign * g })
-			assert.deepEqual(end, { x: 2 * g, y: sign * 2 * g })
-		}
+		assert.equal(symbolTemplate(name, true)!.components.length, 7)
 	}
 })
 

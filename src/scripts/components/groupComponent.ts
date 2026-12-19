@@ -77,6 +77,13 @@ export class GroupComponent extends CircuitComponent {
 	}
 
 	private refreshGroupSnapPoints() {
+		if (this.symbolVersion === 7 && (this.templateName === "nmos" || this.templateName === "pmos")) {
+			const [gate, , top, bottom] = this.groupedComponents
+			if (gate?.snappingPoints.length === 3 && top && bottom) {
+				this.snappingPoints = [gate.snappingPoints[1], top.snappingPoints.at(-1), bottom.snappingPoints.at(-1)]
+				return
+			}
+		}
 		// Only exposed wire ends are terminals. The bends behind transistor arrows can lie
 		// on the outer edge while being off the terminal grid.
 		this.snappingPoints = this.groupedComponents.flatMap(({ snappingPoints: points }) =>

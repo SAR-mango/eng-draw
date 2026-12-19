@@ -1056,15 +1056,15 @@ export class MainController {
 			type: "group",
 			components,
 			templateName: symbol.tikzName,
-			symbolVersion: symbol.tikzName === "npn" || symbol.tikzName === "pnp" ? 5 : 6,
+			symbolVersion: symbol.tikzName === "npn" || symbol.tikzName === "pnp" ? 5 : 7,
 		})
 		component.displayName = symbol.displayName
 		return component
 	}
 
-	/** Render the same wire geometry and arrows used by placed symbols. */
+	/** Keep the terminal extensions visible in the picker. */
 	private renderTemplateIcon(svgIcon: SVG.Svg, symbol: ComponentSymbol): boolean {
-		const template = symbolTemplate(symbol.tikzName)
+		const template = symbolTemplate(symbol.tikzName, true)
 		if (!template) return false
 		for (const wire of template.components) {
 			const widthPt = wire.stroke.width.value
