@@ -56,6 +56,11 @@ const sourceNames = new Set([
 	"battery",
 ])
 
+export function usesShortPins(tikzName: string) {
+	const name = familyForTikz(tikzName)?.pickerTikz ?? tikzName
+	return sourceNames.has(name) || name === "voltmeter" || name === "ammeter"
+}
+
 /** New two-terminal library parts have fixed leads. Transmission lines still span two clicks. */
 export function fixedPinPlacement(tikzName: string): "horizontal" | "vertical" | undefined {
 	const name = familyForTikz(tikzName)?.pickerTikz ?? tikzName

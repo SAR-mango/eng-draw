@@ -2,8 +2,9 @@
 export const gridStep = 96 / 2.54 / 4
 
 /** The center and both tips share the standard grid, also after a quarter turn. */
-export function fixedPinHalfSpan(bodyRadius: number) {
+export function fixedPinHalfSpan(bodyRadius: number, shortPins = false) {
 	// Ignore rounding noise at grid boundaries when scaling SVG coordinates.
+	if (shortPins) return (Math.floor(bodyRadius / gridStep + 1e-9) + 1) * gridStep
 	return (Math.ceil(bodyRadius / gridStep - 1e-9) + 1) * gridStep
 }
 

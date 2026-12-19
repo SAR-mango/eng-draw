@@ -1484,7 +1484,11 @@ async function main() {
 				const step = 96 / 2.54 / 4
 				for (const { id, points, lengths: pins } of lengths) {
 					for (const length of pins) {
-						assert.ok(length >= step - 0.001 && length < 2 * step, id + " lead " + length)
+						const short = /source$|^(battery|ammeter|voltmeter)$/.test(id)
+						assert.ok(
+							short ? length > 0 && length <= step + 0.001 : length >= step - 0.001 && length < 2 * step,
+							id + " lead " + length
+						)
 					}
 					for (const { x, y } of points) {
 						for (const value of [x, y]) {

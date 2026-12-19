@@ -47,7 +47,7 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 ## Current status
 
-New passives, diodes, sources, batteries, meters, SPST switches and impedances place in one click. Each inline pin extends at least one standard step (2.5 mm) to the first eligible four-subdivision grid point. Passive previews start vertically. Keyboard rotation and flipping refresh snap indicators immediately. SVG records use fixedPins on these parts. Older parts retain adjustable endpoints and transmission lines still span two clicks. Connected pin lengths no longer shift any symbol or annotation.
+New passives, diodes, sources, batteries, meters, SPST switches and impedances place in one click. Source, battery and meter pins stop at the first four-subdivision grid point outside the body. Other fixed inline pins extend at least one standard step (2.5 mm). Passive previews start vertically. Keyboard rotation and flipping refresh snap indicators immediately. SVG records use fixedPins on these parts. Older parts retain adjustable endpoints and transmission lines still span two clicks. Connected pin lengths no longer shift any symbol or annotation.
 
 The illustrated manual is in `docs/manual.md` and is linked from the in-product Help dialog. `npm run pages` builds the app into the repository root for the configured `main`-branch Pages source; the Markdown manual is rendered at `/docs/manual.html`. Fontshare identifies Satoshi as covered by the ITF Free Font License, which permits self-hosting on your own websites and applications. The app uses Satoshi for its interface, and drawing text uses the separately licensed fonts in `src/fonts/`. The Pages build copies the font license notices into `licenses/`.
 
@@ -72,6 +72,8 @@ Circuit annotation numbers by row or column. Keep existing annotations fills gap
 Grid alignment and vertical passive placement are live on GitHub Pages from main at e490ef3. The steeper inductor arrow, property undo fix, manual annotation and junction dot prompt are source changes awaiting a separate publication request. Next, review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--pins`, `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols`, `--defaults`, `--panels`, `--design`, `--tabs` and `--strokes`. Older transistor groups without template identity lack automatic numbering. Some dialog icons still use Material Symbols, which needs network access.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-19: Shortened new pins for five sources, battery, voltmeter and ammeter. Updated manual, README and browser lead checks. Fresh build, typecheck, 173 tests, diff check and Chromium pins and symbols passed, including grid endpoints, previous drawing connections, SVG reload and PNG export. Clear annotations was pushed as 461a594. Next is print review. Publication remains separate.
 
 - 2026-12-19: Replaced Hide numbers with Clear annotations. Separate checkboxes clear numbered references and custom labels while preserving values and label positions. Updated Help and manual. Fresh Parcel build, typecheck, 173 tests and Chromium default, release and paste passed, including both categories, undo, SVG reload and PNG export. Next is print review. Publication remains separate.
 

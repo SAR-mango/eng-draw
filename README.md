@@ -127,7 +127,7 @@ the default quarter-centimeter grid. Legacy symbol identifiers remain for saved-
 compatibility; future Markdown/LaTeX integration should embed SVG rather than require TikZ rendering.
 
 Place passives, diodes, sources, batteries, meters, SPST switches and impedances with one click.
-Inline pins extend at least 2.5 mm on each side and end on the standard four-subdivision grid.
+Source, battery, voltmeter and ammeter pins end at the first grid point outside the body on the standard four-subdivision grid. Other fixed inline pins extend at least 2.5 mm to a grid point.
 Passives start vertically with the potentiometer wiper on the left. Press R to rotate before or after placement.
 Sources start vertically with positive voltage at the top or current pointing up.
 Older drawings retain their editable lead lengths. Transmission lines still use two endpoints.

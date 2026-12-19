@@ -35,6 +35,7 @@ import {
 	Currentable,
 	EnvironmentVariableController,
 	fixedPinPlacement,
+	usesShortPins,
 	familyChoiceForTikz,
 	familyForTikz,
 	pickerDisplayName,
@@ -677,7 +678,10 @@ export class PathSymbolComponent extends Currentable(Voltageable(PathLabelable(N
 		const axis = end.sub(start)
 		// A switch lead meets the outer rim of the contact.
 		const radius = this.relSymbolEnd.sub(this.relSymbolStart).abs() / 2 + this.contactDotRadius()
-		const span = fixedPinHalfSpan(radius * Math.abs(this.scaleState.x))
+		const span = fixedPinHalfSpan(
+			radius * Math.abs(this.scaleState.x),
+			usesShortPins(this.referenceSymbol.tikzName)
+		)
 		const offset = axis.abs() ? axis.mul(span / axis.abs()) : new SVG.Point(span, 0)
 		this.referencePoints = [center.sub(offset), center.add(offset)]
 	}
