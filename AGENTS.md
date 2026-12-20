@@ -73,6 +73,8 @@ The Pages build includes the inductor arrow, property undo fix, manual annotatio
 
 ## Continuity log (append newest on top)
 
+- 2026-12-19: Verified f0a1e37 live files and all three mouse destinations. A delayed touch check exposed dismissal on finger lift. Ignored touch pointerleave and added a one-second wait before tapping the link. Pages build, typecheck, 173 tests and local Chromium --about passed. Next, verify delayed taps on Pages.
+
 - 2026-12-19: Kept the About card open across the gap below the title and added touch access. Built Pages, passed typecheck, 173 tests and Chromium mouse, keyboard and touch link checks. Next, verify the published About links.
 
 - 2026-12-19: Corrected the article before “.svg” in Help and the tracked Pages HTML. Next, push the change.

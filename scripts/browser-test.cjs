@@ -231,12 +231,21 @@ async function main() {
 			}
 			await page.keyboard.press("Escape")
 			assert.equal(await card.isHidden(), true)
-			const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+			const touch = await browser.newContext({
+				viewport: { width: 390, height: 844 },
+				hasTouch: true,
+				isMobile: true,
+			})
 			const touchPage = await touch.newPage()
 			await touchPage.goto(testUrl)
 			await touchPage.locator("#loadingSpinner").waitFor({ state: "hidden" })
 			await touchPage.locator("#brand").tap()
-			assert.equal(await touchPage.locator("#about-card").isVisible(), true)
+			await touchPage.waitForTimeout(1000)
+			assert.equal(
+				await touchPage.locator("#about-card").isVisible(),
+				true,
+				"card stays open after lifting a finger"
+			)
 			const popup = touchPage.waitForEvent("popup")
 			await touchPage.locator("#about-card a").first().tap()
 			const opened = await popup

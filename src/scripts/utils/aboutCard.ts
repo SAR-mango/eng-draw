@@ -42,7 +42,9 @@ export function setUpAboutCard(): void {
 		}
 	})
 	aboutCard.addEventListener("pointerenter", () => window.clearTimeout(aboutTimer))
-	brandWrap.addEventListener("pointerleave", () => {
+	brandWrap.addEventListener("pointerleave", (event) => {
+		// Lifting a finger fires pointerleave even when the tap opened the card.
+		if (event.pointerType === "touch") return
 		if (!brandWrap.contains(document.activeElement)) {
 			setAbout(false, ABOUT_CLOSE_MS)
 		} else {
