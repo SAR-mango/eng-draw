@@ -73,6 +73,8 @@ The Pages build includes the inductor arrow, property undo fix, manual annotatio
 
 ## Continuity log (append newest on top)
 
+- 2026-12-19: Kept the About card open across the gap below the title and added touch access. Built Pages, passed typecheck, 173 tests and Chromium mouse, keyboard and touch link checks. Next, verify the published About links.
+
 - 2026-12-19: Corrected the article before “.svg” in Help and the tracked Pages HTML. Next, push the change.
 
 - 2026-12-19: Removed the illustrated manual, its two images and links from README and Help, including the tracked Pages HTML. Typecheck and diff checks passed, and no active manual links remain. Next, confirm Pages has removed the manual after pushing.

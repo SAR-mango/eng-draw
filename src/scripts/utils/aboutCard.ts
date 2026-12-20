@@ -34,6 +34,13 @@ export function setUpAboutCard(): void {
 			window.clearTimeout(aboutTimer)
 		}
 	})
+	brand.addEventListener("pointerdown", (event) => {
+		// Touchscreens cannot hover over the title.
+		if (event.pointerType === "touch") {
+			event.preventDefault()
+			setAbout(aboutCard.hidden)
+		}
+	})
 	aboutCard.addEventListener("pointerenter", () => window.clearTimeout(aboutTimer))
 	brandWrap.addEventListener("pointerleave", () => {
 		if (!brandWrap.contains(document.activeElement)) {
@@ -61,7 +68,7 @@ export function setUpAboutCard(): void {
 			}
 			setAbout(false)
 		},
-		true,
+		true
 	)
 	document.addEventListener("keydown", (event) => {
 		if (event.key !== "Escape" || aboutCard.hidden) {

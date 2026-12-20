@@ -566,6 +566,16 @@ header.navbar {
 	display: none;
 }
 
+/* Keep the hover target continuous between the title and the card. */
+.about-card::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: -6px;
+	height: 6px;
+}
+
 .about-card p {
 	margin: 0 0 6px;
 }
