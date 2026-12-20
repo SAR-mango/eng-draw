@@ -209,52 +209,6 @@ async function main() {
 		assert.equal(response.status(), 200, "The built editor is available")
 		await page.locator("#canvas").waitFor({ state: "visible" })
 		await page.locator("#loadingSpinner").waitFor({ state: "hidden" })
-		if (process.argv.includes("--about")) {
-			const brand = page.locator("#brand")
-			const card = page.locator("#about-card")
-			await brand.hover()
-			await card.waitFor({ state: "visible" })
-			const b = await brand.boundingBox()
-			const c = await card.boundingBox()
-			await page.mouse.move(c.x + 20, b.y + b.height + 3)
-			await page.waitForTimeout(600)
-			assert.equal(await card.isVisible(), true, "card stays open while crossing the gap")
-			for (const link of await card.locator("a").all()) {
-				await link.focus()
-				const href = await link.getAttribute("href")
-				const popup = page.waitForEvent("popup")
-				await page.keyboard.press("Enter")
-				const opened = await popup
-				await opened.waitForLoadState("domcontentloaded").catch(() => {})
-				assert.ok(opened.url().startsWith(href), opened.url())
-				await opened.close()
-			}
-			await page.keyboard.press("Escape")
-			assert.equal(await card.isHidden(), true)
-			const touch = await browser.newContext({
-				viewport: { width: 390, height: 844 },
-				hasTouch: true,
-				isMobile: true,
-			})
-			const touchPage = await touch.newPage()
-			await touchPage.goto(testUrl)
-			await touchPage.locator("#loadingSpinner").waitFor({ state: "hidden" })
-			await touchPage.locator("#brand").tap()
-			await touchPage.waitForTimeout(1000)
-			assert.equal(
-				await touchPage.locator("#about-card").isVisible(),
-				true,
-				"card stays open after lifting a finger"
-			)
-			const popup = touchPage.waitForEvent("popup")
-			await touchPage.locator("#about-card a").first().tap()
-			const opened = await popup
-			await opened.waitForLoadState("domcontentloaded").catch(() => {})
-			assert.ok(opened.url().startsWith("https://github.com/SAR-mango/eng-draw"))
-			await touch.close()
-			console.log("PASS: About links support slow pointer movement, keyboard and touch.")
-			return
-		}
 		if (process.argv.includes("--pins"))
 			return await require("./pins-test.cjs")({ page, pick, save, load, errors, output })
 		if (process.argv.includes("--tabs")) return await require("./tabs-test.cjs")({ page, context, errors })
@@ -1693,6 +1647,7 @@ async function main() {
 		)
 		console.log("PASS: Chromium initializes the editor with white paper and pure black ink.")
 
+		assert.equal(await page.locator("#brand").evaluate((brand) => brand.tabIndex), -1)
 		// Check the toolbar at widths on either side of the responsive breakpoints.
 		for (const width of [1440, 1280, 1100, 900, 768, 750, 749, 700, 691, 690, 600, 511, 510, 430, 390, 375, 320]) {
 			await page.setViewportSize({ width, height: 1000 })

@@ -4,7 +4,6 @@ import { Dropdown, Tooltip } from "bootstrap"
 import "../utils/impSVGNumber"
 import { waitForElementLoaded } from "../utils/domWatcher"
 import { gridStep } from "../utils/rfGeometry"
-import { setUpAboutCard } from "../utils/aboutCard"
 import hotkeys from "hotkeys-js"
 
 import {
@@ -175,7 +174,6 @@ export class MainController {
 		})
 
 		this.initModeButtons()
-		setUpAboutCard()
 		this.layoutHeader()
 		window.addEventListener("resize", () => this.layoutHeader())
 		const headerLayoutObserver = new ResizeObserver(() => this.layoutHeader())
