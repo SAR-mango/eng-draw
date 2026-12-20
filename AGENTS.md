@@ -73,6 +73,8 @@ The Pages build includes the inductor arrow, property undo fix, manual annotatio
 
 ## Continuity log (append newest on top)
 
+- 2026-12-19: Corrected the article before “.svg” in Help and the tracked Pages HTML. Next, push the change.
+
 - 2026-12-19: Removed the illustrated manual, its two images and links from README and Help, including the tracked Pages HTML. Typecheck and diff checks passed, and no active manual links remain. Next, confirm Pages has removed the manual after pushing.
 
 - 2026-12-19: Reproduced two extra leads and a four-step span on newly placed R, L and potentiometers on Pages. The source push 7b67834 still served pages.238174c1.js. Rebuilt with npm run pages and confirmed the root pages.a2b05816.js matches the previously tested dist bundle. On deployment, compare the live script to the fresh dist build and measure new placements. A successful Pages run alone can still publish older assets.
