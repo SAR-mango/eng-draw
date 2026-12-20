@@ -73,6 +73,8 @@ The Pages build includes the inductor arrow, property undo fix, manual annotatio
 
 ## Continuity log (append newest on top)
 
+- 2026-12-19: Reproduced two extra leads and a four-step span on newly placed R, L and potentiometers on Pages. The source push 7b67834 still served pages.238174c1.js. Rebuilt with npm run pages and confirmed the root pages.a2b05816.js matches the previously tested dist bundle. On deployment, compare the live script to the fresh dist build and measure new placements. A successful Pages run alone can still publish older assets.
+
 - 2026-12-19: Removed outer leads on new resistors, inductors and potentiometer tracks. Kept wipers, menu leads and saved wire endpoints through Variable changes. Build, typecheck, 173 tests and Chromium symbols, defaults, pins and design passed, including SVG reload and PNG export. Prior MOSFET release 69b8c59 deployed and passed live panels. New body connections await a publication request.
 
 - 2026-12-19: Removed the outer NMOS and PMOS leads on placement, retaining picker leads and older wire groups. Added three explicit version 7 snap points and updated the manual and checks. Corrected the panel test for current annotation buttons. Typecheck, 173 tests, 57-file Pages build and Chromium panels, editing, design, symbols and picker passed, including arrow alignment, rotation, SVG reload and PNG export. Inspected the grid screenshot. Menu release 77af4ec deployed and live assets matched. Next, verify compact MOSFETs on Pages.
