@@ -49,7 +49,7 @@ Modify files or external state only when explicitly requested. Questions and rev
 
 New passives, diodes, sources, batteries, meters, SPST switches and impedances place in one click. Fixed leads stop at the first four-subdivision grid point outside the body. Resistors, inductors, potentiometer tracks, impedance and stub connect directly at the body. Menu icons show leads. Passives and impedances start vertically. Keyboard rotation and flipping refresh snap indicators immediately. SVG records use fixedPins on these parts. Older parts retain adjustable endpoints and transmission lines still span two clicks. Connected pin lengths no longer shift any symbol or annotation.
 
-The illustrated manual is in `docs/manual.md` and is linked from the in-product Help dialog. `npm run pages` builds the app into the repository root for the configured `main`-branch Pages source; the Markdown manual is rendered at `/docs/manual.html`. Fontshare identifies Satoshi as covered by the ITF Free Font License, which permits self-hosting on your own websites and applications. The app uses Satoshi for its interface, and drawing text uses the separately licensed fonts in `src/fonts/`. The Pages build copies the font license notices into `licenses/`.
+`npm run pages` builds the app into the repository root for the configured `main`-branch Pages source. Fontshare identifies Satoshi as covered by the ITF Free Font License, which permits self-hosting on your own websites and applications. The app uses Satoshi for its interface, and drawing text uses the separately licensed fonts in `src/fonts/`. The Pages build copies the font license notices into `licenses/`.
 
 The editor stays light-only and preserves editable SVG. The toolbar transistor opens Passive, Active, Sources/wiring/switches, Digital and RF. The picker icon matches the wire toolbar stroke. New components follow `symbol-proposal.md` with a fixed 2.5 mm step, 0.72 pt bodies, 0.4 pt wires and leads, and 10 pt LaTeX inside and outside symbols. MathJax 3.2.2 ships in the build. Interiors stay transparent. Open terminals and switch contacts cover wires with the paper color.
 
@@ -72,6 +72,8 @@ Circuit annotation numbers by row or column. Keep existing annotations fills gap
 The Pages build includes the inductor arrow, property undo fix, manual annotation, Clear annotations, junction dot prompt and shorter pins. Next, review the new symbols and annotations on paper. Use `node scripts/browser-test.cjs` against port 8081 and repeat with `--pins`, `--release`, `--paste`, `--spline`, `--branches`, `--labels`, `--editing`, `--gates`, `--picker`, `--symbols`, `--defaults`, `--panels`, `--design`, `--tabs` and `--strokes`. Older transistor groups without template identity lack automatic numbering. Some dialog icons still use Material Symbols, which needs network access.
 
 ## Continuity log (append newest on top)
+
+- 2026-12-19: Removed the illustrated manual, its two images and links from README and Help, including the tracked Pages HTML. Typecheck and diff checks passed, and no active manual links remain. Next, confirm Pages has removed the manual after pushing.
 
 - 2026-12-19: Reproduced two extra leads and a four-step span on newly placed R, L and potentiometers on Pages. The source push 7b67834 still served pages.238174c1.js. Rebuilt with npm run pages and confirmed the root pages.a2b05816.js matches the previously tested dist bundle. On deployment, compare the live script to the fresh dist build and measure new placements. A successful Pages run alone can still publish older assets.
 
