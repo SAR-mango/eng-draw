@@ -73,6 +73,8 @@ The Pages build includes the inductor arrow, property undo fix, manual annotatio
 
 ## Continuity log (append newest on top)
 
+- 2026-12-19: Cleared the local project cache, including Parcel caches and generated browser test artifacts. No application files changed. Next, rebuild or rerun browser tests when needed.
+
 - 2026-12-19: Removed the About card, links, styles, behavior and dedicated test. Kept the title and logo outside the tab order. Pages build, typecheck, 173 tests and Chromium header, drawing, selection and SVG reload checks passed. Next, confirm the published files and test hover and tap on Pages.
 
 - 2026-12-19: Verified f0a1e37 live files and all three mouse destinations. A delayed touch check exposed dismissal on finger lift. Ignored touch pointerleave and added a one-second wait before tapping the link. Pages build, typecheck, 173 tests and local Chromium --about passed. Next, verify delayed taps on Pages.
